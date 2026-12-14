@@ -17,4 +17,4 @@ Mỗi khung dưới đây hiện đang là ô trung tính có kích thước c�
 
 ## Nội dung cần cửa hàng điền
 
-Bốn trang chính sách mẫu (`bao-hanh`, `doi-tra`, `giao-hang`, `bao-mat`) chứa các chỗ `[cần điền: …]` (thời hạn bảo hành, thời hạn đổi trả, phí giao hàng, thông tin liên hệ). Điền trong trang quản trị rồi chạy `pnpm purge:sample` để xóa bản mẫu trước khi mở bán.
+Bốn trang chính sách mẫu (`bao-hanh`, `doi-tra`, `giao-hang`, `bao-mat`) chứa các chỗ `[cần điền: …]` (thời hạn bảo hành, thời hạn đổi trả, phí giao hàng, thông tin liên hệ). Dùng chúng làm danh sách việc cần chuẩn bị, **đừng sửa trực tiếp trên trang mẫu**: `pnpm purge:sample` xóa luôn các trang mẫu. Làm theo [deploy.md](deploy.md) mục 8 bước 4: chạy purge trước, rồi tạo lại bốn trang trong `/admin` (mục Pages) với đúng các slug trên.
