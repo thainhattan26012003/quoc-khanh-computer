@@ -150,11 +150,19 @@ test('theme tối được gỡ khi điều hướng client sang danh mục sán
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark')
 })
 
+test('trang lọc/phân trang và trang sản phẩm có canonical về URL gốc', async ({ page, request }) => {
+  await page.goto('/laptop/laptop-gaming?brand=asus&sort=price_asc&page=2')
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/laptop\/laptop-gaming$/)
+  const items = (await (await request.get('/search-index.json')).json()) as { slug: string }[]
+  await page.goto(`/san-pham/${items[0].slug}?utm_source=zalo`)
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/san-pham/${items[0].slug}$`))
+})
+
 test('URL không khớp cây danh mục là trang 404 (noindex, không có danh sách)', async ({ page }) => {
-  // With cacheComponents the production response starts as 200 for paths outside generateStaticParams
-  // and Next streams the not-found UI with a noindex tag, so assert on that rather than the status alone.
+  // src/proxy.ts answers the 404 before rendering; the page itself still renders the not-found UI with noindex.
   for (const url of ['/khong-co-danh-muc', '/laptop-gaming', '/pc/laptop-gaming']) {
-    await page.goto(url)
+    const res = await page.goto(url)
+    expect(res?.status(), url).toBe(404)
     // The streamed not-found metadata can leave a second identical tag in the DOM; at least one is what matters.
     await expect.poll(() => page.locator('meta[name="robots"][content*="noindex"]').count()).toBeGreaterThan(0)
     await expect(page.locator('[data-testid="product-card"]')).toHaveCount(0)

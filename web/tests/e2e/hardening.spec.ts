@@ -45,3 +45,22 @@ test('checkout answers first and still records how the shop was notified', async
     .poll(async () => (await (await page.request.get(`/api/orders?where[code][equals]=${code}&depth=0`)).json()).docs[0]?.notifyStatus, { timeout: 20_000 })
     .not.toBe('pending')
 })
+
+test('unknown product URLs answer 404, and a product published a moment ago answers 200 at once', async ({ page, request }) => {
+  expect((await request.get('/san-pham/khong-co-san-pham-nay')).status()).toBe(404)
+  const items = (await (await request.get('/search-index.json')).json()) as Item[]
+  expect((await request.get(`/san-pham/${items[0].slug}`)).status()).toBe(200)
+  expect((await request.get('/laptop')).status()).toBe(200)
+
+  await page.goto('/admin/login')
+  await page.fill('#field-email', ADMIN.email)
+  await page.fill('#field-password', ADMIN.password)
+  await page.click('button[type="submit"]')
+  await page.waitForURL(/\/admin(\/)?$/)
+  const slug = `vua-dang-${Date.now()}`
+  const created = await page.request.post('/api/products', {
+    data: { name: `Vừa đăng ${slug}`, slug, sku: slug, price: 100000, stockQty: 1, status: 'published' },
+  })
+  expect(created.status()).toBe(201)
+  expect((await request.get(`/san-pham/${slug}`)).status()).toBe(200)
+})

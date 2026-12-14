@@ -112,12 +112,11 @@ test('/robots.txt chặn các đường dẫn riêng tư và trỏ tới sitemap
 
 test('trang chính sách bảo hành trả 200, slug lạ trả 404', async ({ request }) => {
   expect((await request.get('/chinh-sach/bao-hanh')).status()).toBe(200)
-  // Production (cacheComponents): slugs outside generateStaticParams answer 200 and stream the not-found UI with a
-  // noindex tag (next dev answers 404). Accept both, but require the not-found marker so a real page can't slip through.
+  // src/proxy.ts answers the 404 before rendering; the not-found marker proves no real page slipped through.
   for (const url of ['/chinh-sach/khong-co', '/tu-van/khong-co']) {
     const res = await request.get(url)
     const html = await res.text()
-    expect([200, 404]).toContain(res.status())
+    expect(res.status(), url).toBe(404)
     expect(html).toContain('NEXT_HTTP_ERROR_FALLBACK;404')
     expect(html).toMatch(/<meta name="robots" content="noindex"/)
   }
