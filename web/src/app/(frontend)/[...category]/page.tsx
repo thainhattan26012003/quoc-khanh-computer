@@ -51,8 +51,9 @@ async function resolve(params: Params) {
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { cat } = await resolve(params)
-  return { title: `${cat.name} | Quốc Khánh Computer` }
+  const { cat, tree } = await resolve(params)
+  // Filtered, sorted and paged views are the same listing: point them all at the plain category URL.
+  return { title: `${cat.name} | Quốc Khánh Computer`, alternates: { canonical: categoryHref(cat, tree) } }
 }
 
 function toURLSearchParams(sp: Record<string, string | string[] | undefined>): URLSearchParams {
