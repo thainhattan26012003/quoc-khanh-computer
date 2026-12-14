@@ -1,0 +1,66 @@
+.form {
+  display: grid;
+  gap: 18px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-ink);
+  background: var(--c-bg);
+  border: 1px solid var(--c-muted);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+.chipOn {
+  background: var(--c-ink);
+  color: var(--c-bg);
+  border-color: var(--c-ink);
+}
+
+.trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.success {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+}
+
+.successTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.successText {
+  margin: 0;
+  color: var(--c-muted);
+}
+
+.again {
+  justify-self: start;
+}

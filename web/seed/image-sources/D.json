@@ -1,0 +1,626 @@
+[
+ {
+  "sku": "MOU-001",
+  "url": null,
+  "sourcePage": null,
+  "note": "G102 product page images not retrievable (regional page JS-rendered); G203 is a different model"
+ },
+ {
+  "sku": "MOU-002",
+  "url": null,
+  "sourcePage": null,
+  "note": "G304 discontinued; official page gone (G305 is a different model)"
+ },
+ {
+  "sku": "MOU-003",
+  "url": "https://resource.logitechg.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/gaming/en/products/pro-x-superlight-2/new-gallery-assets-2025/pro-x-superlight-2-mice-top-angle-black-gallery-1.png",
+  "sourcePage": "https://www.logitechg.com/en-us/products/gaming-mice/pro-x2-superlight-wireless-mouse.html",
+  "note": ""
+ },
+ {
+  "sku": "MOU-004",
+  "url": "https://resource.logitech.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/logitech/en/products/mice/mx-master-3s/2025-update/mx-master-3s-bluetooth-edition-left-front-view-black-new-8.png",
+  "sourcePage": "https://www.logitech.com/en-us/shop/p/mx-master-3s",
+  "note": ""
+ },
+ {
+  "sku": "MOU-005",
+  "url": "https://assets2.razerzone.com/images/pnx.assets/a0427959a82f1f5d1c27c2463008e5a8/razer-deathadder-v3-og.jpg",
+  "sourcePage": "https://www.razer.com/gaming-mice/razer-deathadder-v3-pro",
+  "note": ""
+ },
+ {
+  "sku": "MOU-006",
+  "url": "https://assets2.razerzone.com/images/pnx.assets/9c81c0db109f13be2bafaf390e15de46/razer-viper-v3-hyperspeed-og.webp",
+  "sourcePage": "https://www.razer.com/gaming-mice/razer-viper-v3-hyperspeed",
+  "note": ""
+ },
+ {
+  "sku": "MOU-007",
+  "url": "https://images.ctfassets.net/hmm5mo4qf4mf/5HgkBzBn6smRlx1iRVmxgU/b73afd509ada7a986e28df9774ff608c/aerox_3_wl_black_img_buy_01.png__1920x1080_crop-fit_optimize_subsampling-2-3637.png?w=1200&h=600&fit=fill&fm=jpg&q=85",
+  "sourcePage": "https://www.steelseries.com/gaming-mice/aerox-3-wireless",
+  "note": ""
+ },
+ {
+  "sku": "MOU-008",
+  "url": "https://res.cloudinary.com/corsair-pwa/image/upload/c_scale%2Cq_auto%2Cw_800/products/Gaming-Mice/CH-9311011-NA/Gallery/Harpoon_RGB_Wireless_01.png",
+  "sourcePage": "https://www.corsair.com/us/en/p/gaming-mice/ch-9311011-na/harpoon-rgb-wireless-rechargeable-gaming-mouse-ch-9311011-na",
+  "note": ""
+ },
+ {
+  "sku": "MOU-009",
+  "url": null,
+  "sourcePage": null,
+  "note": "Dareu official product page not reachable/no image found"
+ },
+ {
+  "sku": "MOU-010",
+  "url": null,
+  "sourcePage": null,
+  "note": "No official Fuhlen product page found"
+ },
+ {
+  "sku": "MOU-011",
+  "url": null,
+  "sourcePage": null,
+  "note": "Rapoo image CDN is referer-gated (403 without rapoo.com referer)"
+ },
+ {
+  "sku": "MOU-012",
+  "url": "https://www.pulsar.gg/cdn/shop/files/X2_v1_Gaming_Mouse_Mini_black.png?v=1758619300",
+  "sourcePage": "https://www.pulsar.gg/products/x2-mini",
+  "note": ""
+ },
+ {
+  "sku": "KEY-001",
+  "url": "https://en.akkogear.com/wp-content/uploads/2022/07/Blue-on-White-3068B-Plus.jpg",
+  "sourcePage": "https://en.akkogear.com/product/blue-on-white-3068b-plus-mechanical-keyboard/",
+  "note": ""
+ },
+ {
+  "sku": "KEY-002",
+  "url": "https://en.akkogear.com/wp-content/uploads/2024/11/5075B-Plus-Air.png",
+  "sourcePage": "https://en.akkogear.com/product/5075b-plus-air-mechanical-keyboard/",
+  "note": ""
+ },
+ {
+  "sku": "KEY-003",
+  "url": "https://www.keychron.com/cdn/shop/products/Keychron-K2-Pro-QMK-VIA-Wireless-Mechanical-Keyboard-for-Mac-Windows-PBT-keycaps-PCB-screw-in-stabilizer-hot-swappable-red-switch_7f3edd88-59f3-4516-b953-05cdc3d3bece.jpg?crop=center&height=1200&v=1671268326&width=1200",
+  "sourcePage": "https://www.keychron.com/products/keychron-k2-pro-qmk-via-wireless-mechanical-keyboard",
+  "note": ""
+ },
+ {
+  "sku": "KEY-004",
+  "url": "https://www.keychron.com/cdn/shop/files/Q1-Max-Iconic-Features.jpg?crop=center&height=1200&v=1754276986&width=1200",
+  "sourcePage": "https://www.keychron.com/products/keychron-q1-max-qmk-via-wireless-custom-mechanical-keyboard",
+  "note": ""
+ },
+ {
+  "sku": "KEY-005",
+  "url": "https://resource.logitechg.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/gaming/en/non-braid/flying-v-mx-g512/g512-backlit-mechanical-gaming-keyboard4.png",
+  "sourcePage": "https://www.logitechg.com/en-us/products/gaming-keyboards/g512-mechanical-gaming-keyboard.html",
+  "note": ""
+ },
+ {
+  "sku": "KEY-006",
+  "url": "https://resource.logitech.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/logitech/en/products/keyboards/multi-keyboard-k380/gallery/k380-lavender-gallery-1-us.png",
+  "sourcePage": "https://www.logitech.com/en-in/shop/p/k380-multi-device",
+  "note": ""
+ },
+ {
+  "sku": "KEY-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "Razer asset served as application/octet-stream, rejected"
+ },
+ {
+  "sku": "KEY-008",
+  "url": "https://assets2.razerzone.com/images/razer-huntsman-mini/razer-huntsman-mini-2020-OGimg.jpg",
+  "sourcePage": "https://www.razer.com/gaming-keyboards/razer-huntsman-mini",
+  "note": ""
+ },
+ {
+  "sku": "KEY-009",
+  "url": "https://res.cloudinary.com/corsair-pwa/image/upload/c_scale%2Cq_auto%2Cw_800/products/Gaming-Keyboards/CH-9109010-NA/Gallery/K70_RGB_MK2_01.png",
+  "sourcePage": "https://www.corsair.com/us/en/p/gaming-keyboards/ch-9109010-na/k70-rgb-tkl-champion-series-optical-mechanical-gaming-keyboard-ch-9109010-na",
+  "note": ""
+ },
+ {
+  "sku": "KEY-010",
+  "url": null,
+  "sourcePage": null,
+  "note": "Dareu official page not reachable/no image found"
+ },
+ {
+  "sku": "KEY-011",
+  "url": null,
+  "sourcePage": null,
+  "note": "No official E-Dra page found"
+ },
+ {
+  "sku": "KEY-012",
+  "url": "https://dlcdnwebimgs.asus.com/gain/358CBEB5-3333-4C33-AFDA-F35880F28CD9",
+  "sourcePage": "https://rog.asus.com/keyboards/keyboards/aura-rgb/rog-falchion-rx-low-profile/",
+  "note": ""
+ },
+ {
+  "sku": "HDP-001",
+  "url": "https://resource.logitechg.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/gaming/en/products/g335/g335-black-gallery-1.png",
+  "sourcePage": "https://www.logitechg.com/en-us/shop/p/g335-gaming-headset",
+  "note": ""
+ },
+ {
+  "sku": "HDP-002",
+  "url": "https://resource.logitechg.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/gaming/en/products/pro-x-2-lightspeed/gallery/gallery-1-pro-x-2-lightspeed-gaming-headset-black.png",
+  "sourcePage": "https://www.logitechg.com/en-us/shop/p/pro-x-2-wireless-headset",
+  "note": ""
+ },
+ {
+  "sku": "HDP-003",
+  "url": "https://assets2.razerzone.com/images/pnx.assets/8864ce1bcf7bbd3001fb4bdf4fc88965/razer-blackshark-v2-x-og-image.webp",
+  "sourcePage": "https://www.razer.com/gaming-headsets/razer-blackshark-v2-x",
+  "note": ""
+ },
+ {
+  "sku": "HDP-004",
+  "url": "https://assets2.razerzone.com/images/pnx.assets/9220e9e4298748c1c5aa16d87357cf67/kraken-v4-x-1200x630-ogimg.webp",
+  "sourcePage": "https://www.razer.com/gaming-headsets/razer-kraken-v4-x",
+  "note": ""
+ },
+ {
+  "sku": "HDP-005",
+  "url": "https://hyperx.com/cdn/shop/files/hyperx_cloud_ii_wireless_1_main.jpg?v=1763563198",
+  "sourcePage": "https://hyperx.com/products/hyperx-cloud-ii-wireless",
+  "note": ""
+ },
+ {
+  "sku": "HDP-006",
+  "url": "https://hyperx.com/cdn/shop/files/hyperx_cloud_stinger_2_1_main.jpg?v=1763563176",
+  "sourcePage": "https://hyperx.com/products/hyperx-cloud-stinger-2-wired-gaming-headset",
+  "note": ""
+ },
+ {
+  "sku": "HDP-007",
+  "url": "https://images.ctfassets.net/hmm5mo4qf4mf/3DnpXsoaEmcIqzQpCGkQd7/9cca4ae72a4c9dc08108748e0e653596/arctis_nova_5_wl_pdp_img_buy_01.png__1920x1080_crop-fit_optimize_subsampling-2-3253.png?w=1200&h=600&fit=fill&fm=jpg&q=85",
+  "sourcePage": "https://www.steelseries.com/gaming-headsets/arctis-nova-5",
+  "note": ""
+ },
+ {
+  "sku": "HDP-008",
+  "url": null,
+  "sourcePage": null,
+  "note": "sony.com returns 403 to automated fetch"
+ },
+ {
+  "sku": "HDP-009",
+  "url": null,
+  "sourcePage": null,
+  "note": "sony.com returns 403 to automated fetch"
+ },
+ {
+  "sku": "HDP-010",
+  "url": null,
+  "sourcePage": null,
+  "note": "apple.com page now shows AirPods Pro 3 (different generation)"
+ },
+ {
+  "sku": "HDP-011",
+  "url": null,
+  "sourcePage": null,
+  "note": "jbl.com returns 403 to automated fetch"
+ },
+ {
+  "sku": "PAD-001",
+  "url": "https://resource.logitechg.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/gaming/en/products/g240/g240-gallery-1-new.png",
+  "sourcePage": "https://www.logitechg.com/en-us/products/gaming-mouse-pads/g240-cloth-gaming-mouse-pad.html",
+  "note": ""
+ },
+ {
+  "sku": "PAD-002",
+  "url": "https://resource.logitechg.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/gaming/en/products/g640/g640-gallery-1-new.png",
+  "sourcePage": "https://www.logitechg.com/en-us/products/gaming-mouse-pads/g640-cloth-gaming-mouse-pad.html",
+  "note": ""
+ },
+ {
+  "sku": "PAD-003",
+  "url": "https://assets2.razerzone.com/images/razer-gigantus-v2/razer-gigantus-v2-OGimg.png",
+  "sourcePage": "https://www.razer.com/gaming-mouse-mats/razer-gigantus-v2",
+  "note": ""
+ },
+ {
+  "sku": "PAD-004",
+  "url": "https://assets2.razerzone.com/images/pnx.assets/d6f2e452eefd8e3e1747aceaf387aac2/razer-strider-ogimage_1200x630.jpg",
+  "sourcePage": "https://www.razer.com/gaming-mouse-mats/razer-strider",
+  "note": ""
+ },
+ {
+  "sku": "PAD-005",
+  "url": "https://images.ctfassets.net/hmm5mo4qf4mf/1aSWQ2eN8CSiHcFEmP7mfn/e7623a983aea476592833432078afb28/blackheavyxxlbuy1.png?w=1200&h=600&fit=fill&fm=jpg&q=85",
+  "sourcePage": "https://www.steelseries.com/gaming-mousepads/qck-heavy",
+  "note": ""
+ },
+ {
+  "sku": "PAD-006",
+  "url": "https://res.cloudinary.com/corsair-pwa/image/upload/c_scale%2Cq_auto%2Cw_800/products/Gaming-Mousepads/base-mm300-pro-config/Gallery/MM300_PRO_Extended_01.png",
+  "sourcePage": "https://www.corsair.com/us/en/p/mousepads/ch-9413641-ww/mm300-pro-premium-spill-proof-cloth-gaming-mouse-pad-extended-ch-9413641-ww",
+  "note": ""
+ },
+ {
+  "sku": "PAD-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "Dareu official page not reachable"
+ },
+ {
+  "sku": "PAD-008",
+  "url": null,
+  "sourcePage": null,
+  "note": "Glorious page exposed only collection banner, no product shot"
+ },
+ {
+  "sku": "PAD-009",
+  "url": null,
+  "sourcePage": null,
+  "note": "No official Artisan page checked/reachable"
+ },
+ {
+  "sku": "CAM-001",
+  "url": "https://resource.logitech.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/products/logitech/webcams/c270-hd-webcam/gallery/c270-hd-webcam-1-0224.png",
+  "sourcePage": "https://www.logitech.com/en-us/shop/p/c270-hd-webcam",
+  "note": ""
+ },
+ {
+  "sku": "CAM-002",
+  "url": null,
+  "sourcePage": null,
+  "note": "Official page only for C920s (different model)"
+ },
+ {
+  "sku": "CAM-003",
+  "url": "https://resource.logitech.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/logitech/en/products/webcams/c922/gallery/c922-gallery-1.png",
+  "sourcePage": "https://www.logitech.com/en-us/shop/p/c922-pro-stream-webcam",
+  "note": ""
+ },
+ {
+  "sku": "CAM-004",
+  "url": "https://resource.logitech.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/logitech/en/products/webcams/4k-pro-webcam/gallery/4k-pro-gallery-1.png",
+  "sourcePage": "https://www.logitech.com/en-us/shop/p/brio-4k",
+  "note": ""
+ },
+ {
+  "sku": "CAM-005",
+  "url": "https://assets2.razerzone.com/images/pnx.assets/7f7de12be173d1e3d7619b18a1597c12/kiyo-pro-og-image.jpg",
+  "sourcePage": "https://www.razer.com/streaming-cameras/razer-kiyo-pro",
+  "note": ""
+ },
+ {
+  "sku": "CAM-006",
+  "url": "https://assets2.razerzone.com/images/pnx.assets/951e554d213c07cb656dd4a1f1c4b254/razer-kiyo-x-ogimg-1200x630.jpg",
+  "sourcePage": "https://www.razer.com/streaming-cameras/razer-kiyo-x",
+  "note": ""
+ },
+ {
+  "sku": "CAM-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "Elgato page og-image is a generic social graph, not product shot"
+ },
+ {
+  "sku": "CAM-008",
+  "url": "https://res.insta360.com/static/10d3d22d9143e68e9921108521adf381/Link2.jpg",
+  "sourcePage": "https://store.insta360.com/product/link-2",
+  "note": ""
+ },
+ {
+  "sku": "CAM-009",
+  "url": null,
+  "sourcePage": null,
+  "note": "Rapoo image CDN is referer-gated"
+ },
+ {
+  "sku": "CAM-010",
+  "url": null,
+  "sourcePage": null,
+  "note": "No official Ezviz C1E page found"
+ },
+ {
+  "sku": "SPK-001",
+  "url": "https://resource.logitech.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/logitech/en/products/speakers/computer-speakers/z150/gallery/z150-gallery-1.png",
+  "sourcePage": "https://www.logitech.com/en-us/shop/p/z150-compact-stereo-speakers",
+  "note": ""
+ },
+ {
+  "sku": "SPK-002",
+  "url": "https://resource.logitech.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/logitech/en/products/speakers/computer-speakers/z313/gallery/z313-gallery-1.png",
+  "sourcePage": "https://www.logitech.com/en-us/shop/p/z313-speaker-system-subwoofer",
+  "note": ""
+ },
+ {
+  "sku": "SPK-003",
+  "url": "https://resource.logitech.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/logitech/en/products/speakers/computer-speakers/z623/gallery/z623-gallery-1.png",
+  "sourcePage": "https://www.logitech.com/en-ae/shop/p/z623-speaker-system-thx",
+  "note": ""
+ },
+ {
+  "sku": "SPK-004",
+  "url": "https://new-edifier-us-oss.edifier.com/images/20221114/2126a099606d4cd0b99157b369f7715d.png",
+  "sourcePage": "https://www.edifier.com/global/p/bookshelf-speakers/r1280db",
+  "note": ""
+ },
+ {
+  "sku": "SPK-005",
+  "url": "https://new-edifier-us-oss.edifier.com/images/20221114/38e5bfbfdd31fb019b34cf7625b477b0.png",
+  "sourcePage": "https://www.edifier.com/global/p/gaming-speakers/g2000",
+  "note": ""
+ },
+ {
+  "sku": "SPK-006",
+  "url": "https://new-edifier-us-oss.edifier.com/images/20240910/5e8e69f21bc50cf0e822f6e366ad209f.png",
+  "sourcePage": "https://www.edifier.com/global/p/studio-monitors/mr4",
+  "note": ""
+ },
+ {
+  "sku": "SPK-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "jbl.com returns 403 to automated fetch"
+ },
+ {
+  "sku": "SPK-008",
+  "url": null,
+  "sourcePage": null,
+  "note": "jbl.com returns 403 to automated fetch"
+ },
+ {
+  "sku": "SPK-009",
+  "url": null,
+  "sourcePage": null,
+  "note": "sony.com returns 403 to automated fetch"
+ },
+ {
+  "sku": "SPK-010",
+  "url": "https://images.ctfassets.net/javen7msabdh/Fttl4DrU7xxpEqrPBRiRB/58175527eaf6b1c3a114bfd04e5bbc9b/emberton-iii-blackandbrass-front-desktop.jpeg",
+  "sourcePage": "https://www.marshall.com/us/en/product/emberton-iii?pid=1006884",
+  "note": ""
+ },
+ {
+  "sku": "CBL-001",
+  "url": "https://nz.ugreen.com/cdn/shop/files/UG-50819.png?v=1774497738",
+  "sourcePage": "https://nz.ugreen.com/products/ugreen-hdmi-ver2-0-4k-3d-hd-cable-flat-cable-1-5m-2m-3m-5m-ug-50819-1-5m",
+  "note": ""
+ },
+ {
+  "sku": "CBL-002",
+  "url": "https://nz.ugreen.com/cdn/shop/products/71QyqlAnQuL.jpg?v=1701074280",
+  "sourcePage": "https://nz.ugreen.com/products/ugreen-80402-hdmi-2-1-cable-1-5m",
+  "note": ""
+ },
+ {
+  "sku": "CBL-003",
+  "url": null,
+  "sourcePage": null,
+  "note": "No official Baseus DP 1.4 8K cable page found"
+ },
+ {
+  "sku": "CBL-004",
+  "url": null,
+  "sourcePage": null,
+  "note": "No exact official Ugreen page located"
+ },
+ {
+  "sku": "CBL-005",
+  "url": null,
+  "sourcePage": null,
+  "note": "Anker PowerLine III 140W does not exist; only 60W PowerLine+ III found"
+ },
+ {
+  "sku": "CBL-006",
+  "url": null,
+  "sourcePage": null,
+  "note": "No official page found"
+ },
+ {
+  "sku": "CBL-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "No official page found"
+ },
+ {
+  "sku": "CBL-008",
+  "url": null,
+  "sourcePage": null,
+  "note": "Apple cable page exposes no image"
+ },
+ {
+  "sku": "CBL-009",
+  "url": null,
+  "sourcePage": null,
+  "note": "No official page found"
+ },
+ {
+  "sku": "CBL-010",
+  "url": "https://nz.ugreen.com/cdn/shop/files/UGREEN4K-60HzUSB-CtoHDMICable-1.5m-NCPGroup_93213245-25da-4e43-ad39-2f4011155ce4.png?v=1781684481",
+  "sourcePage": "https://nz.ugreen.com/products/ugreen-4k-60hz-usb-c-to-hdmi-cable-1-5m",
+  "note": ""
+ },
+ {
+  "sku": "HUB-001",
+  "url": null,
+  "sourcePage": null,
+  "note": "No official page found"
+ },
+ {
+  "sku": "HUB-002",
+  "url": null,
+  "sourcePage": null,
+  "note": "Ugreen pages expose no og image"
+ },
+ {
+  "sku": "HUB-003",
+  "url": "https://cdn.shopify.com/s/files/1/0493/9834/9974/files/A8355011_20241009_TD_926935c1-36c3-4f40-9793-09db763f1c1f.png?v=1728526881",
+  "sourcePage": "https://www.anker.com/products/a8355",
+  "note": ""
+ },
+ {
+  "sku": "HUB-004",
+  "url": "https://cdn.shopify.com/s/files/1/0493/9834/9974/files/A83830A3_TD01_533634ef-bb62-4009-92e0-a96c3a3d6a4d.png?v=1730774886",
+  "sourcePage": "https://www.anker.com/products/a8383",
+  "note": ""
+ },
+ {
+  "sku": "HUB-005",
+  "url": "https://www.baseus.com/cdn/shop/products/Baseus_6_in_1_USB_C_Hub_1_front_Side.jpg?v=1667902488",
+  "sourcePage": "https://www.baseus.com/products/6-in-1-usb-c-hub",
+  "note": ""
+ },
+ {
+  "sku": "HUB-006",
+  "url": null,
+  "sourcePage": null,
+  "note": "No official page found"
+ },
+ {
+  "sku": "HUB-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "Orico page not reachable"
+ },
+ {
+  "sku": "HUB-008",
+  "url": "https://www.belkin.com/dw/image/v2/BGBH_PRD/on/demandware.static/-/Sites-master-product-catalog-blk/default/dw083283ea/images/hi-res/4/4d4b45d64760320b_AVC008btSGY_USB-C_6in1_Multiport_Adapter_Hero_Web_1.jpg?sw=1200&sh=630&sm=fit&sfrm=png",
+  "sourcePage": "https://www.belkin.com/p/usb-c-6-in-1-multiport-adapter/AVC008btSGY.html",
+  "note": ""
+ },
+ {
+  "sku": "HUB-009",
+  "url": "https://satechi.com/cdn/shop/products/type-c-slim-multi-port-adapter-4k-multi-ports-satechi-space-gray-332976.jpg?v=1762439518&width=800",
+  "sourcePage": "https://satechi.com/products/satechi-slim-aluminum-type-c-multi-port-adapter",
+  "note": ""
+ },
+ {
+  "sku": "RTR-001",
+  "url": "https://static.tp-link.com/Archer-C54_UN_1.0_01_large_1593402529208i.jpg",
+  "sourcePage": "https://www.tp-link.com/en/home-networking/wifi-router/archer-c54/",
+  "note": ""
+ },
+ {
+  "sku": "RTR-002",
+  "url": "https://static.tp-link.com/1large_1627273016330o.jpg",
+  "sourcePage": "https://www.tp-link.com/en/home-networking/wifi-router/archer-ax23/",
+  "note": ""
+ },
+ {
+  "sku": "RTR-003",
+  "url": "https://static.tp-link.com/upload/image-line/Overview_Archer_AX55_01_large_20210816012555f.jpg",
+  "sourcePage": "https://www.tp-link.com/en/home-networking/wifi-router/archer-ax55/",
+  "note": ""
+ },
+ {
+  "sku": "RTR-004",
+  "url": "https://static.tp-link.com/upload/image-line/Archer_BE6500_US_1.0_overview_01_large_20240704032045l.jpg",
+  "sourcePage": "https://www.tp-link.com/en/home-networking/wifi-router/archer-be400/",
+  "note": ""
+ },
+ {
+  "sku": "RTR-005",
+  "url": "https://static.tp-link.com/upload/image-line/Deco_XE75(3pack)_EU_1.0_Overview_1_large_20220411023329e.jpg",
+  "sourcePage": "https://www.tp-link.com/en/home-networking/deco/deco-xe75/",
+  "note": ""
+ },
+ {
+  "sku": "RTR-006",
+  "url": "https://dlcdnwebimgs.asus.com/gain/3d82258a-870e-4eed-a10b-c2648f982e52/",
+  "sourcePage": "https://www.asus.com/networking-iot-servers/wifi-routers/asus-wifi-routers/rt-ax53u/",
+  "note": ""
+ },
+ {
+  "sku": "RTR-007",
+  "url": "https://dlcdnwebimgs.asus.com/gain/ed60b965-d5e4-406a-a9c1-e8ab3fc13911/",
+  "sourcePage": "https://www.asus.com/networking-iot-servers/wifi-routers/asus-gaming-routers/rt-ax86u-pro/",
+  "note": ""
+ },
+ {
+  "sku": "RTR-008",
+  "url": "https://dlcdnwebimgs.asus.com/gain/6e74ec56-7c3c-48ff-a164-79f078f8c6bf/",
+  "sourcePage": "https://www.asus.com/us/networking-iot-servers/whole-home-mesh-systems/asus-zenwifi/asus-zenwifi-ax-xt8/",
+  "note": ""
+ },
+ {
+  "sku": "RTR-009",
+  "url": "https://static.tenda.com.cn/tdeweb/UserFiles/Image/Product/2016113/201611031613251232.jpg",
+  "sourcePage": "https://www.tendacn.com/product/overview/AC6",
+  "note": ""
+ },
+ {
+  "sku": "RTR-010",
+  "url": null,
+  "sourcePage": null,
+  "note": "Mercusys pages expose no product image"
+ },
+ {
+  "sku": "RTR-011",
+  "url": "https://i02.appmifile.com/736_operatorx_operatorx_opx/29/02/2024/3ec432cd3c4e74ccb50461e7b6ba8a1b.png",
+  "sourcePage": "https://www.mi.com/global/product/xiaomi-router-ax3000t/",
+  "note": ""
+ },
+ {
+  "sku": "USB-001",
+  "url": null,
+  "sourcePage": null,
+  "note": "kingston.com returns 403 to automated fetch"
+ },
+ {
+  "sku": "USB-002",
+  "url": null,
+  "sourcePage": null,
+  "note": "kingston.com returns 403 to automated fetch"
+ },
+ {
+  "sku": "USB-003",
+  "url": null,
+  "sourcePage": null,
+  "note": "kingston.com returns 403 to automated fetch"
+ },
+ {
+  "sku": "USB-004",
+  "url": null,
+  "sourcePage": null,
+  "note": "sandisk.com page JS-rendered, no image extractable"
+ },
+ {
+  "sku": "USB-005",
+  "url": null,
+  "sourcePage": null,
+  "note": "sandisk.com page JS-rendered"
+ },
+ {
+  "sku": "USB-006",
+  "url": null,
+  "sourcePage": null,
+  "note": "sandisk.com page JS-rendered"
+ },
+ {
+  "sku": "USB-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "samsung.com exposes no product image to scraper"
+ },
+ {
+  "sku": "USB-008",
+  "url": null,
+  "sourcePage": null,
+  "note": "samsung.com exposes no product image to scraper"
+ },
+ {
+  "sku": "USB-009",
+  "url": null,
+  "sourcePage": null,
+  "note": "lexar.com page unreachable"
+ },
+ {
+  "sku": "USB-010",
+  "url": "https://www.apacer.com/upload/media/personal/products/USB/AH25B%20USB%203.2%20Gen%201%20USB/AH25B_01.png",
+  "sourcePage": "https://www.apacer.com/en/product/personal-product/detail/personal_usb/ah25b_usb_3_2_gen_1_flash_drive",
+  "note": ""
+ }
+]

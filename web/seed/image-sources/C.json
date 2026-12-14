@@ -1,0 +1,578 @@
+[
+ {
+  "sku": "CPU-001",
+  "url": null,
+  "sourcePage": null,
+  "note": "intel.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "CPU-002",
+  "url": null,
+  "sourcePage": null,
+  "note": "intel.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "CPU-003",
+  "url": null,
+  "sourcePage": null,
+  "note": "intel.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "CPU-004",
+  "url": null,
+  "sourcePage": null,
+  "note": "intel.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "CPU-005",
+  "url": null,
+  "sourcePage": null,
+  "note": "intel.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "CPU-006",
+  "url": null,
+  "sourcePage": null,
+  "note": "intel.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "CPU-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "intel.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "CPU-008",
+  "url": null,
+  "sourcePage": null,
+  "note": "no exact-model image on amd.com (7600X image is a different SKU)"
+ },
+ {
+  "sku": "CPU-009",
+  "url": null,
+  "sourcePage": null,
+  "note": "no exact-model image on amd.com (7600X image is a different SKU)"
+ },
+ {
+  "sku": "CPU-010",
+  "url": "https://www.amd.com/content/dam/amd/en/images/products/processors/ryzen/2505503-ryzen-7-7700-og.jpg",
+  "sourcePage": "https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7700.html",
+  "note": ""
+ },
+ {
+  "sku": "CPU-011",
+  "url": "https://www.amd.com/content/dam/amd/en/images/products/processors/ryzen/2505503-ryzen-7-7800x3d-og.jpg",
+  "sourcePage": "https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7800x3d.html",
+  "note": ""
+ },
+ {
+  "sku": "CPU-012",
+  "url": "https://www.amd.com/content/dam/amd/en/images/products/processors/ryzen/2613900-ryzen-9-9950x-og.jpg",
+  "sourcePage": "https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-9-9950x.html",
+  "note": ""
+ },
+ {
+  "sku": "MBO-001",
+  "url": "https://dlcdnwebimgs.asus.com/gain/2fd65e16-7cf6-4cf7-aa38-aae547279334/",
+  "sourcePage": "https://www.asus.com/motherboards-components/motherboards/prime/prime-h610m-k-d4/",
+  "note": ""
+ },
+ {
+  "sku": "MBO-002",
+  "url": "https://dlcdnwebimgs.asus.com/gain/dd0c089c-f1c5-45e6-9bcb-b64899e44aff/",
+  "sourcePage": "https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b760m-plus-wifi-d4/",
+  "note": ""
+ },
+ {
+  "sku": "MBO-003",
+  "url": "https://dlcdnwebimgs.asus.com/gain/A14B0E0C-2EF6-4A28-9E30-089DCE5BF278",
+  "sourcePage": "https://rog.asus.com/motherboards/rog-strix/rog-strix-z790-e-gaming-wifi-model/",
+  "note": ""
+ },
+ {
+  "sku": "MBO-004",
+  "url": null,
+  "sourcePage": null,
+  "note": "msi.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "MBO-005",
+  "url": null,
+  "sourcePage": null,
+  "note": "msi.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "MBO-006",
+  "url": null,
+  "sourcePage": null,
+  "note": "msi.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "MBO-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "gigabyte.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "MBO-008",
+  "url": null,
+  "sourcePage": null,
+  "note": "gigabyte.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "MBO-009",
+  "url": null,
+  "sourcePage": null,
+  "note": "gigabyte.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "MBO-010",
+  "url": null,
+  "sourcePage": null,
+  "note": "asrock.com bot-protected (Incapsula)"
+ },
+ {
+  "sku": "MBO-011",
+  "url": null,
+  "sourcePage": null,
+  "note": "asrock.com bot-protected (Incapsula)"
+ },
+ {
+  "sku": "MBO-012",
+  "url": null,
+  "sourcePage": null,
+  "note": "asrock.com bot-protected (Incapsula)"
+ },
+ {
+  "sku": "RAM-001",
+  "url": null,
+  "sourcePage": null,
+  "note": "kingston.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "RAM-002",
+  "url": null,
+  "sourcePage": null,
+  "note": "kingston.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "RAM-003",
+  "url": null,
+  "sourcePage": null,
+  "note": "kingston.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "RAM-004",
+  "url": "https://res.cloudinary.com/corsair-pwa/image/upload/c_scale%2Cq_auto%2Cw_800/products/Memory/CMK16GX4M2B3200C16/Gallery/VENG_LPX_BLK_00.png",
+  "sourcePage": "https://www.corsair.com/us/en/p/memory/CMK16GX4M2B3200C16/x",
+  "note": ""
+ },
+ {
+  "sku": "RAM-005",
+  "url": "https://res.cloudinary.com/corsair-pwa/image/upload/c_scale%2Cq_auto%2Cw_800/products/Memory/vengeance-rgb-ddr5-blk-config/Gallery/2up/VENGEANCE_RGB_DDR5_BLK_01.webp",
+  "sourcePage": "https://www.corsair.com/us/en/p/memory/CMH32GX5M2B6000C30/x",
+  "note": ""
+ },
+ {
+  "sku": "RAM-006",
+  "url": "https://res.cloudinary.com/corsair-pwa/image/upload/c_scale%2Cq_auto%2Cw_800/products/Memory/dominator-rgb-ddr5-std-blk-config/2-up/DOMINATOR_RGB_PLATINUM_BLACK_DDR5_01.png",
+  "sourcePage": "https://www.corsair.com/us/en/p/memory/CMT64GX5M2B6400C32/x",
+  "note": ""
+ },
+ {
+  "sku": "RAM-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "gskill.com image URLs are hotlink-protected"
+ },
+ {
+  "sku": "RAM-008",
+  "url": null,
+  "sourcePage": null,
+  "note": "gskill.com image URLs are hotlink-protected"
+ },
+ {
+  "sku": "RAM-009",
+  "url": null,
+  "sourcePage": null,
+  "note": "only generic banner found on teamgroupinc.com"
+ },
+ {
+  "sku": "RAM-010",
+  "url": "https://www-oss.lexar.com/uploads/product_images/thorddr4w_slider_8GB_1.png",
+  "sourcePage": "https://www.lexar.com/global/products/Lexar-THOR-DDR4-UDIMM-Desktop-Memory/",
+  "note": ""
+ },
+ {
+  "sku": "RAM-011",
+  "url": null,
+  "sourcePage": null,
+  "note": "crucial.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "RAM-012",
+  "url": null,
+  "sourcePage": null,
+  "note": "no official image page located for SO-DIMM"
+ },
+ {
+  "sku": "VGA-001",
+  "url": "https://dlcdnwebimgs.asus.com/gain/17cb4db9-115b-4eb5-9901-eff97f581fd5/",
+  "sourcePage": "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx3050-6g/",
+  "note": ""
+ },
+ {
+  "sku": "VGA-002",
+  "url": "https://dlcdnwebimgs.asus.com/gain/5115cf8f-23b5-4e3c-a147-561a4764bfa3/",
+  "sourcePage": "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx4060-o8g/",
+  "note": ""
+ },
+ {
+  "sku": "VGA-003",
+  "url": null,
+  "sourcePage": null,
+  "note": "msi.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "VGA-004",
+  "url": null,
+  "sourcePage": null,
+  "note": "msi.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "VGA-005",
+  "url": null,
+  "sourcePage": null,
+  "note": "gigabyte.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "VGA-006",
+  "url": null,
+  "sourcePage": null,
+  "note": "gigabyte.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "VGA-007",
+  "url": "https://dlcdnwebimgs.asus.com/gain/CD41F925-4CD0-4D43-8722-0BBA1953E46D",
+  "sourcePage": "https://rog.asus.com/graphics-cards/graphics-cards/rog-strix/rog-strix-rtx4080s-o16g-gaming/",
+  "note": ""
+ },
+ {
+  "sku": "VGA-008",
+  "url": null,
+  "sourcePage": null,
+  "note": "msi.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "VGA-009",
+  "url": null,
+  "sourcePage": null,
+  "note": "exact model image not found on sapphiretech.com/cdn"
+ },
+ {
+  "sku": "VGA-010",
+  "url": null,
+  "sourcePage": null,
+  "note": "exact model image not found on sapphiretech.com/cdn"
+ },
+ {
+  "sku": "VGA-011",
+  "url": null,
+  "sourcePage": null,
+  "note": "powercolor.com returns 406 to automated access"
+ },
+ {
+  "sku": "VGA-012",
+  "url": null,
+  "sourcePage": null,
+  "note": "zotac.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "SSD-001",
+  "url": "https://images.samsung.com/is/image/samsung/p6pim/au/mz-v8v500bw/gallery/au-980-nvme-m2-ssd-mz-v8v500bw-390936971?$684_547_PNG$",
+  "sourcePage": "https://www.samsung.com/au/memory-storage/nvme-ssd/980-500gb-nvme-pcie-gen-3-mz-v8v500bw/",
+  "note": ""
+ },
+ {
+  "sku": "SSD-002",
+  "url": "https://images.samsung.com/is/image/samsung/p6pim/sg/mz-v9p1t0bw/gallery/sg-990pro-nvme-m2-ssd-mz-v9p1t0bw-533720687?$684_547_PNG$",
+  "sourcePage": "https://www.samsung.com/sg/memory-storage/nvme-ssd/990-pro-1tb-nvme-pcie-gen-4-mz-v9p1t0bw/",
+  "note": ""
+ },
+ {
+  "sku": "SSD-003",
+  "url": "https://images.samsung.com/is/image/samsung/p6pim/au/mz-77e500bw/gallery/au-870-evo-sata-3-2-5-ssd-mz-77e500bw-366976593?$684_547_PNG$",
+  "sourcePage": "https://www.samsung.com/au/memory-storage/sata-ssd/870-evo-500gb-sata-3-2-5-ssd-mz-77e500bw/",
+  "note": ""
+ },
+ {
+  "sku": "SSD-004",
+  "url": null,
+  "sourcePage": null,
+  "note": "kingston.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "SSD-005",
+  "url": null,
+  "sourcePage": null,
+  "note": "kingston.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "SSD-006",
+  "url": null,
+  "sourcePage": null,
+  "note": "westerndigital.com product images not exposed in page HTML"
+ },
+ {
+  "sku": "SSD-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "westerndigital.com product images not exposed in page HTML"
+ },
+ {
+  "sku": "SSD-008",
+  "url": null,
+  "sourcePage": null,
+  "note": "westerndigital.com product images not exposed in page HTML"
+ },
+ {
+  "sku": "SSD-009",
+  "url": null,
+  "sourcePage": null,
+  "note": "seagate.com rate-limits (HTTP 429)"
+ },
+ {
+  "sku": "SSD-010",
+  "url": null,
+  "sourcePage": null,
+  "note": "seagate.com rate-limits (HTTP 429)"
+ },
+ {
+  "sku": "SSD-011",
+  "url": null,
+  "sourcePage": null,
+  "note": "crucial.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "SSD-012",
+  "url": "https://www-oss.lexar.com/uploads/product_images/nm620_slider_2TB_1.png",
+  "sourcePage": "https://www.lexar.com/global/products/Lexar-NM620-M-2-2280-NVMe-SSD/",
+  "note": ""
+ },
+ {
+  "sku": "PSU-001",
+  "url": "https://res.cloudinary.com/corsair-pwa/image/upload/c_scale%2Cq_auto%2Cw_800/products/Power-Supply-Units/CP-9020210-NA/Gallery/CV550_PSU_01.png",
+  "sourcePage": "https://www.corsair.com/us/en/p/psu/CP-9020210-NA/x",
+  "note": ""
+ },
+ {
+  "sku": "PSU-002",
+  "url": "https://res.cloudinary.com/corsair-pwa/image/upload/c_scale%2Cq_auto%2Cw_800/v1680126577/products/Power-Supply-Units/base-rme-series-2023-psu-config/Gallery/750W/RM750e_01.png",
+  "sourcePage": "https://www.corsair.com/us/en/p/psu/CP-9020262-NA/x",
+  "note": ""
+ },
+ {
+  "sku": "PSU-003",
+  "url": "https://res.cloudinary.com/corsair-pwa/image/upload/c_scale%2Cq_auto%2Cw_800/products/Power-Supply-Units/base-rmx-2021-config/Gallery/RM1000x_01.png",
+  "sourcePage": "https://www.corsair.com/us/en/p/psu/CP-9020201-NA/x",
+  "note": ""
+ },
+ {
+  "sku": "PSU-004",
+  "url": "https://files.coolermaster.com/og-image/mwe-600-bronze-v2-600x600.jpg",
+  "sourcePage": "https://legacy.coolermaster.com/en-global/products/mwe-600-bronze-v2/",
+  "note": ""
+ },
+ {
+  "sku": "PSU-005",
+  "url": "https://www.coolermaster.com/dw/image/v2/BMJD_PRD/on/demandware.static/-/Sites-cooler-master-main/default/dw4bc86526/Assets/mwe-gold-750-v2-full-modular/large/mwe-gold-750-v2-full-modular-gallery-1.png",
+  "sourcePage": "https://www.coolermaster.com/en-us/products/mwe-gold-750-v2-full-modular/",
+  "note": ""
+ },
+ {
+  "sku": "PSU-006",
+  "url": null,
+  "sourcePage": null,
+  "note": "msi.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "PSU-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "msi.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "PSU-008",
+  "url": "https://dlcdnwebimgs.asus.com/gain/936c80d7-fc6a-4050-af0e-d0d485f791af/",
+  "sourcePage": "https://www.asus.com/motherboards-components/power-supply-units/tuf-gaming/tuf-gaming-750b/",
+  "note": ""
+ },
+ {
+  "sku": "PSU-009",
+  "url": null,
+  "sourcePage": null,
+  "note": "gigabyte.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "PSU-010",
+  "url": null,
+  "sourcePage": null,
+  "note": "seasonic.com blocks automated access (HTTP 403)"
+ },
+ {
+  "sku": "PSU-011",
+  "url": null,
+  "sourcePage": null,
+  "note": "no product image found on thermaltake.com"
+ },
+ {
+  "sku": "PSU-012",
+  "url": "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK550D/Gallery/800X800/01.jpg",
+  "sourcePage": "https://www.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PK550D-80-PLUS-Bronze-Power-Supply/2022/15621.shtml",
+  "note": ""
+ },
+ {
+  "sku": "CAS-001",
+  "url": "https://nzxt.com/media/3f8f396a4bddd5b88ef73f92830e6d7aeb6906dbae7d78a720e00c4c02a57c2c",
+  "sourcePage": "https://nzxt.com/product/h5-flow",
+  "note": ""
+ },
+ {
+  "sku": "CAS-002",
+  "url": "https://nzxt.com/media/ddab71402160094f630ac695f11bb9742f7b1d49a555c7061d0496e6026a8bd6",
+  "sourcePage": "https://nzxt.com/product/h7-flow-rgb",
+  "note": ""
+ },
+ {
+  "sku": "CAS-003",
+  "url": "https://lian-li.com/wp-content/uploads/2022/11/1007_136-b.jpg",
+  "sourcePage": "https://lian-li.com/product/lancool-216/",
+  "note": ""
+ },
+ {
+  "sku": "CAS-004",
+  "url": "https://lian-li.com/wp-content/uploads/2021/12/evo-600-000.jpg",
+  "sourcePage": "https://lian-li.com/product/o11-dynamic-evo/",
+  "note": ""
+ },
+ {
+  "sku": "CAS-005",
+  "url": "https://res.cloudinary.com/corsair-pwa/image/upload/c_scale%2Cq_auto%2Cw_800/products/Cases/base-4000d-airflow-config/Gallery/4000D_AF_BLACK_01.png",
+  "sourcePage": "https://www.corsair.com/us/en/p/cases/CC-9011200-WW/x",
+  "note": ""
+ },
+ {
+  "sku": "CAS-006",
+  "url": "https://www.coolermaster.com/dw/image/v2/BMJD_PRD/on/demandware.static/-/Sites-cooler-master-main/default/dw8870a067/Assets/masterbox-mb511-argb/large/mb511argb-gallery-1.png",
+  "sourcePage": "https://www.coolermaster.com/en-global/products/masterbox-mb511-argb.html",
+  "note": ""
+ },
+ {
+  "sku": "CAS-007",
+  "url": "https://www.coolermaster.com/dw/image/v2/BMJD_PRD/on/demandware.static/-/Sites-cooler-master-main/default/dwf22e91e3/Assets/masterbox-nr200p/large/nr200p-gallery-2.png",
+  "sourcePage": "https://www.coolermaster.com/en-global/products/masterbox-nr200p.html",
+  "note": ""
+ },
+ {
+  "sku": "CAS-008",
+  "url": "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/Cases/CH360/Gallery/800X800/01.jpg",
+  "sourcePage": "https://www.deepcool.com/products/Cases/CH360-New-Generation-of-Airflow-M-ATX-Case/2023/17713.shtml",
+  "note": ""
+ },
+ {
+  "sku": "CAS-009",
+  "url": "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/Cases/CC560_V2/Gallery/800X800/01.jpg",
+  "sourcePage": "https://www.deepcool.com/products/Cases/CC560-V2-Mid-Tower-Airflow-Case/2023/17782.shtml",
+  "note": ""
+ },
+ {
+  "sku": "CAS-010",
+  "url": null,
+  "sourcePage": null,
+  "note": "no product page located on xigmatek.com"
+ },
+ {
+  "sku": "CAS-011",
+  "url": "https://thermaltake.com/cdn/shop/files/versa_h18_02_e0d845ab-962f-459f-8b78-8f264812fac5.jpg?v=1785374019&width=800",
+  "sourcePage": "https://www.thermaltake.com/versa-h18.html",
+  "note": ""
+ },
+ {
+  "sku": "CAS-012",
+  "url": null,
+  "sourcePage": null,
+  "note": "no clear product image found on jonsbo.com"
+ },
+ {
+  "sku": "TNH-001",
+  "url": "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/Cooling/CPUAirCoolers/AK400/Gallery/800X800/01.jpg",
+  "sourcePage": "https://www.deepcool.com/products/Cooling/cpuaircoolers/AK400-Performance-CPU-Cooler-1851-1700-AM5/2024/15222.shtml",
+  "note": ""
+ },
+ {
+  "sku": "TNH-002",
+  "url": "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/Cooling/CPUAirCoolers/AK620/Gallery/800X800/01.jpg",
+  "sourcePage": "https://www.deepcool.com/products/Cooling/cpuaircoolers/AK620-High-Performance-CPU-Cooler-1700-AM5/2021/13067.shtml",
+  "note": ""
+ },
+ {
+  "sku": "TNH-003",
+  "url": "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/Cooling/CPULiquidCoolers/LS520_SE/Gallery/800X800/01.jpg",
+  "sourcePage": "https://www.deepcool.com/products/Cooling/cpuliquidcoolers/LS520-SE-Liquid-CPU-Cooler-1700-AM5/2022/16453.shtml",
+  "note": ""
+ },
+ {
+  "sku": "TNH-004",
+  "url": "https://www.coolermaster.com/dw/image/v2/BMJD_PRD/on/demandware.static/-/Sites-cooler-master-main/default/dw219443ed/Assets/hyper-212-black/large/hyper-212-black-01-gallery-01.png",
+  "sourcePage": "https://www.coolermaster.com/en-global/products/hyper-212-black.html",
+  "note": ""
+ },
+ {
+  "sku": "TNH-005",
+  "url": "https://www.coolermaster.com/dw/image/v2/BMJD_PRD/on/demandware.static/-/Sites-cooler-master-main/default/dw508632fb/Assets/masterliquid-360l-core-argb/large/masterliquid-360l-core-argb-01-gallery-01.png",
+  "sourcePage": "https://www.coolermaster.com/en-us/products/masterliquid-360l-core-argb.html",
+  "note": ""
+ },
+ {
+  "sku": "TNH-006",
+  "url": "https://www.thermalright.com/wp-content/uploads/2026/08/peerless-assassin-120-se.png",
+  "sourcePage": "https://www.thermalright.com/product/peerless-assassin-120-se/",
+  "note": ""
+ },
+ {
+  "sku": "TNH-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "noctua.at rate-limits/blocks automated access"
+ },
+ {
+  "sku": "TNH-008",
+  "url": "https://res.cloudinary.com/corsair-pwa/image/upload/c_scale%2Cq_auto%2Cw_800/products/Custom-Cooling/CW-9060068-WW/-base-elite-capellix-xt-cooler-config-Gallery-H100i-ELITE-CAPELLIX-XT-01.webp",
+  "sourcePage": "https://www.corsair.com/us/en/p/cooling/CW-9060068-WW/x",
+  "note": ""
+ },
+ {
+  "sku": "TNH-009",
+  "url": "https://res.cloudinary.com/corsair-pwa/image/upload/c_scale%2Cq_auto%2Cw_800/products/Custom-Cooling/CW-9060075-WW/-base-elite-lcd-xt-cooler-config-Gallery-H150i-ELITE-LCD-XT-01.webp",
+  "sourcePage": "https://www.corsair.com/us/en/p/cooling/CW-9060075-WW/x",
+  "note": ""
+ },
+ {
+  "sku": "TNH-010",
+  "url": null,
+  "sourcePage": null,
+  "note": "exact Kraken 360 (2.36in LCD) page not found; Kraken Elite 360 is a different model"
+ },
+ {
+  "sku": "TNH-011",
+  "url": null,
+  "sourcePage": null,
+  "note": "only banner images found on idcooling.com"
+ },
+ {
+  "sku": "TNH-012",
+  "url": "https://www.arctic.de/media/e0/ab/b6/1707469622/Liquid_Freezer_III_360_Black_G02_2.jpg",
+  "sourcePage": "https://www.arctic.de/en/Liquid-Freezer-III-360/ACFRE00136A",
+  "note": ""
+ }
+]

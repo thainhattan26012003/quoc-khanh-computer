@@ -1,0 +1,29 @@
+import Link from 'next/link'
+
+import type { CategoryNode } from '@/lib/data/categories'
+
+import styles from './Header.module.css'
+import { HeaderCart, HeaderZalo, SearchButton } from './HeaderActions'
+import { MegaNav } from './MegaNav'
+
+export function Header({ tree }: { tree: CategoryNode[] }) {
+  return (
+    <header className={styles.header}>
+      <div className={styles.row}>
+        <Link href="/" className={styles.logo} aria-label="Quốc Khánh Computer, về trang chủ">
+          <span>Quốc Khánh</span> <span className={styles.logoAccent}>Computer</span>
+        </Link>
+        <div className={styles.searchSlot}>
+          <SearchButton />
+        </div>
+        <div className={styles.zaloSlot}>
+          <HeaderZalo />
+        </div>
+        <HeaderCart />
+      </div>
+      <div className={styles.navRow}>
+        <MegaNav tree={tree} />
+      </div>
+    </header>
+  )
+}

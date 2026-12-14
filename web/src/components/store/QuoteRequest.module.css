@@ -1,0 +1,56 @@
+.trigger {
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-ink);
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+
+.trigger:active {
+  transform: scale(0.97);
+}
+
+.dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 20px;
+  color: var(--c-ink);
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  overflow-y: auto;
+}
+
+.dialog::backdrop {
+  background: rgb(14 21 38 / 0.5);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--c-ink);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+}

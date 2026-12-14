@@ -1,0 +1,26 @@
+services:
+  postgres-dev:
+    image: postgres:16
+    container_name: qk-postgres-dev
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: qk_dev
+    ports:
+      - '54328:5432'
+    volumes:
+      - qk_dev_data:/var/lib/postgresql/data
+  postgres-test:
+    image: postgres:16
+    container_name: qk-postgres-test
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: qk_test
+    ports:
+      - '54329:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+
+volumes:
+  qk_dev_data:

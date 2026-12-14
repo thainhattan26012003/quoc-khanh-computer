@@ -1,0 +1,69 @@
+.actions {
+  display: none;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sticky {
+  position: fixed;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  background: var(--c-bg);
+  border-top: 1px solid var(--c-border);
+}
+
+.sticky > span,
+.sticky > span > button {
+  width: 100%;
+}
+
+.sticky > :first-child {
+  order: 2;
+}
+
+.sticky > :last-child {
+  order: 1;
+}
+
+.add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-on-accent);
+  background: var(--c-accent);
+  border: 1px solid var(--c-accent);
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+
+.add:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.add:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (min-width: 768px) {
+  .actions {
+    display: flex;
+  }
+
+  .sticky {
+    display: none;
+  }
+}

@@ -1,0 +1,114 @@
+.gallery {
+  display: grid;
+  gap: 12px;
+}
+
+.main {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  background: #fff;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.zoom {
+  cursor: zoom-in;
+}
+
+.img {
+  object-fit: contain;
+}
+
+.placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #f1f1ef;
+  color: #9aa0ad;
+}
+
+.thumbs {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.thumb {
+  position: relative;
+  display: block;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  background: #fff;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-input);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+
+.thumb:active {
+  transform: scale(0.97);
+}
+
+.thumb[aria-current='true'] {
+  border: 2px solid var(--c-ink);
+}
+
+.lightbox {
+  width: min(96vw, 1100px);
+  height: min(90dvh, 900px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  background: #fff;
+  border: 0;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.lightbox::backdrop {
+  background: rgb(14 21 38 / 0.7);
+}
+
+.lbFrame {
+  position: absolute;
+  inset: 0;
+}
+
+.lbClose {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #1f2b4d;
+  background: #fff;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lightbox[open] {
+    animation: lb 200ms var(--ease-out);
+  }
+}
+
+@keyframes lb {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}

@@ -1,0 +1,143 @@
+.nav {
+  position: relative;
+}
+
+.list {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: block;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--c-ink);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-input);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.trigger[aria-expanded='true'] {
+  background: var(--c-surface);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .trigger:hover {
+    background: var(--c-surface);
+  }
+}
+
+.caret {
+  transition: transform 180ms var(--ease-out);
+}
+
+.trigger[aria-expanded='true'] .caret {
+  transform: rotate(180deg);
+}
+
+.panel {
+  position: absolute;
+  z-index: 50;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 12px 32px rgb(31 43 77 / 0.14);
+  transform-origin: var(--origin-x, 50%) 0;
+}
+
+.panel:not([hidden]) {
+  animation: panel-in 180ms var(--ease-out);
+}
+
+.panel.instant:not([hidden]) {
+  animation: none;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.panelInner {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 32px;
+  padding: 24px;
+}
+
+.groups {
+  min-width: 0;
+}
+
+.all {
+  display: inline-block;
+  margin-bottom: 12px;
+  font-weight: 600;
+  color: var(--c-accent-text);
+  text-decoration: none;
+}
+
+.children,
+.brandList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.brandList {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.link {
+  display: block;
+  padding: 8px 0;
+  color: var(--c-ink);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    color: var(--c-accent-text);
+    text-decoration: underline;
+}
+}
+
+.brands {
+  padding-left: 24px;
+  border-left: 1px solid var(--c-border);
+}
+
+.brandsTitle {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

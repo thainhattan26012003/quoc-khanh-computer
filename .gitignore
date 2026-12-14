@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.env*
+!.env.example
+test-results/
+playwright-report/
+.superpowers/
+.taste-skill/
+.next-e2e/
+web/seed/images-manual/*
+!web/seed/images-manual/README.md

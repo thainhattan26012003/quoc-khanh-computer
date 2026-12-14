@@ -1,0 +1,138 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--c-bg);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.row,
+.navRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.row {
+  height: 56px;
+}
+
+.navRow {
+  display: none;
+}
+
+.logo {
+  flex: none;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--c-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.logoAccent {
+  color: var(--c-accent-text);
+}
+
+.searchSlot {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.zaloSlot {
+  display: none;
+}
+
+.search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  color: var(--c-ink);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .search:hover {
+    background: var(--c-surface);
+}
+}
+
+.searchText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.kbd {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .row {
+    height: 64px;
+    padding: 0 24px;
+  }
+
+  .navRow {
+    display: block;
+    padding: 0 24px 6px;
+  }
+
+  .searchSlot {
+    justify-content: center;
+  }
+
+  .search {
+    width: 100%;
+    max-width: 560px;
+    justify-content: flex-start;
+    padding: 0 12px;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-input);
+    color: var(--c-muted);
+  }
+
+  .searchText {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    flex: 1;
+    text-align: left;
+    font-size: 14px;
+  }
+
+  .kbd {
+    display: inline-block;
+    padding: 0 6px;
+    font-family: var(--font-mono), monospace;
+    font-size: 12px;
+    line-height: 20px;
+    border: 1px solid var(--c-border);
+    border-radius: 4px;
+    background: var(--c-bg);
+  }
+
+  .zaloSlot {
+    display: block;
+    flex: none;
+  }
+}

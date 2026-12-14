@@ -1,0 +1,320 @@
+[
+ {
+  "sku": "LVP-001",
+  "url": "https://i.dell.com/is/image/DellContent/content/dam/ss2/product-images/dell-client-products/notebooks/inspiron-notebooks/15-3530-intel/media-gallery/black/notebook-inspiron-15-3530-nt-plastic-black-gallery-2.psd?fmt=png-alpha&wid=800",
+  "sourcePage": "https://www.dell.com/en-us/shop/dell-laptops/inspiron-15-laptop/spd/inspiron-15-3530-laptop",
+  "note": null
+ },
+ {
+  "sku": "LVP-002",
+  "url": null,
+  "sourcePage": null,
+  "note": "HP official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LVP-003",
+  "url": null,
+  "sourcePage": null,
+  "note": "Lenovo official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LVP-004",
+  "url": null,
+  "sourcePage": null,
+  "note": "Acer official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LVP-005",
+  "url": "https://dlcdnwebimgs.asus.com/gain/d36bd05d-ae95-45af-9715-a837dbe223f2/w800",
+  "sourcePage": "https://www.asus.com/laptops/for-home/vivobook/asus-vivobook-15-x1504/",
+  "note": null
+ },
+ {
+  "sku": "LVP-006",
+  "url": "https://dlcdnwebimgs.asus.com/gain/c1a3694d-4dac-4456-8a0c-2afd4bc63319/w800",
+  "sourcePage": "https://www.asus.com/us/laptops/for-home/vivobook/vivobook-go-15-oled-e1504f/",
+  "note": null
+ },
+ {
+  "sku": "LVP-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "MSI official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LVP-008",
+  "url": "https://i.dell.com/is/image/DellContent/content/dam/ss2/product-images/dell-client-products/notebooks/vostro-notebooks/vostro-15-3520/media-gallery/gray-paint/notebook-vostro-15-3520-gallery-3.psd?fmt=png-alpha&wid=800",
+  "sourcePage": "https://www.dell.com/en-us/shop/dell-laptops/vostro-3520-laptop/spd/vostro-15-3520-laptop",
+  "note": null
+ },
+ {
+  "sku": "LVP-009",
+  "url": null,
+  "sourcePage": null,
+  "note": "HP official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LVP-010",
+  "url": null,
+  "sourcePage": null,
+  "note": "Lenovo official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LVP-011",
+  "url": null,
+  "sourcePage": null,
+  "note": "Acer official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LVP-012",
+  "url": "https://dlcdnwebimgs.asus.com/gain/7ea8642c-5e5d-4f3f-9b2c-d80b1c2e21ed/w800",
+  "sourcePage": "https://www.asus.com/laptops/for-work/expertbook/expertbook-b1-b1402-13th-gen-intel/",
+  "note": null
+ },
+ {
+  "sku": "LVP-013",
+  "url": null,
+  "sourcePage": null,
+  "note": "HP official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LVP-014",
+  "url": null,
+  "sourcePage": null,
+  "note": "Lenovo official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LGM-001",
+  "url": "https://dlcdnwebimgs.asus.com/gain/5db83ea1-1814-4b21-b5a8-7427c5cdceb0/w800",
+  "sourcePage": "https://www.asus.com/us/laptops/for-gaming/tuf-gaming/asus-tuf-gaming-f15-2022/",
+  "note": null
+ },
+ {
+  "sku": "LGM-002",
+  "url": "https://dlcdnwebimgs.asus.com/gain/ed4c3cdc-29c4-4bdf-a42b-9f008244a173/w800",
+  "sourcePage": "https://www.asus.com/us/laptops/for-gaming/tuf-gaming/asus-tuf-gaming-a15/",
+  "note": null
+ },
+ {
+  "sku": "LGM-003",
+  "url": "https://dlcdnwebimgs.asus.com/gain/14730014-9B03-4369-83EE-B668F348B5AA/w800",
+  "sourcePage": "https://rog.asus.com/us/laptops/rog-strix/rog-strix-g16-2023-series/",
+  "note": null
+ },
+ {
+  "sku": "LGM-004",
+  "url": "https://dlcdnwebimgs.asus.com/gain/1596FF79-B299-49DE-8BCF-9ABD2C884429/w800",
+  "sourcePage": "https://rog.asus.com/us/laptops/rog-zephyrus/rog-zephyrus-g14-2025/",
+  "note": null
+ },
+ {
+  "sku": "LGM-005",
+  "url": null,
+  "sourcePage": null,
+  "note": "MSI official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LGM-006",
+  "url": null,
+  "sourcePage": null,
+  "note": "MSI official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LGM-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "MSI official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LGM-008",
+  "url": null,
+  "sourcePage": null,
+  "note": "Acer official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LGM-009",
+  "url": null,
+  "sourcePage": null,
+  "note": "Acer official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LGM-010",
+  "url": null,
+  "sourcePage": null,
+  "note": "Lenovo official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LGM-011",
+  "url": null,
+  "sourcePage": null,
+  "note": "Lenovo official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LGM-012",
+  "url": null,
+  "sourcePage": null,
+  "note": "official i.dell.com image path not discoverable (site blocks automated fetch)"
+ },
+ {
+  "sku": "LGM-013",
+  "url": null,
+  "sourcePage": null,
+  "note": "HP official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LGM-014",
+  "url": null,
+  "sourcePage": null,
+  "note": "Gigabyte official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LDH-001",
+  "url": "https://dlcdnwebimgs.asus.com/gain/456565b2-ccfe-43a6-bd6d-c16e6998d50a/w800",
+  "sourcePage": "https://www.asus.com/laptops/for-home/vivobook/asus-vivobook-pro-15-oled-n6506/",
+  "note": null
+ },
+ {
+  "sku": "LDH-002",
+  "url": "https://dlcdnwebimgs.asus.com/gain/b6f5b8f0-4746-4aca-a64f-18d4ad86b83b/w800",
+  "sourcePage": "https://www.asus.com/us/laptops/for-creators/proart/proart-p16-h7606/",
+  "note": null
+ },
+ {
+  "sku": "LDH-003",
+  "url": "https://i.dell.com/is/image/DellContent/content/dam/ss2/product-images/dell-client-products/notebooks/xps-notebooks/xps-15-9530/media-gallery/touch-black/notebook-xps-15-9530-t-black-gallery-1.psd?fmt=png-alpha&wid=800",
+  "sourcePage": "https://www.dell.com/en-us/shop/dell-laptops/xps-15-laptop/spd/xps-15-9530-laptop",
+  "note": null
+ },
+ {
+  "sku": "LDH-004",
+  "url": null,
+  "sourcePage": null,
+  "note": "official i.dell.com image path not discoverable (site blocks automated fetch)"
+ },
+ {
+  "sku": "LDH-005",
+  "url": null,
+  "sourcePage": null,
+  "note": "Lenovo official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LDH-006",
+  "url": null,
+  "sourcePage": null,
+  "note": "Lenovo official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LDH-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "MSI official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LDH-008",
+  "url": null,
+  "sourcePage": null,
+  "note": "MSI official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LDH-009",
+  "url": "https://store.storeimages.cdn-apple.com/4668/as-images.apple.com/is/mbp14-spaceblack-select-202410?wid=904&hei=840&fmt=jpeg&qlt=90",
+  "sourcePage": "https://www.apple.com/macbook-pro/",
+  "note": null
+ },
+ {
+  "sku": "LDH-010",
+  "url": "https://store.storeimages.cdn-apple.com/4668/as-images.apple.com/is/mbp16-spaceblack-select-202410?wid=904&hei=840&fmt=jpeg&qlt=90",
+  "sourcePage": "https://www.apple.com/macbook-pro/",
+  "note": null
+ },
+ {
+  "sku": "LDH-011",
+  "url": null,
+  "sourcePage": null,
+  "note": "HP official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LDH-012",
+  "url": null,
+  "sourcePage": null,
+  "note": "Acer official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LMN-001",
+  "url": "https://store.storeimages.cdn-apple.com/4668/as-images.apple.com/is/mba13-midnight-select-202503?wid=904&hei=840&fmt=jpeg&qlt=90",
+  "sourcePage": "https://www.apple.com/macbook-air/",
+  "note": null
+ },
+ {
+  "sku": "LMN-002",
+  "url": "https://store.storeimages.cdn-apple.com/4668/as-images.apple.com/is/mba15-midnight-select-202503?wid=904&hei=840&fmt=jpeg&qlt=90",
+  "sourcePage": "https://www.apple.com/macbook-air/",
+  "note": null
+ },
+ {
+  "sku": "LMN-003",
+  "url": "https://dlcdnwebimgs.asus.com/gain/282fa6b1-5d9e-4950-ab46-1da2defbe6a3/w800",
+  "sourcePage": "https://www.asus.com/us/laptops/for-home/zenbook/asus-zenbook-14-ux3405/",
+  "note": null
+ },
+ {
+  "sku": "LMN-004",
+  "url": "https://dlcdnwebimgs.asus.com/gain/12bea46b-8c0a-4078-b6c5-263b6c722848/w800",
+  "sourcePage": "https://www.asus.com/us/laptops/for-home/zenbook/asus-zenbook-s-14-ux5406/",
+  "note": null
+ },
+ {
+  "sku": "LMN-005",
+  "url": null,
+  "sourcePage": null,
+  "note": "official i.dell.com image path not discoverable (site blocks automated fetch)"
+ },
+ {
+  "sku": "LMN-006",
+  "url": null,
+  "sourcePage": null,
+  "note": "official i.dell.com image path not discoverable (site blocks automated fetch)"
+ },
+ {
+  "sku": "LMN-007",
+  "url": null,
+  "sourcePage": null,
+  "note": "HP official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LMN-008",
+  "url": null,
+  "sourcePage": null,
+  "note": "HP official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LMN-009",
+  "url": null,
+  "sourcePage": null,
+  "note": "Lenovo official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LMN-010",
+  "url": null,
+  "sourcePage": null,
+  "note": "Lenovo official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LMN-011",
+  "url": null,
+  "sourcePage": null,
+  "note": "LG official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LMN-012",
+  "url": null,
+  "sourcePage": null,
+  "note": "Acer official site blocks automated fetch (403); no verifiable image URL found"
+ },
+ {
+  "sku": "LMN-013",
+  "url": null,
+  "sourcePage": null,
+  "note": "MSI official site blocks automated fetch (403); no verifiable image URL found"
+ }
+]

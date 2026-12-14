@@ -1,0 +1,182 @@
+import { getPayload, type Payload } from 'payload'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import config from '@/payload.config'
+
+let payload: Payload
+let user: { id: number | string; email: string }
+const run = Date.now().toString(36)
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const base = (over: Record<string, unknown> = {}): any => ({
+  name: 'Sản phẩm test',
+  sku: `SKU-${run}-${Math.random().toString(36).slice(2, 8)}`,
+  price: 100000,
+  status: 'published',
+  ...over,
+})
+
+describe('catalog', () => {
+  beforeAll(async () => {
+    payload = await getPayload({ config })
+    user = await payload.create({
+      collection: 'users',
+      data: { email: `cat-${run}@test.local`, password: 'Passw0rd!x', name: 'Tester' },
+    })
+  })
+
+  afterAll(async () => {
+    delete process.env.SHOW_SAMPLE
+    // Do not leave the brief-example product behind: e2e shares this DB and expects only the seed's G304.
+    await payload.delete({ collection: 'products', where: { slug: { equals: 'chuot-logitech-g304' } }, overrideAccess: true })
+  })
+
+  it('auto-generates product slug from name', async () => {
+    const p = await payload.create({
+      collection: 'products',
+      data: base({ name: `Chuột Logitech G304 ${run}` }),
+      user,
+    } as never)
+    expect((p as { slug?: string }).slug).toBe(`chuot-logitech-g304-${run}`)
+  })
+
+  it('creates the exact slug for the brief example when free', async () => {
+    const existing = await payload.find({
+      collection: 'products',
+      where: { slug: { equals: 'chuot-logitech-g304' } },
+      overrideAccess: true,
+    })
+    for (const d of existing.docs) {
+      await payload.delete({ collection: 'products', id: d.id, overrideAccess: true })
+    }
+    const p = await payload.create({
+      collection: 'products',
+      data: base({ name: 'Chuột Logitech G304' }),
+      overrideAccess: true,
+    })
+    expect(p.slug).toBe('chuot-logitech-g304')
+  })
+
+  it('rejects duplicate sku', async () => {
+    const sku = `DUP-${run}`
+    await payload.create({ collection: 'products', data: base({ sku, name: `A ${run}` }), overrideAccess: true })
+    await expect(
+      payload.create({ collection: 'products', data: base({ sku, name: `B ${run}` }), overrideAccess: true }),
+    ).rejects.toThrow()
+  })
+
+  it('hides drafts and samples from anonymous readers', async () => {
+    const draft = await payload.create({
+      collection: 'products',
+      data: base({ name: `Draft ${run}`, status: 'draft' }),
+      overrideAccess: true,
+    })
+    const sample = await payload.create({
+      collection: 'products',
+      data: base({ name: `Sample ${run}`, isSample: true }),
+      overrideAccess: true,
+    })
+    const live = await payload.create({
+      collection: 'products',
+      data: base({ name: `Live ${run}` }),
+      overrideAccess: true,
+    })
+    delete process.env.SHOW_SAMPLE
+    let r = await payload.find({ collection: 'products', overrideAccess: false, limit: 500 })
+    let ids = r.docs.map((d) => d.id)
+    expect(ids).toContain(live.id)
+    expect(ids).not.toContain(draft.id)
+    expect(ids).not.toContain(sample.id)
+
+    process.env.SHOW_SAMPLE = '1'
+    r = await payload.find({ collection: 'products', overrideAccess: false, limit: 500 })
+    ids = r.docs.map((d) => d.id)
+    expect(ids).toContain(sample.id)
+    expect(ids).not.toContain(draft.id)
+    delete process.env.SHOW_SAMPLE
+  })
+
+  it('writes audit log on update with user and changed fields', async () => {
+    const p = await payload.create({
+      collection: 'products',
+      data: base({ name: `Audit ${run}` }),
+      overrideAccess: true,
+    })
+    await payload.update({
+      collection: 'products',
+      id: p.id,
+      data: { price: 555000 },
+      user,
+      overrideAccess: false,
+    } as never)
+    const logs = await payload.find({
+      collection: 'audit-logs',
+      where: {
+        and: [
+          { collection: { equals: 'products' } },
+          { docId: { equals: String(p.id) } },
+          { operation: { equals: 'update' } },
+        ],
+      },
+      overrideAccess: true,
+    })
+    expect(logs.totalDocs).toBe(1)
+    const log = logs.docs[0]
+    expect(log.changedFields as string[]).toContain('price')
+    expect(log.changedFields as string[]).not.toContain('updatedAt')
+    const logUser = typeof log.user === 'object' && log.user ? log.user.id : log.user
+    expect(logUser).toBe(user.id)
+  })
+
+  it('denies anonymous writes', async () => {
+    await expect(
+      payload.create({ collection: 'products', data: base({ name: `Anon ${run}` }), overrideAccess: false }),
+    ).rejects.toThrow()
+  })
+
+  it('denies update/delete of audit logs even for users', async () => {
+    const logs = await payload.find({ collection: 'audit-logs', overrideAccess: true, limit: 1 })
+    const id = logs.docs[0].id
+    await expect(
+      payload.update({ collection: 'audit-logs', id, data: { docId: 'x' }, user, overrideAccess: false } as never),
+    ).rejects.toThrow()
+    await expect(
+      payload.delete({ collection: 'audit-logs', id, user, overrideAccess: false } as never),
+    ).rejects.toThrow()
+  })
+
+  it('site-settings installmentEnabled defaults to false', async () => {
+    const s = await payload.findGlobal({ slug: 'site-settings' })
+    expect(s.installmentEnabled).toBe(false)
+    expect(s.zaloGreeting).toBe('Chào cửa hàng')
+  })
+
+  it('hides notifyEmail from anonymous readers but not users', async () => {
+    await payload.updateGlobal({ slug: 'site-settings', data: { notifyEmail: 'owner@test.local', hotline: '0900' }, overrideAccess: true })
+    const anon = await payload.findGlobal({ slug: 'site-settings', overrideAccess: false })
+    expect(anon.notifyEmail).toBeUndefined()
+    expect(anon.hotline).toBe('0900')
+    const authed = await payload.findGlobal({ slug: 'site-settings', overrideAccess: false, user } as never)
+    expect(authed.notifyEmail).toBe('owner@test.local')
+  })
+
+  it('ignores soldCount writes from users', async () => {
+    const p = await payload.create({ collection: 'products', data: base({ name: `Sold ${run}` }), overrideAccess: true })
+    const u = await payload.update({
+      collection: 'products', id: p.id, data: { soldCount: 99 }, overrideAccess: false, user,
+    } as never)
+    expect((u as { soldCount?: number }).soldCount).toBe(0)
+  })
+
+  it('create audit log excludes id from changedFields', async () => {
+    const p = await payload.create({ collection: 'products', data: base({ name: `Cr ${run}` }), overrideAccess: true })
+    const logs = await payload.find({
+      collection: 'audit-logs',
+      where: { and: [{ docId: { equals: String(p.id) } }, { operation: { equals: 'create' } }] },
+      overrideAccess: true,
+    })
+    const f = logs.docs[0].changedFields as string[]
+    expect(f).toContain('name')
+    expect(f).not.toContain('id')
+  })
+})
