@@ -3,7 +3,8 @@ import type { CollectionConfig } from 'payload'
 import { autoSlug } from '@/hooks/autoSlug'
 import { auditAfterChange, auditAfterDelete } from '@/hooks/auditLog'
 import { productBeforeDelete } from '@/hooks/deleteGuards'
-import { lockProductBeforeUpdate, productStockAfterChange, productStockBeforeChange } from '@/hooks/productStock'
+import { lockRowsBeforeWrite } from '@/hooks/lockRows'
+import { productStockAfterChange, productStockBeforeChange } from '@/hooks/productStock'
 import { revalidateProduct } from '@/hooks/revalidateProduct'
 import { productExportEndpoint, productImportEndpoint } from '@/endpoints/excel'
 import { loggedIn, publishedRead, staffOrServer } from './access'
@@ -14,7 +15,7 @@ export const Products: CollectionConfig = {
   access: { read: publishedRead, create: loggedIn, update: loggedIn, delete: loggedIn },
   endpoints: [productExportEndpoint, productImportEndpoint],
   hooks: {
-    beforeOperation: [lockProductBeforeUpdate],
+    beforeOperation: [lockRowsBeforeWrite('products')],
     beforeChange: [productStockBeforeChange],
     beforeDelete: [productBeforeDelete],
     afterChange: [auditAfterChange('products'), productStockAfterChange, revalidateProduct],

@@ -162,7 +162,7 @@ describe('stock and money hardening', () => {
     const [a, b] = await Promise.all([product(10), product(10)])
     const o = await newOrder(a.id, 1)
     await confirm(o.id)
-    const line = (id: number | string, qty: number) => ({ product: id, nameSnapshot: 'x', unitPrice: 100000, qty })
+    const line = (id: number, qty: number) => ({ product: id, nameSnapshot: 'x', unitPrice: 100000, qty })
     await payload.update({ collection: 'orders', id: o.id, data: { lines: [line(a.id, 3)] }, overrideAccess: true })
     expect((await productOf(a.id)).stockQty).toBe(7)
     expect((await productOf(a.id)).soldCount).toBe(3)
@@ -197,6 +197,31 @@ describe('stock and money hardening', () => {
     expect((await productOf(p.id)).stockQty).toBe(30)
     const ledger = await payload.find({ collection: 'stock-movements', where: { product: { equals: p.id } }, overrideAccess: true, pagination: false })
     expect(ledger.docs.reduce((sum, m) => sum + m.qtyChange, 0)).toBe(30)
+  })
+
+  it('deleting an order while it is being confirmed is refused and the sale stays', async () => {
+    const p = await product(20)
+    const o = await newOrder(p.id, 2)
+    const staff = await createLocalReq({}, payload)
+    await initTransaction(staff)
+    await payload.update({ collection: 'orders', id: o.id, data: { status: 'confirmed' }, req: staff, overrideAccess: true })
+    const deleting = payload.delete({ collection: 'orders', id: o.id, overrideAccess: true }).then(
+      () => 'deleted',
+      (e: Error) => e.message,
+    )
+    await sleep(1000)
+    await commitTransaction(staff)
+    expect(await deleting).toContain('Không thể xóa đơn đã chốt')
+    expect((await orderOf(o.id)).status).toBe('confirmed')
+    expect((await productOf(p.id)).stockQty).toBe(18)
+  })
+
+  it('an order edit that asks for only some fields back does not move stock', async () => {
+    const p = await product(10)
+    const o = await newOrder(p.id, 3)
+    await confirm(o.id)
+    await payload.update({ collection: 'orders', id: o.id, data: { note: 'gọi trước khi giao' }, select: { note: true }, overrideAccess: true })
+    expect((await productOf(p.id)).stockQty).toBe(7)
   })
 
   it('recording the notify result never writes back a stale order status', async () => {

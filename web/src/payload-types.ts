@@ -423,6 +423,10 @@ export interface StockMovement {
   reason: 'sale' | 'cancel_restore' | 'manual_adjust';
   order?: (number | null) | Order;
   note?: string | null;
+  /**
+   * Mã bản xuất Excel đã tạo dòng này: một bản xuất chỉ được áp chênh lệch tồn một lần
+   */
+  importRef?: string | null;
   user?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
@@ -778,6 +782,7 @@ export interface StockMovementsSelect<T extends boolean = true> {
   reason?: T;
   order?: T;
   note?: T;
+  importRef?: T;
   user?: T;
   updatedAt?: T;
   createdAt?: T;

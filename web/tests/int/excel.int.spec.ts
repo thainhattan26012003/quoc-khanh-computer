@@ -200,6 +200,17 @@ describe('excel endpoints', () => {
     expect(await stock(p.id)).toBe(15)
   })
 
+  it('two copies of one export do not undo each other: a row left at its export value leaves stock alone', async () => {
+    const p = await payload.create({ collection: 'products', data: { name: `Copy ${run}`, sku: `CP-${run}`, price: 100000, stockQty: 10, status: 'published' }, overrideAccess: true })
+    const { wb, rowOf } = await exportedFile()
+    const copyY = await asFile(wb)
+    rowOf(`CP-${run}`).getCell(7).value = 12
+    await importWith(await asFile(wb))
+    expect(await stock(p.id)).toBe(12)
+    expect((await importWith(copyY)).body.errors).toEqual([])
+    expect(await stock(p.id)).toBe(12)
+  })
+
   it('a workbook that is not an export leaves stock of existing products alone (warning) but sets it for new ones', async () => {
     const p = await payload.create({ collection: 'products', data: { name: `Hand ${run}`, sku: `HB-${run}`, price: 100000, stockQty: 4, status: 'published' }, overrideAccess: true })
     const file = await xlsxFile([

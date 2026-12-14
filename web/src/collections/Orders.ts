@@ -5,6 +5,7 @@ import { orderAfterChange, orderBeforeChange, orderBeforeValidate } from '@/hook
 import { checkoutEndpoint } from '@/endpoints/checkout'
 import { orderLookupEndpoint } from '@/endpoints/orderLookup'
 import { orderBeforeDelete } from '@/hooks/deleteGuards'
+import { lockRowsBeforeWrite } from '@/hooks/lockRows'
 import { ORDER_STATUS_OPTIONS } from '@/lib/domain/orderStatus'
 import { loggedIn } from './access'
 
@@ -16,6 +17,7 @@ export const Orders: CollectionConfig = {
   access: { create: loggedIn, read: loggedIn, update: loggedIn, delete: loggedIn },
   endpoints: [checkoutEndpoint, orderLookupEndpoint],
   hooks: {
+    beforeOperation: [lockRowsBeforeWrite('orders')],
     beforeValidate: [orderBeforeValidate],
     beforeChange: [orderBeforeChange],
     beforeDelete: [orderBeforeDelete],

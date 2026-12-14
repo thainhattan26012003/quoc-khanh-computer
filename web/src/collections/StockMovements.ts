@@ -22,6 +22,12 @@ export const StockMovements: CollectionConfig = {
     },
     { name: 'order', type: 'relationship', relationTo: 'orders', index: true },
     { name: 'note', type: 'text' },
+    {
+      name: 'importRef',
+      type: 'text',
+      index: true,
+      admin: { description: 'Mã bản xuất Excel đã tạo dòng này: một bản xuất chỉ được áp chênh lệch tồn một lần' },
+    },
     { name: 'user', type: 'relationship', relationTo: 'users' },
   ],
 }

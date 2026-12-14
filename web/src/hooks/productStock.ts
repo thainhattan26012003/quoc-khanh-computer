@@ -1,20 +1,4 @@
-import { sql } from '@payloadcms/db-postgres/drizzle'
-import { ValidationError, type CollectionAfterChangeHook, type CollectionBeforeChangeHook, type CollectionBeforeOperationHook } from 'payload'
-
-import { dbOf } from './adjustStock'
-
-/**
- * Payload's update reads the row and then rewrites every column from that read, stockQty and soldCount
- * included. Locking the row before the read (this hook runs inside the update's transaction, ahead of it)
- * stops a sale that commits in between from being written back over.
- */
-export const lockProductBeforeUpdate: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
-  const id = (args as { id?: number | string }).id
-  if (operation === 'update' && id != null) {
-    await (await dbOf(req)).execute(sql`SELECT 1 FROM products WHERE id = ${id} FOR UPDATE`)
-  }
-  return args
-}
+import { ValidationError, type CollectionAfterChangeHook, type CollectionBeforeChangeHook } from 'payload'
 
 /** Manual stockQty edits need a reason. Order and Excel stock moves go through adjustStock and never reach these hooks. */
 export const productStockBeforeChange: CollectionBeforeChangeHook = ({ data, originalDoc, operation, req }) => {

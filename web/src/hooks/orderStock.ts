@@ -1,14 +1,12 @@
-import { ValidationError, type CollectionAfterChangeHook, type CollectionBeforeChangeHook, type CollectionBeforeValidateHook, type PayloadRequest } from 'payload'
-
-import { sql } from '@payloadcms/db-postgres/drizzle'
+import { ValidationError, type CollectionAfterChangeHook, type CollectionBeforeChangeHook, type CollectionBeforeValidateHook } from 'payload'
 
 import { generateOrderCode } from '@/lib/domain/orderCode'
-import { canTransition, stockEffect } from '@/lib/domain/orderStatus'
+import { canTransition } from '@/lib/domain/orderStatus'
 import { normalizePhoneVN } from '@/lib/domain/phone'
 import { computeTotals } from '@/lib/domain/totals'
 import type { OrderStatus } from '@/lib/domain/types'
 
-import { adjustStock, dbOf } from './adjustStock'
+import { adjustStock } from './adjustStock'
 
 const fail = (path: string, message: string) => new ValidationError({ errors: [{ message, path }] })
 
@@ -40,22 +38,10 @@ export const orderBeforeValidate: CollectionBeforeValidateHook = async ({ data, 
   return data
 }
 
-/**
- * originalDoc is read before the row lock, so a racing update can leave it stale.
- * Lock the row inside this operation's transaction and re-read the committed status.
- */
-async function lockedStatus(req: PayloadRequest, id: number | string, fallback: OrderStatus): Promise<OrderStatus> {
-  const res = await (await dbOf(req)).execute(sql`SELECT status FROM orders WHERE id = ${id} FOR UPDATE`)
-  return (res.rows[0]?.status as OrderStatus | undefined) ?? fallback
-}
-
 /** Status machine, totals and timestamps. Stock moves in afterChange (needs the order id). */
-export const orderBeforeChange: CollectionBeforeChangeHook = async ({ data, originalDoc, operation, req }) => {
-  let from = (operation === 'create' ? 'new' : originalDoc?.status) as OrderStatus
-  if (operation === 'update' && data.status && originalDoc?.id != null) {
-    from = await lockedStatus(req, originalDoc.id, from)
-  }
-  req.context.orderFromStatus = from
+export const orderBeforeChange: CollectionBeforeChangeHook = ({ data, originalDoc, operation }) => {
+  // originalDoc is read under the row lock taken in beforeOperation (lockRowsBeforeUpdate), so it is current.
+  const from = (operation === 'create' ? 'new' : originalDoc?.status) as OrderStatus
   const to = (data.status ?? from) as OrderStatus
 
   if (Array.isArray(data.lines)) {
@@ -79,15 +65,14 @@ export const orderBeforeChange: CollectionBeforeChangeHook = async ({ data, orig
 }
 
 /**
- * Reconciles the stock ledger to the order's status inside the same transaction (same req):
- * target per product is -qty while the order is confirmed/shipping/completed, else 0, and the
- * current value is the sum of this order's movements. Restores therefore come from ledger rows.
+ * Reconciles the stock ledger to the saved order on every write, inside the same transaction (same req):
+ * target per product is -qty while the order is confirmed/shipping/completed, else 0, and the current
+ * value is the sum of this order's movements. A status change, a line edit on a confirmed order, or a
+ * cancel all come out of the same difference; restores come from ledger rows.
  */
-export const orderAfterChange: CollectionAfterChangeHook = async ({ doc, operation, req }) => {
-  const from = (req.context.orderFromStatus ?? 'new') as OrderStatus
-  delete req.context.orderFromStatus
-  if (operation === 'update' && from === doc.status) return doc
-
+export const orderAfterChange: CollectionAfterChangeHook = async ({ doc: written, req }) => {
+  // `written` has been through afterRead with the caller's select, so it may lack status or lines: read the saved row.
+  const doc = await req.payload.findByID({ collection: 'orders', id: written.id, depth: 0, req, overrideAccess: true, select: { status: true, lines: true } })
   const active = ['confirmed', 'shipping', 'completed'].includes(doc.status)
   const wanted = new Map<number, number>()
   for (const line of (doc.lines ?? []) as { product: number | { id: number }; qty: number }[]) {
@@ -121,5 +106,5 @@ export const orderAfterChange: CollectionAfterChangeHook = async ({ doc, operati
       overrideAccess: true,
     })
   }
-  return doc
+  return written
 }

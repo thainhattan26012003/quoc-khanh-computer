@@ -2,7 +2,7 @@ import ExcelJS from 'exceljs'
 import { revalidateTag } from 'next/cache'
 import { commitTransaction, createLocalReq, initTransaction, killTransaction, type Endpoint, type PayloadRequest } from 'payload'
 
-import { EXCEL_COLUMNS, escapeCell, resolveByName, rowToProduct, type ProductInput } from '@/lib/excel/rowToProduct'
+import { EXCEL_COLUMNS, EXPORT_ID_SHEET, escapeCell, resolveByName, rowToProduct, type ProductInput } from '@/lib/excel/rowToProduct'
 import { adjustStock } from '@/hooks/adjustStock'
 import { json } from './shared'
 
@@ -62,6 +62,7 @@ export const productExportEndpoint: Endpoint = {
       ])
     }
     for (const col of ['E', 'F']) ws.getColumn(col).numFmt = '#,##0'
+    wb.addWorksheet(EXPORT_ID_SHEET, { state: 'veryHidden' }).getCell('A1').value = crypto.randomUUID()
     const buf = await wb.xlsx.writeBuffer()
     return new Response(buf as ArrayBuffer, {
       status: 200,
@@ -84,7 +85,7 @@ function messageOf(e: unknown): string {
   return e instanceof Error ? e.message : 'Lỗi không xác định'
 }
 
-async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMissing: boolean) {
+async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMissing: boolean, exportId: string | undefined) {
   const payload = req.payload
   const header = new Map<string, number>()
   ws.getRow(1).eachCell((cell, col) => {
@@ -146,15 +147,18 @@ async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMiss
       const patch = buildPatch(data, categoryId, brandId)
       if (existing) {
         // Stock is a delta against the export-time value, never an overwrite: sales confirmed since the export must survive.
-        let delta = 0
+        let stock: StockEdit | undefined
         if (data.stockQty !== undefined) {
           if (data.stockAtExport === undefined) {
             warnings.push({ row: r, message: 'Thiếu cột Tồn lúc xuất — bỏ qua tồn kho' })
-          } else {
-            delta = data.stockQty - data.stockAtExport
+          } else if (!exportId) {
+            warnings.push({ row: r, message: 'File không phải bản xuất từ hệ thống — bỏ qua tồn kho. Hãy xuất file mới rồi sửa trên đó.' })
+          } else if (data.stockQty !== data.stockAtExport) {
+            // A row left at its export value says nothing about stock: it must not undo what another copy of this export applied.
+            stock = { exportId, change: data.stockQty - data.stockAtExport }
           }
         }
-        await updateRow(req, existing.id, patch, delta)
+        await updateRow(req, existing.id, patch, stock)
         updated += 1
       } else if (createMissing) {
         if (!data.name) {
@@ -179,27 +183,48 @@ async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMiss
   return { updated, created, errors, warnings }
 }
 
-/** The row's fields and its stock delta commit together, so the ledger never misses a stock change. */
-async function updateRow(req: PayloadRequest, id: number, patch: Record<string, unknown>, delta: number) {
+/** The stock change this export asks for, relative to its "Tồn lúc xuất" column. */
+type StockEdit = { exportId: string; change: number }
+
+/**
+ * The row's fields and its stock change commit together, so the ledger never misses a stock change.
+ * An export's change is applied at most once in total: ledger rows carry the export id, and only what
+ * that export has not applied yet moves stock. Re-uploading a file (double submit, retry after a
+ * timeout) therefore changes nothing, and a file edited again after an import applies only the new part.
+ * The sum is read after payload.update has locked the product row, so two uploads at once see each other.
+ */
+async function updateRow(req: PayloadRequest, id: number, patch: Record<string, unknown>, stock: StockEdit | undefined) {
   const context = { skipRevalidate: true }
   const rowReq = await createLocalReq({ user: req.user ?? undefined, context }, req.payload)
   await initTransaction(rowReq)
   try {
     await req.payload.update({ collection: 'products', id, data: patch, req: rowReq, context, overrideAccess: true })
-    if (delta !== 0) {
-      await adjustStock(rowReq, id, delta, { sale: false })
-      await req.payload.create({
+    if (stock) {
+      const applied = await req.payload.find({
         collection: 'stock-movements',
-        data: {
-          product: id,
-          qtyChange: delta,
-          reason: 'manual_adjust',
-          note: `Nhập Excel (điều chỉnh ${signed(delta)})`,
-          user: req.user?.collection === 'users' ? req.user.id : undefined,
-        },
+        where: { product: { equals: id }, importRef: { equals: stock.exportId } },
+        pagination: false,
+        depth: 0,
         req: rowReq,
         overrideAccess: true,
       })
+      const delta = stock.change - applied.docs.reduce((sum, m) => sum + m.qtyChange, 0)
+      if (delta !== 0) {
+        await adjustStock(rowReq, id, delta, { sale: false })
+        await req.payload.create({
+          collection: 'stock-movements',
+          data: {
+            product: id,
+            qtyChange: delta,
+            reason: 'manual_adjust',
+            note: `Nhập Excel (điều chỉnh ${signed(delta)})`,
+            importRef: stock.exportId,
+            user: req.user?.collection === 'users' ? req.user.id : undefined,
+          },
+          req: rowReq,
+          overrideAccess: true,
+        })
+      }
     }
     await commitTransaction(rowReq)
   } catch (e) {
@@ -252,7 +277,8 @@ export const productImportEndpoint: Endpoint = {
     if (!ws) return json({ error: 'bad_file', message: 'File không có trang tính' }, 400)
     if (ws.rowCount > MAX_ROWS) return json({ error: 'too_large', message: `Tối đa ${MAX_ROWS} dòng` }, 413)
 
-    const result = await importRows(req, ws, createMissing)
+    const stamp = wb.getWorksheet(EXPORT_ID_SHEET)?.getCell('A1').value
+    const result = await importRows(req, ws, createMissing, typeof stamp === 'string' && stamp.trim() ? stamp.trim() : undefined)
     try {
       revalidateTag('products', { expire: 0 })
     } catch {
