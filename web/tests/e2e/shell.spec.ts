@@ -61,6 +61,23 @@ test('mega menu Laptop: mở bằng click, Esc đóng và trả focus', async ({
   await expect(btn).toBeFocused()
 })
 
+test.describe('màn cảm ứng (tablet ngang)', () => {
+  test.use({ hasTouch: true, viewport: { width: 1180, height: 820 } })
+
+  test('mega menu: chạm lần hai vào nút đang mở thì đóng', async ({ page }) => {
+    await page.goto('/')
+    await page.waitForLoadState('networkidle') // let React hydrate before tapping
+    const btn = page.getByRole('button', { name: 'Laptop', exact: true })
+    const panel = page.locator(`#${await btn.getAttribute('aria-controls')}`)
+    await btn.tap()
+    await expect(btn).toHaveAttribute('aria-expanded', 'true')
+    await expect(panel).toBeVisible()
+    await btn.tap()
+    await expect(btn).toHaveAttribute('aria-expanded', 'false')
+    await expect(panel).toBeHidden()
+  })
+})
+
 test('nút Zalo chính hiển thị nhãn theo ownerDisplayName', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
