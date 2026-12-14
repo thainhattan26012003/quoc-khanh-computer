@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import config from '@/payload.config'
 import { productExportEndpoint, productImportEndpoint } from '@/endpoints/excel'
 import { EXCEL_COLUMNS } from '@/lib/excel/rowToProduct'
+import { stampExport } from '../helpers/excel'
 
 let payload: Payload
 let user: { id: number | string; collection: string }
@@ -12,12 +13,13 @@ const run = Date.now().toString(36)
 
 const reqOf = (extra: Record<string, unknown>) => ({ payload, context: {}, ...extra }) as unknown as PayloadRequest
 
-/** Rows are the 10 legacy columns; `atExport` (optional) fills the "Tồn lúc xuất" column. */
-async function xlsxFile(rows: unknown[][], atExport: (number | null)[] = []): Promise<File> {
+/** Rows are the 10 legacy columns; `atExport` (optional) fills the "Tồn lúc xuất" column. Stamped as an export unless `stamped` is false. */
+async function xlsxFile(rows: unknown[][], atExport: (number | null)[] = [], stamped = true): Promise<File> {
   const wb = new ExcelJS.Workbook()
   const ws = wb.addWorksheet('S')
   ws.addRow([...EXCEL_COLUMNS])
   rows.forEach((r, i) => ws.addRow([...r.slice(0, 7), atExport[i] ?? null, ...r.slice(7)]))
+  if (stamped) stampExport(wb)
   const buf = (await wb.xlsx.writeBuffer()) as ArrayBuffer
   return new File([buf], 'x.xlsx')
 }
@@ -170,6 +172,46 @@ describe('excel endpoints', () => {
     expect(body.warnings).toEqual([{ row: 2, message: 'Thiếu cột Tồn lúc xuất — bỏ qua tồn kho' }])
     expect(await stock(p.id)).toBe(4)
     const made = await payload.find({ collection: 'products', where: { sku: { equals: `NW-${run}` } }, overrideAccess: true })
+    expect(made.docs[0].stockQty).toBe(6)
+  })
+
+  it('re-importing one export applies its stock edit once; a later edit of that file applies only the difference', async () => {
+    const p = await payload.create({ collection: 'products', data: { name: `Re ${run}`, sku: `RE-${run}`, price: 100000, stockQty: 10, status: 'published' }, overrideAccess: true })
+    const { wb, rowOf } = await exportedFile()
+    rowOf(`RE-${run}`).getCell(7).value = 15
+    await sell(p.id, 2)
+    expect((await importWith(await asFile(wb))).body.errors).toEqual([])
+    expect(await stock(p.id)).toBe(13)
+    expect((await importWith(await asFile(wb))).body.errors).toEqual([])
+    expect(await stock(p.id)).toBe(13)
+    rowOf(`RE-${run}`).getCell(7).value = 12
+    await importWith(await asFile(wb))
+    expect(await stock(p.id)).toBe(10) // 10 - 2 sold + 2 net edit
+    const ledger = await payload.find({ collection: 'stock-movements', where: { product: { equals: p.id } }, overrideAccess: true, pagination: false })
+    expect(ledger.docs.reduce((sum, m) => sum + m.qtyChange, 0)).toBe(10)
+  })
+
+  it('two uploads of the same file at the same time apply its stock edit once', async () => {
+    const p = await payload.create({ collection: 'products', data: { name: `Twice ${run}`, sku: `TW-${run}`, price: 100000, stockQty: 10, status: 'published' }, overrideAccess: true })
+    const { wb, rowOf } = await exportedFile()
+    rowOf(`TW-${run}`).getCell(7).value = 15
+    const file = await asFile(wb)
+    await Promise.all([importWith(file), importWith(file)])
+    expect(await stock(p.id)).toBe(15)
+  })
+
+  it('a workbook that is not an export leaves stock of existing products alone (warning) but sets it for new ones', async () => {
+    const p = await payload.create({ collection: 'products', data: { name: `Hand ${run}`, sku: `HB-${run}`, price: 100000, stockQty: 4, status: 'published' }, overrideAccess: true })
+    const file = await xlsxFile([
+      [`HB-${run}`, `Hand2 ${run}`, null, null, null, null, 9, null, null, null],
+      [`HN-${run}`, `HandNew ${run}`, null, null, 1000, null, 6, null, null, null],
+    ], [4], false)
+    const { body } = await importWith(file, true)
+    expect(body).toMatchObject({ updated: 1, created: 1, errors: [] })
+    expect(body.warnings).toEqual([{ row: 2, message: 'File không phải bản xuất từ hệ thống — bỏ qua tồn kho. Hãy xuất file mới rồi sửa trên đó.' }])
+    expect(await stock(p.id)).toBe(4)
+    expect((await payload.findByID({ collection: 'products', id: p.id, overrideAccess: true })).name).toBe(`Hand2 ${run}`)
+    const made = await payload.find({ collection: 'products', where: { sku: { equals: `HN-${run}` } }, overrideAccess: true })
     expect(made.docs[0].stockQty).toBe(6)
   })
 

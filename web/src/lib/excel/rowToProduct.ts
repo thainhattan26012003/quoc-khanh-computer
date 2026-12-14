@@ -14,6 +14,12 @@ export const EXCEL_COLUMNS = [
   'Trạng thái',
 ] as const
 
+/**
+ * Every export carries an id in a hidden sheet. Stock edits from one export apply at most once in total:
+ * a re-import applies only what that export has not applied yet.
+ */
+export const EXPORT_ID_SHEET = '_xuat'
+
 export type ProductInput = {
   sku: string
   name?: string

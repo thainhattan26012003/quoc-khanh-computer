@@ -8,6 +8,7 @@ import { productImportEndpoint } from '@/endpoints/excel'
 import { orderLookupEndpoint } from '@/endpoints/orderLookup'
 import { EXCEL_COLUMNS } from '@/lib/excel/rowToProduct'
 import { notifyNewOrder } from '@/lib/notify/notifyNewOrder'
+import { stampExport } from '../helpers/excel'
 
 const scheduled: (() => unknown)[] = []
 vi.mock('next/server', async (importOriginal) => ({
@@ -62,6 +63,7 @@ async function importRows(rows: { sku: string; stock: number; atExport: number }
   const ws = wb.addWorksheet('S')
   ws.addRow([...EXCEL_COLUMNS])
   for (const r of rows) ws.addRow([r.sku, null, null, null, null, null, r.stock, r.atExport, null, null, null])
+  stampExport(wb)
   const fd = new FormData()
   fd.set('file', new File([(await wb.xlsx.writeBuffer()) as ArrayBuffer], 'x.xlsx'))
   const req = { payload, context: {}, user, formData: async () => fd } as unknown as PayloadRequest
@@ -154,6 +156,47 @@ describe('stock and money hardening', () => {
     expect(after.price).toBe(90000)
     expect(after.stockQty).toBe(18)
     expect(after.soldCount).toBe(2)
+  })
+
+  it('editing the lines of a confirmed order moves stock by the difference', async () => {
+    const [a, b] = await Promise.all([product(10), product(10)])
+    const o = await newOrder(a.id, 1)
+    await confirm(o.id)
+    const line = (id: number | string, qty: number) => ({ product: id, nameSnapshot: 'x', unitPrice: 100000, qty })
+    await payload.update({ collection: 'orders', id: o.id, data: { lines: [line(a.id, 3)] }, overrideAccess: true })
+    expect((await productOf(a.id)).stockQty).toBe(7)
+    expect((await productOf(a.id)).soldCount).toBe(3)
+    await payload.update({ collection: 'orders', id: o.id, data: { lines: [line(b.id, 2)] }, overrideAccess: true })
+    expect((await productOf(a.id)).stockQty).toBe(10)
+    expect((await productOf(b.id)).stockQty).toBe(8)
+    await payload.update({ collection: 'orders', id: o.id, data: { status: 'cancelled' }, overrideAccess: true })
+    expect((await productOf(b.id)).stockQty).toBe(10)
+  })
+
+  it('two staff editing the lines of one confirmed order at once leave stock matching the saved lines', async () => {
+    const p = await product(20)
+    const o = await newOrder(p.id, 1)
+    await confirm(o.id)
+    const edit = (qty: number) =>
+      payload.update({ collection: 'orders', id: o.id, data: { lines: [{ product: p.id, nameSnapshot: 'x', unitPrice: 100000, qty }] }, overrideAccess: true })
+    await Promise.all([edit(4), edit(6)])
+    const saved = (await orderOf(o.id)).lines[0].qty
+    expect((await productOf(p.id)).stockQty).toBe(20 - saved)
+  })
+
+  it('a bulk stock edit made while an order confirm is in flight keeps the ledger equal to the stock', async () => {
+    const p = await product(20)
+    const o = await newOrder(p.id, 2)
+    const staff = await createLocalReq({}, payload)
+    await initTransaction(staff)
+    await payload.update({ collection: 'orders', id: o.id, data: { status: 'confirmed' }, req: staff, overrideAccess: true })
+    const bulk = payload.update({ collection: 'products', where: { id: { equals: p.id } }, data: { stockQty: 30, stockNote: 'kiểm kê' }, overrideAccess: true, context: { skipRevalidate: true } })
+    await sleep(1000)
+    await commitTransaction(staff)
+    expect((await bulk).errors).toEqual([])
+    expect((await productOf(p.id)).stockQty).toBe(30)
+    const ledger = await payload.find({ collection: 'stock-movements', where: { product: { equals: p.id } }, overrideAccess: true, pagination: false })
+    expect(ledger.docs.reduce((sum, m) => sum + m.qtyChange, 0)).toBe(30)
   })
 
   it('recording the notify result never writes back a stale order status', async () => {
