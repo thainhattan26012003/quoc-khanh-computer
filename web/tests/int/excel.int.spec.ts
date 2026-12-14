@@ -83,7 +83,7 @@ describe('excel endpoints', () => {
       [`UP-${run}`, `Mới ${run}`, null, null, '12.490.000', null, 9, 24, 'i5 · 16GB', 'Đã đăng'],
       [`NOPE-${run}`, 'Không có', null, null, 1000, null, 1, null, null, null],
       [null, 'Thiếu sku', null, null, 1000, null, 1, null, null, null],
-      [`UP-${run}`, null, 'Danh mục lạ', null, null, null, null, null, null, null],
+      [`UP2-${run}`, null, 'Danh mục lạ', null, null, null, null, null, null, null],
     ], [2])
     const { status, body } = await importWith(file)
     expect(status).toBe(200)
