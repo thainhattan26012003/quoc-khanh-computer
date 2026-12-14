@@ -1,9 +1,9 @@
 import ExcelJS from 'exceljs'
-import { revalidateTag } from 'next/cache'
 import { commitTransaction, createLocalReq, initTransaction, killTransaction, type Endpoint, type PayloadRequest } from 'payload'
 
 import { EXCEL_COLUMNS, EXPORT_ID_SHEET, escapeCell, resolveByName, rowToProduct, type ProductInput } from '@/lib/excel/rowToProduct'
 import { adjustStock } from '@/hooks/adjustStock'
+import { revalidateAfterCommit } from '@/hooks/revalidate'
 import { json } from './shared'
 
 const MAX_BYTES = 5 * 1024 * 1024
@@ -279,11 +279,7 @@ export const productImportEndpoint: Endpoint = {
 
     const stamp = wb.getWorksheet(EXPORT_ID_SHEET)?.getCell('A1').value
     const result = await importRows(req, ws, createMissing, typeof stamp === 'string' && stamp.trim() ? stamp.trim() : undefined)
-    try {
-      revalidateTag('products', { expire: 0 })
-    } catch {
-      // No Next request context: nothing to revalidate.
-    }
+    revalidateAfterCommit(['products'])
     return json(result)
   },
 }

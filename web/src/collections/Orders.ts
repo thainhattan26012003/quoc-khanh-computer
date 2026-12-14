@@ -88,6 +88,9 @@ export const Orders: CollectionConfig = {
       name: 'notifyStatus',
       type: 'select',
       defaultValue: 'pending',
+      // Written only by notifyNewOrder (a one-column SQL update): a staff save must not put back the value it loaded.
+      access: { create: () => false, update: () => false },
+      admin: { readOnly: true },
       options: ['pending', 'zalo_ok', 'email_only', 'failed'].map((v) => ({ label: v, value: v })),
     },
     { name: 'idempotencyKey', type: 'text', unique: true, index: true, admin: { readOnly: true } },

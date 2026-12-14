@@ -88,7 +88,8 @@ test('liên hệ báo giá hiện ở thẻ không có giá', async ({ page }) =
 test('bộ lọc không có kết quả hiện Xóa bớt bộ lọc và Zalo', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/laptop?brand=khong-co-hang-nay')
-  await expect(page.getByText('Không có sản phẩm phù hợp')).toBeVisible()
+  // Scoped to #main: while the listing streams in, React's hidden staging copy outside #main holds the same text.
+  await expect(page.locator('#main').getByText('Không có sản phẩm phù hợp')).toBeVisible()
   await expect(page.locator('#main').getByRole('button', { name: 'Hỏi Khánh qua Zalo' })).toBeVisible()
   await page.getByRole('button', { name: 'Xóa bớt bộ lọc' }).click()
   await expect(page).not.toHaveURL(/price=/)
