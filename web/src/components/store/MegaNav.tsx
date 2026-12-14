@@ -17,6 +17,7 @@ export function MegaNav({ tree }: { tree: CategoryNode[] }) {
   const navRef = useRef<HTMLElement>(null)
   const buttons = useRef(new Map<string, HTMLButtonElement>())
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const lastPointer = useRef('mouse')
   const [open, setOpen] = useState<Open>(null)
   // True while a menu is already open: switching to another one then skips the animation.
   const [instant, setInstant] = useState(false)
@@ -110,11 +111,14 @@ export function MegaNav({ tree }: { tree: CategoryNode[] }) {
                     className={styles.trigger}
                     aria-expanded={isOpen}
                     aria-controls={panelId}
+                    onPointerDown={(e) => {
+                      lastPointer.current = e.pointerType
+                    }}
                     onClick={(e) => {
                       const keyboard = e.detail === 0
-                      // A mouse click on a menu that hover already opened keeps it open.
+                      // A mouse click on a menu that hover already opened keeps it open; a second tap (touch, pen) closes it.
                       if (isOpen) {
-                        if (keyboard) close(false)
+                        if (keyboard || lastPointer.current !== 'mouse') close(false)
                       } else show(top.id, keyboard ? 'keyboard' : 'pointer')
                     }}
                     onKeyDown={(e) => {
