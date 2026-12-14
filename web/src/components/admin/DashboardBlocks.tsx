@@ -18,6 +18,8 @@ export async function DashboardBlocks({ payload }: ServerProps) {
         <div className={s.card}>
           <h3>Đơn mới</h3>
           <p className={s.big}>
+            {/* Rendered inside Payload's admin: a plain link keeps the admin's own navigation. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a className={s.link} href="/admin/collections/orders?where[status][equals]=new">
               {d.newOrders}
             </a>

@@ -37,7 +37,6 @@ export function QuickOrder({ items, stock }: { items: SearchItem[]; stock: Recor
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<{ code: string; total: number } | null>(null)
   const key = useRef<string>('')
-  if (!key.current) key.current = crypto.randomUUID()
 
   const hits = query.trim() ? search(query, 8) : []
   const { total } = computeTotals(lines.map((l) => ({ unitPrice: unitOf(l) ?? 0, qty: l.qty })))
@@ -59,7 +58,7 @@ export function QuickOrder({ items, stock }: { items: SearchItem[]; stock: Recor
     setPending(true)
     try {
       const res = await createQuickOrder({
-        idempotencyKey: key.current,
+        idempotencyKey: (key.current ||= crypto.randomUUID()),
         source,
         customerName: name,
         phone,

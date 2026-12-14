@@ -4,7 +4,6 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { s3Storage } from '@payloadcms/storage-s3'
 import path from 'path'
 
-import { migrations } from './migrations'
 import { resolvePoolMax } from '@/lib/dbPool'
 import { buildConfig, type Plugin } from 'payload'
 import { fileURLToPath } from 'url'

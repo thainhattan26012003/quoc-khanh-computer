@@ -15,7 +15,7 @@ import { getCategoryTree, type CategoryNode } from '@/lib/data/categories'
 import { getBrandNames, getListingProducts } from '@/lib/data/products'
 import { applyFilters, PAGE_SIZE, parseFilters } from '@/lib/domain/filters'
 import { projectFacets } from '@/lib/domain/listingUi'
-import { toCard, type ListingProduct } from '@/lib/domain/types'
+import { toCard } from '@/lib/domain/types'
 
 import styles from './page.module.css'
 
