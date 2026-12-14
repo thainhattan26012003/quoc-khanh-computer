@@ -1,4 +1,5 @@
-import type { PayloadRequest } from 'payload'
+import { sql } from '@payloadcms/db-postgres/drizzle'
+import type { Payload, PayloadRequest } from 'payload'
 
 import { TEN_MIN_AGO } from './shared'
 
@@ -29,5 +30,15 @@ export async function rateLimited(
   for (const c of checks) {
     await req.payload.create({ collection: 'request-logs', data: { kind: c.kind, key: c.key }, overrideAccess: true })
   }
+  if (Math.random() < PRUNE_CHANCE) await pruneRequestLogs(req.payload).catch(() => undefined)
   return false
+}
+
+/** Roughly one write in 50 also clears out old rows, so the table stays small without a scheduled job. */
+const PRUNE_CHANCE = 1 / 50
+
+/** Counters only look back 10 minutes; anything older than a day is dead weight. Uses the created_at index. */
+export async function pruneRequestLogs(payload: Payload) {
+  const db = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<unknown> } }).drizzle
+  await db.execute(sql`DELETE FROM request_logs WHERE created_at < now() - interval '1 day'`)
 }

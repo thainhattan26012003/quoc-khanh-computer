@@ -1,7 +1,9 @@
+import { sql } from '@payloadcms/db-postgres/drizzle'
 import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import config from '@/payload.config'
+import { pruneRequestLogs } from '@/endpoints/rateLimit'
 import { notifyNewOrder } from '@/lib/notify/notifyNewOrder'
 import type { User } from '@/payload-types'
 
@@ -106,5 +108,16 @@ describe('hardening, second pass', () => {
       expect(bulk.errors).toEqual([])
       expect((await payload.findByID({ collection: 'products', id: a.id, overrideAccess: true })).stockQty).toBe(48)
     }
+  })
+
+  it('rate-limit rows older than a day are pruned and recent ones kept', async () => {
+    const key = `prune-${run}`
+    const old = await payload.create({ collection: 'request-logs', data: { kind: 'lookup', key }, overrideAccess: true })
+    const recent = await payload.create({ collection: 'request-logs', data: { kind: 'lookup', key }, overrideAccess: true })
+    const db = (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<unknown> } }).drizzle
+    await db.execute(sql`UPDATE request_logs SET created_at = now() - interval '25 hours' WHERE id = ${old.id}`)
+    await pruneRequestLogs(payload)
+    const left = await payload.find({ collection: 'request-logs', where: { key: { equals: key } }, overrideAccess: true })
+    expect(left.docs.map((d) => d.id)).toEqual([recent.id])
   })
 })
