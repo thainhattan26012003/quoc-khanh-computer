@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { LAST_ORDER_KEY, parseLastOrder, showVietQr, type LastOrder, type ShownOrder } from '@/lib/checkout'
 import { formatVnd } from '@/lib/domain/money'
+import { awaitsPayment } from '@/lib/domain/orderStatus'
 import { buildZaloOrderText } from '@/lib/domain/zaloText'
 import { fetchLookup } from '@/lib/orderApi'
 
@@ -130,7 +131,7 @@ export function OrderSuccess({ code }: { code: string }) {
       </p>
 
       {showVietQr(order) && order.vietqrUrl ? <VietQr url={order.vietqrUrl} total={order.total} code={order.code} /> : null}
-      {order.payment === 'bank_transfer' && !order.vietqrUrl ? (
+      {order.payment === 'bank_transfer' && !order.vietqrUrl && (order.status === null || awaitsPayment(order.status)) ? (
         <p className={styles.hintLine}>Cửa hàng sẽ gửi thông tin tài khoản để bạn chuyển khoản.</p>
       ) : null}
 

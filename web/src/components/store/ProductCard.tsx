@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 
 import { cardBadges } from '@/lib/domain/listingUi'
 import { formatVnd } from '@/lib/domain/money'
-import type { ListingProduct, StockStatus } from '@/lib/domain/types'
+import type { CardProduct, StockStatus } from '@/lib/domain/types'
 
 import { openCart } from './cartEvent'
 import { useCart } from './CartProvider'
@@ -19,7 +19,7 @@ const STOCK: Record<StockStatus, { label: string; cls: string }> = {
   out_of_stock: { label: 'Hết hàng', cls: styles.out },
 }
 
-export function ProductCard({ p, priority = false }: { p: ListingProduct; priority?: boolean }) {
+export function ProductCard({ p, priority = false }: { p: CardProduct; priority?: boolean }) {
   const cart = useCart()
   const badges = cardBadges(p)
   const stock = STOCK[p.stockStatus]

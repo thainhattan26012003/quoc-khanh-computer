@@ -3,10 +3,10 @@ import type { CollectionConfig } from 'payload'
 import { autoSlug } from '@/hooks/autoSlug'
 import { auditAfterChange, auditAfterDelete } from '@/hooks/auditLog'
 import { productBeforeDelete } from '@/hooks/deleteGuards'
-import { productStockAfterChange, productStockBeforeChange } from '@/hooks/productStock'
+import { lockProductBeforeUpdate, productStockAfterChange, productStockBeforeChange } from '@/hooks/productStock'
 import { revalidateProduct } from '@/hooks/revalidateProduct'
 import { productExportEndpoint, productImportEndpoint } from '@/endpoints/excel'
-import { loggedIn, publishedRead } from './access'
+import { loggedIn, publishedRead, staffOrServer } from './access'
 
 export const Products: CollectionConfig = {
   slug: 'products',
@@ -14,6 +14,7 @@ export const Products: CollectionConfig = {
   access: { read: publishedRead, create: loggedIn, update: loggedIn, delete: loggedIn },
   endpoints: [productExportEndpoint, productImportEndpoint],
   hooks: {
+    beforeOperation: [lockProductBeforeUpdate],
     beforeChange: [productStockBeforeChange],
     beforeDelete: [productBeforeDelete],
     afterChange: [auditAfterChange('products'), productStockAfterChange, revalidateProduct],
@@ -66,11 +67,11 @@ export const Products: CollectionConfig = {
       validate: (v: number | null | undefined) =>
         v == null || [10, 15, 20, 30].includes(v) ? true : 'Chỉ nhận 10, 15, 20 hoặc 30',
     },
-    { name: 'stockQty', type: 'number', defaultValue: 0, required: true },
+    { name: 'stockQty', type: 'number', defaultValue: 0, required: true, access: { read: staffOrServer } },
     { name: 'lowStockThreshold', type: 'number', defaultValue: 3 },
     { name: 'allowPreorder', type: 'checkbox', defaultValue: false },
     { name: 'preorderDays', type: 'number', defaultValue: 3 },
-    { name: 'soldCount', type: 'number', defaultValue: 0, access: { create: () => false, update: () => false }, admin: { readOnly: true } },
+    { name: 'soldCount', type: 'number', defaultValue: 0, access: { read: staffOrServer, create: () => false, update: () => false }, admin: { readOnly: true } },
     {
       name: 'status',
       type: 'select',

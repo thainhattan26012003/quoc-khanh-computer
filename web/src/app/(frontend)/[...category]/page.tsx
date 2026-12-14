@@ -15,7 +15,7 @@ import { getCategoryTree, type CategoryNode } from '@/lib/data/categories'
 import { getBrandNames, getListingProducts } from '@/lib/data/products'
 import { applyFilters, PAGE_SIZE, parseFilters } from '@/lib/domain/filters'
 import { projectFacets } from '@/lib/domain/listingUi'
-import type { ListingProduct } from '@/lib/domain/types'
+import { toCard, type ListingProduct } from '@/lib/domain/types'
 
 import styles from './page.module.css'
 
@@ -131,7 +131,7 @@ async function Results({ params, searchParams }: { params: Params; searchParams:
             <ul className={styles.grid}>
               {items.map((p, i) => (
                 <li key={p.id}>
-                  <ProductCard p={p} priority={i < 4} />
+                  <ProductCard p={toCard(p)} priority={i < 4} />
                 </li>
               ))}
             </ul>

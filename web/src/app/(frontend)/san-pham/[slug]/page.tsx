@@ -16,7 +16,7 @@ import { getSettings } from '@/lib/data/settings'
 import { formatVnd } from '@/lib/domain/money'
 import { buildProductJsonLd, serializeJsonLd } from '@/lib/domain/productJsonLd'
 import { getStockStatus } from '@/lib/domain/stock'
-import type { StockStatus } from '@/lib/domain/types'
+import { toCard, type StockStatus } from '@/lib/domain/types'
 import type { Product } from '@/payload-types'
 
 import styles from './page.module.css'
@@ -211,7 +211,7 @@ export default async function ProductPage({ params }: { params: Params }) {
           <ul className={styles.grid}>
             {others.map((r) => (
               <li key={r.id}>
-                <ProductCard p={r} />
+                <ProductCard p={toCard(r)} />
               </li>
             ))}
           </ul>

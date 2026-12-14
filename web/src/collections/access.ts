@@ -1,6 +1,9 @@
-import type { Access, Where } from 'payload'
+import type { Access, FieldAccess, Where } from 'payload'
 
 export const loggedIn: Access = ({ req }) => Boolean(req.user)
+
+/** Field read for figures the shop keeps to itself: staff, or our own server code (local API). Public REST/GraphQL never sees them. */
+export const staffOrServer: FieldAccess = ({ req }) => Boolean(req.user) || req.payloadAPI === 'local'
 
 /** Public sees published (and non-sample unless SHOW_SAMPLE=1); users see everything. */
 export const publishedRead: Access = ({ req }) => {

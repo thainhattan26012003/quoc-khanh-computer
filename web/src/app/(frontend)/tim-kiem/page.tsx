@@ -5,6 +5,7 @@ import { ProductCard } from '@/components/store/ProductCard'
 import { ZaloButton } from '@/components/store/ZaloButton'
 import { getProductsByIds, getSearchItems } from '@/lib/data/products'
 import { createSearch } from '@/lib/domain/search'
+import { toCard } from '@/lib/domain/types'
 
 import styles from './page.module.css'
 
@@ -51,7 +52,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
           <ul className={styles.grid}>
             {products.map((p, i) => (
               <li key={p.id}>
-                <ProductCard p={p} priority={i < 4} />
+                <ProductCard p={toCard(p)} priority={i < 4} />
               </li>
             ))}
           </ul>

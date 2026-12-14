@@ -30,7 +30,7 @@ export const orderLookupEndpoint: Endpoint = {
 
     const settings = await req.payload.findGlobal({ slug: 'site-settings', depth: 0, overrideAccess: true })
     const total = o.total ?? 0
-    const vietqrUrl = vietqrFor(settings.bank, o.payment, total, o.code)
+    const vietqrUrl = vietqrFor(settings.bank, { payment: o.payment, status: o.status, total, code: o.code })
     return json({
       code: o.code,
       status: o.status,

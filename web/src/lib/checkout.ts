@@ -1,4 +1,5 @@
 import type { CartLine } from '@/lib/cart'
+import { awaitsPayment } from '@/lib/domain/orderStatus'
 import { normalizePhoneVN } from '@/lib/domain/phone'
 import { computeTotals } from '@/lib/domain/totals'
 import type { OrderStatus, PaymentMethod, StockStatus } from '@/lib/domain/types'
@@ -301,5 +302,5 @@ export function mapLookupResponse(status: number, body: unknown): LookupOutcome 
 /** QR only while the order can still be paid: bank transfer, a QR from the server, status new/confirmed. */
 export function showVietQr(o: { payment: PaymentMethod; status: OrderStatus | null; vietqrUrl?: string }): boolean {
   // status null: not looked up yet (or the lookup failed); right after ordering the order is unpaid, so show it.
-  return o.payment === 'bank_transfer' && Boolean(o.vietqrUrl) && (o.status === null || o.status === 'new' || o.status === 'confirmed')
+  return o.payment === 'bank_transfer' && Boolean(o.vietqrUrl) && (o.status === null || awaitsPayment(o.status))
 }

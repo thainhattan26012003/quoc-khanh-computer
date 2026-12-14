@@ -15,6 +15,7 @@ import { getCategoryTree, type CategoryNode } from '@/lib/data/categories'
 import { getGamingProducts, getHomeFeatured, getPosts, getPrebuiltByTier } from '@/lib/data/content'
 import { getSettings } from '@/lib/data/settings'
 import { formatDateVi, mapsDirectionsUrl } from '@/lib/domain/pages'
+import { toCard } from '@/lib/domain/types'
 
 import styles from './page.module.css'
 
@@ -79,7 +80,7 @@ export default async function HomePage() {
         <h2 id="home-feat-h" className={styles.h2}>
           Sản phẩm nổi bật
         </h2>
-        <FeaturedTabs best={featured.best} fresh={featured.fresh} />
+        <FeaturedTabs best={featured.best.map(toCard)} fresh={featured.fresh.map(toCard)} />
       </section>
 
       <section id="home-prebuilt" className={styles.section} aria-labelledby="home-pc-h">
@@ -116,7 +117,7 @@ export default async function HomePage() {
             <ul className={styles.four}>
               {gaming.map((p) => (
                 <li key={p.id}>
-                  <ProductCard p={p} />
+                  <ProductCard p={toCard(p)} />
                 </li>
               ))}
             </ul>

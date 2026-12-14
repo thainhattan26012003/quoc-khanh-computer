@@ -31,6 +31,13 @@ export type ListingProduct = {
   createdAt: string
 }
 
+/** What a product card may send to the browser. soldCount stays on the server (it would show competitors the sales). */
+export type CardProduct = Omit<ListingProduct, 'soldCount'> & { soldCount?: never }
+
+export function toCard({ soldCount: _sold, ...card }: ListingProduct): CardProduct {
+  return card
+}
+
 export type ListingFilters = {
   brands: string[]
   priceMin?: number

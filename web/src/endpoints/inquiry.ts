@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import type { Endpoint } from 'payload'
 import { z } from 'zod'
 
@@ -49,7 +50,7 @@ export const inquiryEndpoint: Endpoint = {
       overrideAccess: true,
     })
     const settings = await req.payload.findGlobal({ slug: 'site-settings', depth: 0, overrideAccess: true })
-    await notifyNewInquiry({ ...data, phone, id: doc.id }, settings, req.payload)
+    after(() => notifyNewInquiry({ ...data, phone, id: doc.id }, settings, req.payload))
     return json({ ok: true }, 201)
   },
 }

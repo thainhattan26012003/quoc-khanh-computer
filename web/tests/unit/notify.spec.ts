@@ -17,7 +17,7 @@ const settings = { zaloGreeting: 'Chào cửa hàng', notifyEmail: 'shop@example
 function fakePayload(emailOk = true) {
   return {
     sendEmail: emailOk ? vi.fn().mockResolvedValue({}) : vi.fn().mockRejectedValue(new Error('smtp down')),
-    update: vi.fn().mockResolvedValue({}),
+    db: { drizzle: { execute: vi.fn().mockResolvedValue({ rows: [] }) } },
   }
 }
 const jsonRes = (body: unknown, status = 200) =>
@@ -41,9 +41,7 @@ describe('notifications', () => {
     expect(r).toBe('email_only')
     expect(payload.sendEmail).toHaveBeenCalledTimes(1)
     expect(payload.sendEmail.mock.calls[0][0].subject).toBe('Đơn mới #QK261213-ABCD – 250.000₫')
-    expect(payload.update).toHaveBeenCalledWith(
-      expect.objectContaining({ collection: 'orders', id: 7, data: { notifyStatus: 'email_only' } }),
-    )
+    expect(payload.db.drizzle.execute).toHaveBeenCalledTimes(1) // the stored value is checked in tests/int/hardening
   })
 
   it('zalo ok', async () => {
@@ -59,7 +57,7 @@ describe('notifications', () => {
   it('both failing returns failed and never throws', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network https://bot-api/botsecret-token-xyz')))
     const payload = fakePayload(false)
-    payload.update.mockRejectedValue(new Error('db down'))
+    payload.db.drizzle.execute.mockRejectedValue(new Error('db down'))
     await expect(notifyNewOrder(order, settings, payload as never)).resolves.toBe('failed')
   })
 

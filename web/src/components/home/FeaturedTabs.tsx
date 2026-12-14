@@ -2,13 +2,13 @@
 
 import { useState } from 'react'
 
-import type { ListingProduct } from '@/lib/domain/types'
+import type { CardProduct } from '@/lib/domain/types'
 
 import { ProductCard } from '../store/ProductCard'
 import styles from './FeaturedTabs.module.css'
 
 /** Best sellers / new arrivals: a plain toggle, nothing rotates by itself. */
-export function FeaturedTabs({ best, fresh }: { best: ListingProduct[]; fresh: ListingProduct[] }) {
+export function FeaturedTabs({ best, fresh }: { best: CardProduct[]; fresh: CardProduct[] }) {
   const [tab, setTab] = useState<'best' | 'new'>('best')
   const list = tab === 'best' ? best : fresh
   return (

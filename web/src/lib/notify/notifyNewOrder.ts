@@ -1,3 +1,4 @@
+import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
 import { formatVnd } from '@/lib/domain/money'
@@ -27,7 +28,7 @@ export function siteHost(): string {
   }
 }
 
-type PayloadLike = Pick<Payload, 'sendEmail' | 'update'>
+type PayloadLike = Pick<Payload, 'sendEmail' | 'db'>
 
 async function deliver(
   subject: string,
@@ -40,6 +41,18 @@ async function deliver(
     sendEmail(subject, text, { payload, to: settings.notifyEmail }).catch(() => ({ ok: false })),
   ])
   return zalo.ok ? 'zalo_ok' : email.ok ? 'email_only' : 'failed'
+}
+
+/**
+ * One-column write. payload.update would rewrite the whole row from a read taken before the
+ * Zalo call, putting back a status that staff changed in the meantime.
+ */
+async function recordStatus(payload: PayloadLike, query: ReturnType<typeof sql>) {
+  try {
+    await (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<unknown> } }).drizzle.execute(query)
+  } catch {
+    // The row exists; a missing status flag must not fail the caller.
+  }
 }
 
 /** Call only after the order's transaction committed (checkout endpoint). Never throws. */
@@ -66,17 +79,7 @@ export async function notifyNewOrder(
   } catch {
     status = 'failed'
   }
-  try {
-    await payload.update({
-      collection: 'orders',
-      id: order.id,
-      data: { notifyStatus: status },
-      overrideAccess: true,
-      depth: 0,
-    })
-  } catch {
-    // The order exists; a missing status flag must not fail the request.
-  }
+  await recordStatus(payload, sql`UPDATE orders SET notify_status = ${status} WHERE id = ${order.id}`)
   return status
 }
 
@@ -100,16 +103,6 @@ export async function notifyNewInquiry(
   } catch {
     status = 'failed'
   }
-  try {
-    await payload.update({
-      collection: 'inquiries',
-      id: inquiry.id,
-      data: { notifyStatus: status },
-      overrideAccess: true,
-      depth: 0,
-    })
-  } catch {
-    // see notifyNewOrder
-  }
+  await recordStatus(payload, sql`UPDATE inquiries SET notify_status = ${status} WHERE id = ${inquiry.id}`)
   return status
 }

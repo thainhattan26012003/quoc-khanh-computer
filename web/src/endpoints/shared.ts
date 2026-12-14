@@ -2,7 +2,8 @@ import type { PayloadRequest } from 'payload'
 import type { ZodError } from 'zod'
 
 import { buildVietQrUrl } from '@/lib/domain/vietqr'
-import type { PaymentMethod } from '@/lib/domain/types'
+import { awaitsPayment } from '@/lib/domain/orderStatus'
+import type { OrderStatus, PaymentMethod } from '@/lib/domain/types'
 
 export const json = (body: unknown, status = 200) => Response.json(body, { status })
 
@@ -25,9 +26,10 @@ export function fieldErrorsOf(e: ZodError): Record<string, string> {
 
 export type Bank = { bankId?: string | null; accountNo?: string | null; accountName?: string | null } | null | undefined
 
-export function vietqrFor(bank: Bank, payment: PaymentMethod, total: number, code: string): string | undefined {
-  if (payment !== 'bank_transfer' || !bank?.bankId || !bank.accountNo || !bank.accountName) return undefined
-  return buildVietQrUrl({ bankId: bank.bankId, accountNo: bank.accountNo, accountName: bank.accountName }, total, code)
+export function vietqrFor(bank: Bank, order: { payment: PaymentMethod; status: OrderStatus; total: number; code: string }): string | undefined {
+  if (order.payment !== 'bank_transfer' || !awaitsPayment(order.status)) return undefined
+  if (!bank?.bankId || !bank.accountNo || !bank.accountName) return undefined
+  return buildVietQrUrl({ bankId: bank.bankId, accountNo: bank.accountNo, accountName: bank.accountName }, order.total, order.code)
 }
 
 export const TEN_MIN_AGO = () => new Date(Date.now() - 10 * 60 * 1000).toISOString()

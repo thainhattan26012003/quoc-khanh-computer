@@ -26,6 +26,11 @@ export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
   return TRANSITIONS[from].includes(to)
 }
 
+/** A transfer QR is offered only before the order ships; never once it is shipping, completed or cancelled. */
+export function awaitsPayment(s: OrderStatus): boolean {
+  return s === 'new' || s === 'confirmed'
+}
+
 export function nextStatus(s: OrderStatus): OrderStatus | null {
   switch (s) {
     case 'new':

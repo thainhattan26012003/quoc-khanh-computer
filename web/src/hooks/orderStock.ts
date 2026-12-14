@@ -8,6 +8,8 @@ import { normalizePhoneVN } from '@/lib/domain/phone'
 import { computeTotals } from '@/lib/domain/totals'
 import type { OrderStatus } from '@/lib/domain/types'
 
+import { adjustStock, dbOf } from './adjustStock'
+
 const fail = (path: string, message: string) => new ValidationError({ errors: [{ message, path }] })
 
 /** Order code and phone normalisation; runs before required-field validation. */
@@ -38,18 +40,12 @@ export const orderBeforeValidate: CollectionBeforeValidateHook = async ({ data, 
   return data
 }
 
-type Tx = { execute: (q: unknown) => Promise<{ rows: { status?: string }[] }> }
-
 /**
  * originalDoc is read before the row lock, so a racing update can leave it stale.
  * Lock the row inside this operation's transaction and re-read the committed status.
  */
 async function lockedStatus(req: PayloadRequest, id: number | string, fallback: OrderStatus): Promise<OrderStatus> {
-  const db = req.payload.db as unknown as { drizzle: Tx; sessions?: Record<string, { db: Tx }> }
-  if (!req.transactionID) return fallback
-  const tx = db.sessions?.[String(await req.transactionID)]?.db
-  if (!tx) return fallback
-  const res = await tx.execute(sql`SELECT status FROM orders WHERE id = ${id} FOR UPDATE`)
+  const res = await (await dbOf(req)).execute(sql`SELECT status FROM orders WHERE id = ${id} FOR UPDATE`)
   return (res.rows[0]?.status as OrderStatus | undefined) ?? fallback
 }
 
@@ -86,7 +82,6 @@ export const orderBeforeChange: CollectionBeforeChangeHook = async ({ data, orig
  * Reconciles the stock ledger to the order's status inside the same transaction (same req):
  * target per product is -qty while the order is confirmed/shipping/completed, else 0, and the
  * current value is the sum of this order's movements. Restores therefore come from ledger rows.
- * Read-modify-write of stockQty is fine for phase 1 (3 staff users).
  */
 export const orderAfterChange: CollectionAfterChangeHook = async ({ doc, operation, req }) => {
   const from = (req.context.orderFromStatus ?? 'new') as OrderStatus
@@ -115,22 +110,10 @@ export const orderAfterChange: CollectionAfterChangeHook = async ({ doc, operati
   }
 
   const userId = req.user?.collection === 'users' ? req.user.id : undefined
-  for (const [productId, target] of wanted) {
+  for (const [productId, target] of [...wanted].sort(([a], [b]) => a - b)) {
     const diff = target - (current.get(productId) ?? 0)
     if (diff === 0) continue
-    const product = await req.payload.findByID({ collection: 'products', id: productId, depth: 0, req, overrideAccess: true })
-    await req.payload.update({
-      collection: 'products',
-      id: productId,
-      data: {
-        stockQty: (product.stockQty ?? 0) + diff,
-        soldCount: Math.max(0, (product.soldCount ?? 0) - diff),
-      },
-      req,
-      overrideAccess: true,
-      depth: 0,
-      context: { stockFromOrder: true },
-    })
+    await adjustStock(req, productId, diff, { sale: true })
     await req.payload.create({
       collection: 'stock-movements',
       data: { product: productId, qtyChange: diff, reason: diff < 0 ? 'sale' : 'cancel_restore', order: doc.id, user: userId },

@@ -1,8 +1,9 @@
 import ExcelJS from 'exceljs'
 import { revalidateTag } from 'next/cache'
-import type { Endpoint, PayloadRequest } from 'payload'
+import { commitTransaction, createLocalReq, initTransaction, killTransaction, type Endpoint, type PayloadRequest } from 'payload'
 
 import { EXCEL_COLUMNS, escapeCell, resolveByName, rowToProduct, type ProductInput } from '@/lib/excel/rowToProduct'
+import { adjustStock } from '@/hooks/adjustStock'
 import { json } from './shared'
 
 const MAX_BYTES = 5 * 1024 * 1024
@@ -99,16 +100,25 @@ async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMiss
     payload.find({ collection: 'brands', limit: 0, pagination: false, depth: 0, overrideAccess: true }),
   ])
 
-  let updated = 0
-  let created = 0
+  const parsed: { r: number; data: ProductInput; rowErrors: string[] }[] = []
   for (let r = 2; r <= ws.rowCount; r++) {
     const wsRow = ws.getRow(r)
     const raw: Record<string, unknown> = {}
     for (const [label, col] of header) raw[label] = cellValue(wsRow.getCell(col).value)
     if (Object.values(raw).every((v) => v === undefined || String(v).trim() === '')) continue
-
     const { data, errors: rowErrors } = rowToProduct(raw)
+    parsed.push({ r, data, rowErrors })
+  }
+  // A SKU on two rows is ambiguous (which stock edit wins?) and would apply its delta twice: reject all of them.
+  const rowsBySku = new Map<string, number[]>()
+  for (const { r, data } of parsed) if (data.sku) rowsBySku.set(data.sku, [...(rowsBySku.get(data.sku) ?? []), r])
+
+  let updated = 0
+  let created = 0
+  for (const { r, data, rowErrors } of parsed) {
     const rowProblems = [...rowErrors]
+    const sameSku = rowsBySku.get(data.sku) ?? []
+    if (sameSku.length > 1) rowProblems.push(`SKU ${data.sku} bị trùng ở các dòng ${sameSku.join(', ')}; giữ lại một dòng rồi nhập lại`)
     let categoryId: number | undefined
     let brandId: number | undefined
     if (data.categoryName) {
@@ -136,24 +146,15 @@ async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMiss
       const patch = buildPatch(data, categoryId, brandId)
       if (existing) {
         // Stock is a delta against the export-time value, never an overwrite: sales confirmed since the export must survive.
+        let delta = 0
         if (data.stockQty !== undefined) {
           if (data.stockAtExport === undefined) {
             warnings.push({ row: r, message: 'Thiếu cột Tồn lúc xuất — bỏ qua tồn kho' })
-          } else if (data.stockQty !== data.stockAtExport) {
-            const delta = data.stockQty - data.stockAtExport
-            const next = (existing.stockQty ?? 0) + delta
-            patch.stockQty = next
-            patch.stockNote = `Nhập Excel (điều chỉnh ${signed(delta)})`
+          } else {
+            delta = data.stockQty - data.stockAtExport
           }
         }
-        await payload.update({
-          collection: 'products',
-          id: existing.id,
-          data: patch,
-          req,
-          context: { skipRevalidate: true },
-          overrideAccess: true,
-        })
+        await updateRow(req, existing.id, patch, delta)
         updated += 1
       } else if (createMissing) {
         if (!data.name) {
@@ -176,6 +177,35 @@ async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMiss
     }
   }
   return { updated, created, errors, warnings }
+}
+
+/** The row's fields and its stock delta commit together, so the ledger never misses a stock change. */
+async function updateRow(req: PayloadRequest, id: number, patch: Record<string, unknown>, delta: number) {
+  const context = { skipRevalidate: true }
+  const rowReq = await createLocalReq({ user: req.user ?? undefined, context }, req.payload)
+  await initTransaction(rowReq)
+  try {
+    await req.payload.update({ collection: 'products', id, data: patch, req: rowReq, context, overrideAccess: true })
+    if (delta !== 0) {
+      await adjustStock(rowReq, id, delta, { sale: false })
+      await req.payload.create({
+        collection: 'stock-movements',
+        data: {
+          product: id,
+          qtyChange: delta,
+          reason: 'manual_adjust',
+          note: `Nhập Excel (điều chỉnh ${signed(delta)})`,
+          user: req.user?.collection === 'users' ? req.user.id : undefined,
+        },
+        req: rowReq,
+        overrideAccess: true,
+      })
+    }
+    await commitTransaction(rowReq)
+  } catch (e) {
+    await killTransaction(rowReq)
+    throw e
+  }
 }
 
 function buildPatch(d: ProductInput, categoryId?: number, brandId?: number) {

@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import type { Endpoint, PayloadRequest } from 'payload'
 import { z } from 'zod'
 
@@ -49,7 +50,7 @@ async function loadSettings(req: PayloadRequest) {
 
 async function successBody(req: PayloadRequest, order: Order) {
   const settings = await loadSettings(req)
-  const vietqrUrl = vietqrFor(settings.bank, order.payment, order.total ?? 0, order.code)
+  const vietqrUrl = vietqrFor(settings.bank, { payment: order.payment, status: order.status, total: order.total ?? 0, code: order.code })
   return { code: order.code, total: order.total ?? 0, payment: order.payment, ...(vietqrUrl ? { vietqrUrl } : {}) }
 }
 
@@ -149,21 +150,10 @@ export const checkoutEndpoint: Endpoint = {
       return json({ error: 'internal' }, 500)
     }
 
-    // The create above has committed; only now tell the shop.
+    // The create above has committed; tell the shop after the customer has their answer (Zalo may take up to 8s).
     const settings = await loadSettings(req)
-    await notifyNewOrder(
-      {
-        id: order.id,
-        code: order.code,
-        total: order.total ?? total,
-        payment: order.payment,
-        customerName: order.customerName,
-        phone: order.phone ?? phone,
-        lines,
-      },
-      settings,
-      req.payload,
-    )
+    const notice = { id: order.id, code: order.code, total: order.total ?? total, payment: order.payment, customerName: order.customerName, phone: order.phone ?? phone, lines }
+    after(() => notifyNewOrder(notice, settings, req.payload))
     return json(await successBody(req, order), 201)
   },
 }
