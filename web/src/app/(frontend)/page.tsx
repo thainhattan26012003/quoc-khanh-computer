@@ -2,9 +2,12 @@ import { ArrowRight, ChatCircleDots, MapPin, CreditCard, Truck, ImageSquare } fr
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
+import type { CSSProperties } from 'react'
 
+import { DealGrid } from '@/components/home/DealGrid'
 import { FeaturedTabs } from '@/components/home/FeaturedTabs'
 import { GamingMoment } from '@/components/home/GamingMoment'
+import { HeroBento, bentoTileCount, type BentoBuild } from '@/components/home/HeroBento'
 import { HeroSearch } from '@/components/home/HeroSearch'
 import { PhotoFrame } from '@/components/home/PhotoFrame'
 import { PrebuiltCard } from '@/components/home/PrebuiltCard'
@@ -12,7 +15,7 @@ import { ProductCard } from '@/components/store/ProductCard'
 import { ZaloButton } from '@/components/store/ZaloButton'
 import { categoryHref } from '@/lib/categoryPath'
 import { getCategoryTree, type CategoryNode } from '@/lib/data/categories'
-import { getCategoryCovers, getGamingProducts, getHomeFeatured, getPosts, getPrebuiltByTier } from '@/lib/data/content'
+import { getCategoryCounts, getCategoryCovers, getDeals, getGamingProducts, getHomeFeatured, getPosts, getPrebuiltByTier, type PrebuiltPc } from '@/lib/data/content'
 import { getSettings } from '@/lib/data/settings'
 import { formatDateVi, mapsDirectionsUrl } from '@/lib/domain/pages'
 import { toCard } from '@/lib/domain/types'
@@ -34,16 +37,31 @@ const firstAccent = (nodes: CategoryNode[]): CategoryNode | undefined => {
   }
 }
 
+/** The cheapest prebuilt PC with a price, for the bento's Build PC tile; any prebuilt's photo stands in for a missing one. */
+function buildTile(pcs: PrebuiltPc[]): BentoBuild | null {
+  const cheapest = pcs.filter((pc) => pc.price !== null).sort((a, b) => (a.price as number) - (b.price as number))[0]
+  if (!cheapest) return null
+  return { fromPrice: cheapest.price as number, image: cheapest.image ?? pcs.find((pc) => pc.image)?.image ?? null }
+}
+
 export default async function HomePage() {
-  const [settings, tree, featured, prebuilt, posts] = await Promise.all([getSettings(), getCategoryTree(), getHomeFeatured(), getPrebuiltByTier(), getPosts(3)])
+  const [settings, tree, featured, prebuilt, posts, deals] = await Promise.all([getSettings(), getCategoryTree(), getHomeFeatured(), getPrebuiltByTier(), getPosts(3), getDeals()])
   const tops = tree.slice(0, 6)
-  const [gaming, covers] = await Promise.all([getGamingProducts(accentIds(tree)), getCategoryCovers(tops.map((n) => ({ id: n.id, ids: subtreeIds(n) })))])
+  const accentTop = tree.find((n) => n.theme === 'accent') ?? firstAccent(tree)
+  const groups = tops.map((n) => ({ id: n.id, ids: subtreeIds(n) }))
+  // The gear tile needs the accent category's cover even when that category is not one of the six tiles.
+  const coverGroups = accentTop && !tops.includes(accentTop) ? [...groups, { id: accentTop.id, ids: subtreeIds(accentTop) }] : groups
+  const [gaming, covers, counts] = await Promise.all([getGamingProducts(accentIds(tree)), getCategoryCovers(coverGroups), getCategoryCounts(groups)])
   const maps = mapsDirectionsUrl(settings.address)
   const greeting = settings.zaloGreeting
   const heroFact = [settings.address && `Cửa hàng tại ${settings.address}`, settings.openingHours && `Mở cửa ${settings.openingHours}`].filter(Boolean).join(' · ')
-  // Stand-in until the store photo exists: one best seller from each of four shelves on the light accent panel.
-  const collage = tops.map((n) => covers[n.id]).filter((src): src is string => Boolean(src)).slice(0, 4)
-  const accentTop = tree.find((n) => n.theme === 'accent') ?? firstAccent(tree)
+  const dealCards = deals.map(toCard)
+  const topSeller = featured.best[0]
+  const bento = {
+    deal: dealCards[0] ?? (topSeller ? toCard(topSeller) : null),
+    build: buildTile(prebuilt),
+    gear: accentTop ? { name: accentTop.name, href: categoryHref(accentTop, tree), image: covers[accentTop.id] ?? null } : null,
+  }
 
   return (
     <div className={styles.home}>
@@ -58,45 +76,47 @@ export default async function HomePage() {
             <ZaloButton variant="secondary" text={`${greeting}, em cần tư vấn.`} />
           </div>
         </div>
-        <div className={`${styles.heroPic} ${styles.enter}`}>
-          {collage.length >= 3 ? (
-            <div className={styles.collage} aria-hidden="true">
-              {collage.map((src, i) => (
-                <Image key={src} className={styles.collageImg} src={src} alt="" width={420} height={420} sizes="(min-width: 900px) 320px, 1px" priority={i === 0} />
-              ))}
-            </div>
-          ) : (
+        {bentoTileCount(bento) >= 2 ? (
+          <HeroBento {...bento} />
+        ) : (
+          <div className={`${styles.heroPic} ${styles.enter}`}>
             <PhotoFrame label="Ảnh quầy cửa hàng / bàn lắp ráp" ratio="4 / 3" />
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
       <section id="home-categories" className={styles.section} aria-labelledby="home-cats-h">
         <h2 id="home-cats-h" className={styles.h2}>
           Danh mục sản phẩm
         </h2>
-        <ul className={styles.tiles}>
-          {tops.map((c) => {
+        <ul className={styles.cats}>
+          {tops.map((c, i) => {
             const pic = c.image ?? covers[c.id]
             return (
               <li key={c.id}>
-                <Link className={styles.tile} href={categoryHref(c, tree)}>
-                  <span className={styles.tilePic}>
+                <Link className={styles.cat} href={categoryHref(c, tree)} style={{ '--tint': `var(--c-tint-${(i % 6) + 1})` } as CSSProperties}>
+                  <span className={styles.catPic}>
                     {pic ? (
-                      <Image className={styles.tileImg} src={pic} alt="" fill sizes="(min-width: 1100px) 140px, 30vw" />
+                      <Image className={styles.catImg} src={pic} alt="" fill sizes="(min-width: 1100px) 140px, 25vw" />
                     ) : (
-                      <span className={styles.tilePh} aria-hidden="true">
+                      <span className={styles.catPh} aria-hidden="true">
                         <ImageSquare size={40} weight="light" />
                       </span>
                     )}
                   </span>
-                  <span className={styles.tileName}>{c.name}</span>
+                  <span className={styles.catName}>
+                    {c.name}
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </span>
+                  <span className={styles.catCount}>{counts[c.id] ?? 0} sản phẩm</span>
                 </Link>
               </li>
             )
           })}
         </ul>
       </section>
+
+      <DealGrid deals={dealCards} />
 
       <section id="home-featured" className={styles.section} aria-labelledby="home-feat-h">
         <h2 id="home-feat-h" className={styles.h2}>
@@ -246,7 +266,7 @@ export default async function HomePage() {
             {posts.map((p) => (
               <li key={p.id} className={styles.post}>
                 <div className={styles.postPic}>
-                  {p.cover ? <Image className={styles.tileImg} src={p.cover} alt="" fill sizes="(min-width: 1024px) 400px, 100vw" /> : <PhotoFrame label="Ảnh bài viết" ratio="16 / 9" />}
+                  {p.cover ? <Image className={styles.postImg} src={p.cover} alt="" fill sizes="(min-width: 1024px) 400px, 100vw" /> : <PhotoFrame label="Ảnh bài viết" ratio="16 / 9" />}
                 </div>
                 <h3 className={styles.postTitle}>
                   <Link className={styles.postLink} href={`/tu-van/${p.slug}`}>

@@ -363,6 +363,123 @@
   cursor: not-allowed;
 }
 
+/* ---- big deal card (DealGrid): tall photo on the orange stage, then saving, sale end, buy and Zalo ---- */
+
+.big .media {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.big .bigStage {
+  flex: 1;
+  aspect-ratio: auto;
+  min-height: 300px;
+}
+
+.big .body {
+  flex: none;
+  gap: 8px;
+  padding: 16px 20px 20px;
+}
+
+.big .name {
+  height: auto;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.big .price {
+  font-size: 28px;
+}
+
+.big .compare {
+  font-size: 15px;
+}
+
+.bigMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.saveChip {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--c-soft);
+  color: var(--c-accent-text);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.bigActions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.buy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--c-accent);
+  border-radius: var(--radius-btn);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+
+.buy:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.buy[data-done] {
+  border-color: var(--c-stock);
+  background: var(--c-stock);
+  color: var(--c-bg);
+}
+
+.buy:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Fewer than five deals: DealGrid puts the big card in one row with the others, photo left and text right. */
+@media (min-width: 1100px) {
+  :global(.dealRow) .big {
+    flex-direction: row;
+  }
+  :global(.dealRow) .big .media {
+    flex: 1 1 0;
+    padding: 8px 0 8px 8px;
+  }
+  :global(.dealRow) .big .bigStage {
+    min-height: 260px;
+  }
+  :global(.dealRow) .big .body {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 20px 24px;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .card:hover {
     transform: translateY(-2px);
@@ -393,6 +510,10 @@
     background: var(--c-accent);
     color: var(--c-on-accent);
   }
+  .buy:not([data-done]):not(:disabled):hover {
+    border-color: var(--c-accent-hover);
+    background: var(--c-accent-hover);
+  }
 }
 
 /* Compare and image dots need a real mouse: on touch screens they would be invisible tap targets. */
@@ -406,6 +527,25 @@
 @media (max-width: 560px) {
   .body {
     padding: 10px 10px 12px;
+  }
+  .big .bigStage {
+    min-height: 230px;
+  }
+  .big .body {
+    padding: 12px 14px 14px;
+  }
+  .big .name {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  .big .price {
+    font-size: 24px;
+  }
+  .bigActions > * {
+    flex: 1 1 auto;
+  }
+  .bigActions > span > button {
+    width: 100%;
   }
   .name {
     font-size: 14px;
@@ -424,7 +564,8 @@
   .cmp,
   .peek,
   .link,
-  .add {
+  .add,
+  .buy {
     transition: none;
   }
   .sale::after {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { peekChips, pickDeals, saleEndsLabel, savingOf } from '@/lib/domain/effects'
+import { isDeal, peekChips, pickDeals, saleEndsLabel, savingOf } from '@/lib/domain/effects'
 import type { ListingProduct } from '@/lib/domain/types'
 
 const mk = (over: Partial<ListingProduct> = {}): ListingProduct => ({
@@ -52,6 +52,16 @@ describe('savingOf', () => {
     expect(savingOf({ price: 1000, compareAtPrice: 1000 })).toBe(0)
     expect(savingOf({ price: null, compareAtPrice: 1000 })).toBe(0)
     expect(savingOf({ price: 900, compareAtPrice: null })).toBe(0)
+  })
+})
+
+describe('isDeal', () => {
+  it('needs a real saving and something orderable (preorder counts)', () => {
+    expect(isDeal(mk())).toBe(true)
+    expect(isDeal(mk({ stockStatus: 'preorder' }))).toBe(true)
+    expect(isDeal(mk({ stockStatus: 'out_of_stock' }))).toBe(false)
+    expect(isDeal(mk({ price: null }))).toBe(false)
+    expect(isDeal(mk({ price: 1000, compareAtPrice: 1000 }))).toBe(false)
   })
 })
 

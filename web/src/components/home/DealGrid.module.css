@@ -1,0 +1,51 @@
+.section {
+  scroll-margin-top: 124px;
+}
+
+.head {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.h2 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.head .lead {
+  font-size: 15px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.big {
+  grid-column: 1 / -1;
+}
+
+/* Same breakpoint as the sideways big card in ProductCard.module.css (`.dealRow`). */
+@media (min-width: 1100px) {
+  .grid {
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  }
+  .big {
+    grid-column: span 2;
+  }
+  .full .big {
+    grid-row: span 2;
+  }
+}
+
+@media (max-width: 560px) {
+  .grid {
+    gap: 10px;
+  }
+}

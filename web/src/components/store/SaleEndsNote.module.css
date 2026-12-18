@@ -1,0 +1,16 @@
+/* One line is reserved before the browser fills the label in, so nothing below it moves. */
+.note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 1.55em;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.note > svg {
+  flex: none;
+}

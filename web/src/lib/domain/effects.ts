@@ -23,10 +23,15 @@ export function savingOf(p: Pick<ListingProduct, 'price' | 'compareAtPrice'>): n
   return diff > 0 ? diff : 0
 }
 
+/** A real discount on something that can still be ordered: what qualifies for "Giá tốt tuần này". */
+export function isDeal(p: Pick<ListingProduct, 'price' | 'compareAtPrice' | 'stockStatus'>): boolean {
+  return savingOf(p) > 0 && p.stockStatus !== 'out_of_stock'
+}
+
 /** In-stock products with a real discount: biggest saving first, then best sellers. */
 export function pickDeals(list: ListingProduct[], n = 5): ListingProduct[] {
   return list
-    .filter((p) => savingOf(p) > 0 && p.stockStatus !== 'out_of_stock')
+    .filter(isDeal)
     .sort((a, b) => savingOf(b) - savingOf(a) || b.soldCount - a.soldCount)
     .slice(0, n)
 }

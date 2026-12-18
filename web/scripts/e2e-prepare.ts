@@ -54,6 +54,17 @@ for (const g of Object.values(GALLERY)) {
   await payload.update({ collection: 'products', id: doc.id, data: { images }, overrideAccess: true, context: ctx })
 }
 
+// The seed already has dozens of in-stock products with compareAtPrice > price (home deals need 5). The biggest deal
+// (the same pick as getDeals: largest saving, then best seller) gets a sale end date a week ahead, so
+// "Giá giảm đến hết dd/mm" shows on the home deal card and on its product page.
+const discounted = await payload.find({ collection: 'products', where: { compareAtPrice: { exists: true } }, limit: 0, pagination: false, depth: 0, overrideAccess: true })
+const saving = (p: (typeof discounted.docs)[number]) => (!p.contactForPrice && p.price != null && p.compareAtPrice != null ? p.compareAtPrice - p.price : 0)
+const topDeal = discounted.docs
+  .filter((p) => saving(p) > 0 && ((p.stockQty ?? 0) > 0 || p.allowPreorder))
+  .sort((a, b) => saving(b) - saving(a) || (b.soldCount ?? 0) - (a.soldCount ?? 0))[0]
+if (!topDeal) throw new Error('e2e-prepare: seed không có sản phẩm đang giảm giá')
+await payload.update({ collection: 'products', id: topDeal.id, data: { saleEndsAt: new Date(Date.now() + 7 * 86_400_000).toISOString() }, overrideAccess: true, context: ctx })
+
 await payload.updateGlobal({
   slug: 'site-settings',
   data: {
