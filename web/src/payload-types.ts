@@ -277,6 +277,10 @@ export interface Product {
    */
   price?: number | null;
   compareAtPrice?: number | null;
+  /**
+   * Hiện "Giá giảm đến hết …" trên web khi còn hạn. Để trống thì không hiện.
+   */
+  saleEndsAt?: string | null;
   contactForPrice?: boolean | null;
   badges?: ('hot' | 'new')[] | null;
   isPrebuiltPc?: boolean | null;
@@ -684,6 +688,7 @@ export interface ProductsSelect<T extends boolean = true> {
   warrantyMonths?: T;
   price?: T;
   compareAtPrice?: T;
+  saleEndsAt?: T;
   contactForPrice?: T;
   badges?: T;
   isPrebuiltPc?: T;

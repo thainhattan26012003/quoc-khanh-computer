@@ -3,13 +3,13 @@ import { cacheLife, cacheTag } from 'next/cache'
 import type { ListingProduct } from '@/lib/domain/types'
 import type { Page, Post } from '@/payload-types'
 
-import { mediaUrl, toListingProduct } from './productsRead'
+import { findDeals, mediaUrl, toListingProduct } from './productsRead'
 import { getPublicPayload } from './payload'
 
 export type PostSummary = { id: string; title: string; slug: string; excerpt: string; cover: string | null; date: string }
 export type PostFull = PostSummary & { content: Post['content'] }
 export type PageFull = { title: string; slug: string; content: Page['content'] }
-export type PrebuiltPc = ListingProduct & { tier: 10 | 15 | 20 | 30 }
+export type PrebuiltPc = ListingProduct & { tier: 10 | 15 | 20 | 30; parts: { label: string; value: string }[] }
 
 export const TIERS = [10, 15, 20, 30] as const
 
@@ -145,7 +145,7 @@ export async function getPrebuiltByTier(): Promise<PrebuiltPc[]> {
   for (const tier of TIERS) {
     const inTier = r.docs.filter((p) => p.priceTier === tier)
     const pick = inTier.find((p) => (p.stockQty ?? 0) > 0 || p.allowPreorder) ?? inTier[0]
-    if (pick) out.push({ ...toListingProduct(pick), tier })
+    if (pick) out.push({ ...toListingProduct(pick), tier, parts: (pick.specTable ?? []).slice(0, 7).map(({ label, value }) => ({ label, value })) })
   }
   return out
 }
@@ -167,4 +167,49 @@ export async function getGamingProducts(categoryIds: string[]): Promise<ListingP
     overrideAccess: false,
   })
   return r.docs.map(toListingProduct)
+}
+
+/** Up to 5 in-stock discounted products, biggest saving first. */
+export async function getDeals(): Promise<ListingProduct[]> {
+  'use cache'
+  cacheLife('max')
+  cacheTag('products')
+  return findDeals()
+}
+
+/** Published product count per brand, biggest first; brands without products are left out. */
+export async function getBrandCounts(limit = 8): Promise<{ name: string; slug: string; count: number }[]> {
+  'use cache'
+  cacheLife('max')
+  cacheTag('products')
+  const payload = await getPublicPayload()
+  const [brands, prods] = await Promise.all([
+    payload.find({ collection: 'brands', limit: 0, pagination: false, depth: 0, overrideAccess: false, select: { name: true, slug: true } }),
+    payload.find({ collection: 'products', limit: 0, pagination: false, depth: 0, overrideAccess: false, select: { brand: true } }),
+  ])
+  const counts = new Map<string, number>()
+  for (const p of prods.docs) {
+    const id = typeof p.brand === 'object' && p.brand ? p.brand.id : p.brand
+    if (id != null) counts.set(String(id), (counts.get(String(id)) ?? 0) + 1)
+  }
+  return brands.docs
+    .map((b) => ({ name: b.name, slug: b.slug ?? '', count: counts.get(String(b.id)) ?? 0 }))
+    .filter((b) => b.count > 0 && b.slug)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'vi'))
+    .slice(0, limit)
+}
+
+/** Published product count per top-level category group (the group's own id plus its descendants' ids). */
+export async function getCategoryCounts(groups: { id: string; ids: string[] }[]): Promise<Record<string, number>> {
+  'use cache'
+  cacheLife('max')
+  cacheTag('products')
+  const payload = await getPublicPayload()
+  const found = await Promise.all(
+    groups.map(async (g) => {
+      const r = await payload.count({ collection: 'products', where: { category: { in: g.ids } }, overrideAccess: false })
+      return [g.id, r.totalDocs] as const
+    }),
+  )
+  return Object.fromEntries(found)
 }

@@ -50,6 +50,14 @@ export const Products: CollectionConfig = {
     { name: 'warrantyMonths', type: 'number' },
     { name: 'price', type: 'number', min: 0, admin: { description: 'Để trống nghĩa là liên hệ' } },
     { name: 'compareAtPrice', type: 'number', min: 0 },
+    {
+      name: 'saleEndsAt',
+      type: 'date',
+      admin: {
+        description: 'Hiện "Giá giảm đến hết …" trên web khi còn hạn. Để trống thì không hiện.',
+        date: { pickerAppearance: 'dayOnly' },
+      },
+    },
     { name: 'contactForPrice', type: 'checkbox', defaultValue: false },
     {
       name: 'badges',

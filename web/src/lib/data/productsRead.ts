@@ -1,5 +1,6 @@
 import type { Where } from 'payload'
 
+import { peekChips, pickDeals } from '@/lib/domain/effects'
 import { getStockStatus } from '@/lib/domain/stock'
 import type { ListingProduct } from '@/lib/domain/types'
 import type { Product } from '@/payload-types'
@@ -34,9 +35,13 @@ export function toListingProduct(p: Product): ListingProduct {
     name: p.name,
     brand: asObj<{ slug?: string | null }>(p.brand)?.slug ?? '',
     image: imageUrl(p),
+    images: productImageUrls(p).slice(0, 3),
+    warrantyMonths: p.warrantyMonths ?? null,
+    peek: peekChips(p.specTable ?? [], p.shortSpecs ?? ''),
     shortSpecs: p.shortSpecs ?? '',
     price: p.contactForPrice ? null : (p.price ?? null),
     compareAtPrice: p.compareAtPrice ?? null,
+    saleEndsAt: p.saleEndsAt ?? null,
     badges: (p.badges ?? []).filter((b): b is 'hot' | 'new' => b === 'hot' || b === 'new'),
     stockStatus: getStockStatus({ stockQty: p.stockQty ?? 0, allowPreorder: Boolean(p.allowPreorder) }),
     attrs,
@@ -58,4 +63,18 @@ export async function findPublishedByIds(ids: string[]): Promise<ListingProduct[
     overrideAccess: false,
   })
   return r.docs.map(toListingProduct)
+}
+
+/** Up to 5 in-stock products with a real discount, biggest saving first. Public access rules apply. */
+export async function findDeals(): Promise<ListingProduct[]> {
+  const payload = await getPublicPayload()
+  const r = await payload.find({
+    collection: 'products',
+    where: { and: [{ compareAtPrice: { exists: true } }, { price: { exists: true } }] } as Where,
+    limit: 0,
+    pagination: false,
+    depth: 1,
+    overrideAccess: false,
+  })
+  return pickDeals(r.docs.map(toListingProduct), 5)
 }

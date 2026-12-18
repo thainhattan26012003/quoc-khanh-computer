@@ -21,9 +21,15 @@ export type ListingProduct = {
   name: string
   brand: string
   image: string | null
+  /** Up to 3 gallery URLs; the first equals `image`. */
+  images: string[]
+  warrantyMonths: number | null
+  /** Up to 2 extra spec chips for the card hover. */
+  peek: string[]
   shortSpecs: string
   price: number | null
   compareAtPrice: number | null
+  saleEndsAt: string | null
   badges: ('hot' | 'new')[]
   stockStatus: StockStatus
   attrs: Record<string, string | number>
