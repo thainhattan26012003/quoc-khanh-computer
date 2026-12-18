@@ -28,7 +28,7 @@
     "verify": "pnpm run verify:code && pnpm run check:launch",
     "test:unit": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts --project unit --passWithNoTests",
     "images:sample": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/backfill-sample-images.ts",
-    "images:import": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/import-images.ts"
+    "images:import": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/import-images.ts --"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.96.0",
