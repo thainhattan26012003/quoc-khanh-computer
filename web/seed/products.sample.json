@@ -155,7 +155,7 @@
    "name": "PC gaming",
    "parent": "PC",
    "order": 2,
-   "theme": "dark",
+   "theme": "accent",
    "filterDefinitions": [
     {
      "key": "cpu",
@@ -399,14 +399,14 @@
   {
    "name": "Gear",
    "order": 5,
-   "theme": "dark",
+   "theme": "accent",
    "filterDefinitions": []
   },
   {
    "name": "Chuột",
    "parent": "Gear",
    "order": 1,
-   "theme": "dark",
+   "theme": "accent",
    "filterDefinitions": [
     {
      "key": "connection",
@@ -425,7 +425,7 @@
    "name": "Bàn phím",
    "parent": "Gear",
    "order": 2,
-   "theme": "dark",
+   "theme": "accent",
    "filterDefinitions": [
     {
      "key": "switch",
@@ -443,7 +443,7 @@
    "name": "Tai nghe",
    "parent": "Gear",
    "order": 3,
-   "theme": "dark",
+   "theme": "accent",
    "filterDefinitions": [
     {
      "key": "connection",
@@ -461,7 +461,7 @@
    "name": "Lót chuột",
    "parent": "Gear",
    "order": 4,
-   "theme": "dark",
+   "theme": "accent",
    "filterDefinitions": [
     {
      "key": "size",
@@ -474,7 +474,7 @@
    "name": "Webcam",
    "parent": "Gear",
    "order": 5,
-   "theme": "dark",
+   "theme": "accent",
    "filterDefinitions": [
     {
      "key": "resolution",
@@ -487,7 +487,7 @@
    "name": "Loa",
    "parent": "Gear",
    "order": 6,
-   "theme": "dark",
+   "theme": "accent",
    "filterDefinitions": [
     {
      "key": "connection",

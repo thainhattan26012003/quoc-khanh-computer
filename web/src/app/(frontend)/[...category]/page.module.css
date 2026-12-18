@@ -36,10 +36,30 @@
   }
 }
 
+.head {
+  margin-bottom: 20px;
+}
+
+/* Gaming categories: a light accent band, full-bleed past main's max-width without causing sideways scroll. */
+.head[data-accent] {
+  margin-top: -24px;
+  padding: 22px 0 24px;
+  background: var(--c-soft);
+  box-shadow: 0 0 0 100vmax var(--c-soft);
+  clip-path: inset(0 -100vmax);
+}
+
 .title {
-  margin: 0 0 16px;
+  margin: 0;
   font-size: 28px;
+  font-weight: 600;
   line-height: 1.2;
+}
+
+@media (min-width: 768px) {
+  .title {
+    font-size: 32px;
+  }
 }
 
 .grid {
@@ -73,16 +93,9 @@
   }
 }
 
-.skelTitle {
-  height: 34px;
-  width: 200px;
-  margin-bottom: 16px;
-  border-radius: 8px;
-  background: var(--c-surface);
-}
-
 .skelCard {
   aspect-ratio: 3 / 4.4;
+  border: 1px solid var(--c-border);
   border-radius: var(--radius-card);
-  background: var(--c-surface);
+  background: var(--c-bg);
 }

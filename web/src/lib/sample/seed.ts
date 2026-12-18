@@ -9,7 +9,7 @@ type SampleCategory = {
   name: string
   parent?: string
   order: number
-  theme: 'light' | 'dark'
+  theme: 'light' | 'accent'
   filterDefinitions: { key: string; label: string; kind: 'enum' | 'range'; unit?: string }[]
 }
 type SampleProduct = {

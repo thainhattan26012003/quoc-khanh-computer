@@ -213,10 +213,10 @@
   place-items: center;
   width: 64px;
   height: 64px;
-  background: #fff;
+  background: var(--c-bg);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-input);
-  color: #9aa0ad;
+  color: var(--c-faint);
   overflow: hidden;
 }
 
@@ -332,7 +332,7 @@
   .remove:hover,
   .close:hover,
   .qtyBtn:hover:not(:disabled) {
-    background: var(--c-surface);
+    background: var(--c-canvas);
   }
 }
 
@@ -421,5 +421,5 @@
   height: 80px;
   margin-bottom: 12px;
   border-radius: var(--radius-card);
-  background: var(--c-surface);
+  background: var(--c-canvas);
 }

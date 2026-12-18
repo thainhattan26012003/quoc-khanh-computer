@@ -18,7 +18,7 @@
 
 .skel {
   height: 320px;
-  background: var(--c-surface);
+  background: var(--c-canvas);
   border-radius: var(--radius-card);
 }
 

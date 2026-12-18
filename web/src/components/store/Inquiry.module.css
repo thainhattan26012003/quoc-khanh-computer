@@ -45,7 +45,7 @@
   display: grid;
   gap: 12px;
   padding: 20px;
-  background: var(--c-surface);
+  background: var(--c-canvas);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-card);
 }

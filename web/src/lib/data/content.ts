@@ -123,7 +123,7 @@ export async function getPrebuiltByTier(): Promise<PrebuiltPc[]> {
   return out
 }
 
-/** Four products from dark-themed categories (gaming PCs and gear), best sellers first. */
+/** Four products from the accent (gaming) categories, best sellers first. */
 export async function getGamingProducts(categoryIds: string[]): Promise<ListingProduct[]> {
   'use cache'
   cacheLife('max')

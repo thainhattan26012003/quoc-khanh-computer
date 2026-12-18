@@ -66,7 +66,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .search:hover {
-    background: var(--c-surface);
+    background: var(--c-canvas);
 }
 }
 
@@ -103,7 +103,7 @@
     max-width: 560px;
     justify-content: flex-start;
     padding: 0 12px;
-    background: var(--c-surface);
+    background: var(--c-canvas);
     border: 1px solid var(--c-border);
     border-radius: var(--radius-input);
     color: var(--c-muted);

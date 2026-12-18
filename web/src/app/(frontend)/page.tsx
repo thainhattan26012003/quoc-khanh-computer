@@ -25,11 +25,11 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 }
 
-const darkIds = (nodes: CategoryNode[]): string[] => nodes.flatMap((n) => (n.theme === 'dark' ? [n.id, ...darkIds(n.children)] : darkIds(n.children)))
+const accentIds = (nodes: CategoryNode[]): string[] => nodes.flatMap((n) => (n.theme === 'accent' ? [n.id, ...accentIds(n.children)] : accentIds(n.children)))
 
 export default async function HomePage() {
   const [settings, tree, featured, prebuilt, posts] = await Promise.all([getSettings(), getCategoryTree(), getHomeFeatured(), getPrebuiltByTier(), getPosts(3)])
-  const gaming = await getGamingProducts(darkIds(tree))
+  const gaming = await getGamingProducts(accentIds(tree))
   const maps = mapsDirectionsUrl(settings.address)
   const greeting = settings.zaloGreeting
   const heroFact = [settings.address && `Cửa hàng tại ${settings.address}`, settings.openingHours && `Mở cửa ${settings.openingHours}`].filter(Boolean).join(' · ')
@@ -124,7 +124,7 @@ export default async function HomePage() {
           </GamingMoment>
         </div>
       ) : (
-        <section id="home-gaming" className={styles.section} data-theme="dark" aria-labelledby="home-gaming-h">
+        <section id="home-gaming" className={styles.section} aria-labelledby="home-gaming-h">
           <h2 id="home-gaming-h" className={styles.h2}>
             Gaming và gear
           </h2>

@@ -8,7 +8,6 @@ import { Footer } from '@/components/store/Footer'
 import { Header } from '@/components/store/Header'
 import { SearchPopover } from '@/components/store/SearchPopover'
 import { StoreSettingsProvider } from '@/components/store/StoreSettings'
-import { ThemeSync } from '@/components/store/ThemeSync'
 import { Toaster } from '@/components/store/Toaster'
 import { getCategoryTree } from '@/lib/data/categories'
 import { flattenCategories } from '@/lib/domain/searchCategories'
@@ -51,7 +50,6 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
             <a className="skip-link" href="#main">
               Bỏ qua tới nội dung chính
             </a>
-            <ThemeSync tree={tree} />
             <Header tree={tree} />
             <main id="main" tabIndex={-1}>
               {children}

@@ -105,7 +105,7 @@
 }
 
 .row[aria-selected='true'] {
-  background: var(--c-surface);
+  background: var(--c-canvas);
   outline: 2px solid var(--c-ink);
   outline-offset: -2px;
 }
@@ -117,8 +117,8 @@
   width: 40px;
   height: 40px;
   overflow: hidden;
-  background: #f1f1ef;
-  color: #9aa0ad;
+  background: var(--c-canvas);
+  color: var(--c-faint);
   border-radius: 6px;
 }
 
@@ -126,7 +126,7 @@
   width: 40px;
   height: 40px;
   object-fit: contain;
-  background: #fff;
+  background: var(--c-bg);
 }
 
 .rowIcon {
@@ -193,6 +193,6 @@
 
 @media (hover: hover) and (pointer: fine) {
   .row:hover {
-    background: var(--c-surface);
+    background: var(--c-canvas);
   }
 }

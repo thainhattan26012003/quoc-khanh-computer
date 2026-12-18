@@ -9,7 +9,6 @@ import { ListingEmpty } from '@/components/store/ListingEmpty'
 import { ListingShell } from '@/components/store/ListingShell'
 import { Pagination } from '@/components/store/Pagination'
 import { ProductCard } from '@/components/store/ProductCard'
-import { ThemeScript } from '@/components/store/ThemeScript'
 import { categoryHref, findCategoryChain, leafFilterDefs } from '@/lib/categoryPath'
 import { getCategoryTree, type CategoryNode } from '@/lib/data/categories'
 import { getBrandNames, getListingProducts } from '@/lib/data/products'
@@ -53,7 +52,10 @@ async function resolve(params: Params) {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { cat, tree } = await resolve(params)
   // Filtered, sorted and paged views are the same listing: point them all at the plain category URL.
-  return { title: `${cat.name} | Quốc Khánh Computer`, alternates: { canonical: categoryHref(cat, tree) } }
+  return {
+    title: `${cat.name} | Quốc Khánh Computer`,
+    alternates: { canonical: categoryHref(cat, tree) },
+  }
 }
 
 function toURLSearchParams(sp: Record<string, string | string[] | undefined>): URLSearchParams {
@@ -75,7 +77,7 @@ function countBy<T>(items: T[], key: (t: T) => string | null): Map<string, numbe
 }
 
 async function Results({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
-  const [{ tree, chain, cat }, sp] = await Promise.all([resolve(params), searchParams])
+  const [{ tree, cat }, sp] = await Promise.all([resolve(params), searchParams])
   const [products, brandNames] = await Promise.all([getListingProducts(cat.slug), getBrandNames()])
   const defs = leafFilterDefs(cat)
   const parsed = parseFilters(toURLSearchParams(sp), defs)
@@ -95,59 +97,53 @@ async function Results({ params, searchParams }: { params: Params; searchParams:
         .filter((d) => d.kind === 'enum')
         .map((d) => [
           d.key,
-          [...countBy(products, (p) => (p.attrs[d.key] === undefined ? null : String(p.attrs[d.key])))]
+          [
+            ...countBy(products, (p) =>
+              p.attrs[d.key] === undefined ? null : String(p.attrs[d.key]),
+            ),
+          ]
             .map(([value, count]) => ({ value, count }))
             .sort((a, b) => a.value.localeCompare(b.value, 'vi', { numeric: true })),
         ]),
     ),
   }
   const basePath = categoryHref(cat, tree)
-  const filtered = Object.keys(parsed.attrs).length > 0 || parsed.brands.length > 0 || parsed.inStockOnly || parsed.priceMin !== undefined || parsed.priceMax !== undefined
+  const filtered =
+    Object.keys(parsed.attrs).length > 0 ||
+    parsed.brands.length > 0 ||
+    parsed.inStockOnly ||
+    parsed.priceMin !== undefined ||
+    parsed.priceMax !== undefined
 
   return (
-    <>
-      <nav className={styles.crumbs} aria-label="Đường dẫn">
-        <ol>
-          <li>
-            <Link href="/">Trang chủ</Link>
-          </li>
-          {chain.map((c, i) => (
-            <li key={c.id}>
-              <CaretRight size={12} aria-hidden="true" />
-              {i === chain.length - 1 ? (
-                <span aria-current="page">{c.name}</span>
-              ) : (
-                <Link href={categoryHref(c, tree)}>{c.name}</Link>
-              )}
-            </li>
-          ))}
-        </ol>
-      </nav>
-      <h1 className={styles.title}>{cat.name}</h1>
-      <ListingShell model={model} brandNames={brandNames} facets={projectFacets(products, defs)} filters={filters} total={total}>
-        {items.length === 0 ? (
-          <ListingEmpty categoryName={cat.name} filtered={filtered} />
-        ) : (
-          <>
-            <ul className={styles.grid}>
-              {items.map((p, i) => (
-                <li key={p.id}>
-                  <ProductCard p={toCard(p)} priority={i < 4} />
-                </li>
-              ))}
-            </ul>
-            <Pagination basePath={basePath} filters={filters} totalPages={totalPages} />
-          </>
-        )}
-      </ListingShell>
-    </>
+    <ListingShell
+      model={model}
+      brandNames={brandNames}
+      facets={projectFacets(products, defs)}
+      filters={filters}
+      total={total}
+    >
+      {items.length === 0 ? (
+        <ListingEmpty categoryName={cat.name} filtered={filtered} />
+      ) : (
+        <>
+          <ul className={styles.grid}>
+            {items.map((p, i) => (
+              <li key={p.id}>
+                <ProductCard p={toCard(p)} priority={i < 4} />
+              </li>
+            ))}
+          </ul>
+          <Pagination basePath={basePath} filters={filters} totalPages={totalPages} />
+        </>
+      )}
+    </ListingShell>
   )
 }
 
 function Skeleton() {
   return (
     <div aria-hidden="true">
-      <div className={styles.skelTitle} />
       <ul className={styles.grid}>
         {Array.from({ length: 8 }, (_, i) => (
           <li key={i} className={styles.skelCard} />
@@ -157,16 +153,40 @@ function Skeleton() {
   )
 }
 
-export default async function CategoryPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+export default async function CategoryPage({
+  params,
+  searchParams,
+}: {
+  params: Params
+  searchParams: SearchParams
+}) {
   // Resolve first, outside Suspense: an unknown chain must answer 404 before streaming starts.
-  const { cat } = await resolve(params)
+  const { tree, chain, cat } = await resolve(params)
   return (
-    <>
-      {/* Outside Suspense so it is in the first flushed HTML and a dark category never paints light first. */}
-      <ThemeScript theme={cat.theme} />
+    <div data-canvas>
+      <div className={styles.head} data-accent={cat.theme === 'accent' ? '' : undefined}>
+        <nav className={styles.crumbs} aria-label="Đường dẫn">
+          <ol>
+            <li>
+              <Link href="/">Trang chủ</Link>
+            </li>
+            {chain.map((c, i) => (
+              <li key={c.id}>
+                <CaretRight size={12} aria-hidden="true" />
+                {i === chain.length - 1 ? (
+                  <span aria-current="page">{c.name}</span>
+                ) : (
+                  <Link href={categoryHref(c, tree)}>{c.name}</Link>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <h1 className={styles.title}>{cat.name}</h1>
+      </div>
       <Suspense fallback={<Skeleton />}>
         <Results params={params} searchParams={searchParams} />
       </Suspense>
-    </>
+    </div>
   )
 }

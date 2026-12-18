@@ -24,7 +24,7 @@ export const Categories: CollectionConfig = {
       defaultValue: 'light',
       options: [
         { label: 'Sáng', value: 'light' },
-        { label: 'Tối', value: 'dark' },
+        { label: 'Gaming (dải màu nhấn)', value: 'accent' },
       ],
     },
     {

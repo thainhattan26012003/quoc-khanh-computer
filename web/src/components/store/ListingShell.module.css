@@ -101,7 +101,7 @@
 
 .chip {
   border: 1px solid var(--c-border);
-  background: var(--c-surface);
+  background: var(--c-canvas);
   color: var(--c-ink);
 }
 

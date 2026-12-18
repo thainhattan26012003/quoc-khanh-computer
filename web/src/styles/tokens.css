@@ -1,22 +1,32 @@
+/* Light only (docs/redesign-plan.md, palette 1). Contrast pairs are checked by tests/unit/tokens.spec.ts. */
 :root {
-  --c-bg: #ffffff;
-  --c-surface: #f4f4f2;
-  --c-ink: #1f2b4d;
-  --c-muted: #5b6478;
-  --c-border: #e3e4e8;
-  --c-accent: #f7941d;
-  --c-on-accent: #1f2b4d;
-  --c-accent-text: #a85400;
+  color-scheme: light;
 
-  --c-dark-bg: #0e1526;
-  --c-dark-surface: #18223a;
-  --c-dark-ink: #f2f4f8;
-  --c-dark-muted: #a9b1c4;
+  --c-bg: #ffffff;
+  --c-canvas: #f6f7f9;
+  --c-soft: #fff4e6;
+  --c-ink: #273449;
+  --c-muted: #5b6478;
+  --c-faint: #9aa0ad;
+  --c-border: #e3e6eb;
+  --c-border-strong: #cfd5de;
+  --c-control: #7b8496;
+
+  --c-accent: #f7941d;
+  --c-accent-hover: #ff9f2e;
+  --c-on-accent: #273449;
+  --c-accent-text: #a85400;
+  --c-sale: #b42318;
+  --c-zalo: #0068ff;
+  --c-zalo-soft: #f0f6ff;
 
   --c-stock: #0f7d45;
   --c-preorder: #b45309;
   --c-out: #6b7280;
   --c-error: #dc2626;
+
+  --shadow-1: 0 6px 18px rgb(39 52 73 / 8%);
+  --shadow-2: 0 10px 30px rgb(39 52 73 / 16%);
 
   --radius-card: 12px;
   --radius-btn: 10px;
@@ -26,17 +36,4 @@
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   --content-max: 1280px;
-}
-
-[data-theme='dark'] {
-  --c-bg: var(--c-dark-bg);
-  --c-surface: var(--c-dark-surface);
-  --c-ink: var(--c-dark-ink);
-  --c-muted: var(--c-dark-muted);
-  --c-border: #2c3857;
-  --c-accent-text: #f7941d;
-  --c-stock: #34d399;
-  --c-preorder: #fbbf24;
-  --c-out: #9aa3b5;
-  --c-error: #f87171;
 }

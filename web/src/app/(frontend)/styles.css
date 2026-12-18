@@ -9,10 +9,21 @@ html {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Listing pages sit on the light canvas so their white cards and filter panel stand out. */
+html:has(main [data-canvas]) {
+  background: var(--c-canvas);
+}
+
 body {
   margin: 0;
   min-height: 100%;
-  line-height: 1.5;
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 500;
 }
 
 code,

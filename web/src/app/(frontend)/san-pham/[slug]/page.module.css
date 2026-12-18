@@ -125,7 +125,7 @@
   padding: 12px 14px;
   list-style: none;
   font-size: 14px;
-  background: var(--c-surface);
+  background: var(--c-canvas);
   border-radius: var(--radius-card);
 }
 

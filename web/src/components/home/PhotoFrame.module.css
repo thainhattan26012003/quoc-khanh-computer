@@ -8,7 +8,7 @@
   padding: 12px;
   text-align: center;
   color: var(--c-muted);
-  background: var(--c-surface);
+  background: var(--c-canvas);
   border: 1px dashed var(--c-border);
   border-radius: var(--radius-card);
 }

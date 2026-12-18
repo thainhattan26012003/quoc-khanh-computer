@@ -9,7 +9,7 @@ export type CategoryNode = {
   id: string
   name: string
   slug: string
-  theme: 'light' | 'dark'
+  theme: 'light' | 'accent'
   order: number
   image?: string | null
   children: CategoryNode[]
@@ -24,7 +24,7 @@ const relId = (v: unknown): string | null => {
   return String(v)
 }
 
-/** Top-level categories ordered by `order`, children nested. A dark theme never affects the header. */
+/** Top-level categories ordered by `order`, children nested. */
 export async function getCategoryTree(): Promise<CategoryNode[]> {
   'use cache'
   cacheLife('max')
@@ -49,7 +49,7 @@ export async function getCategoryTree(): Promise<CategoryNode[]> {
       id: String(c.id),
       name: c.name,
       slug: c.slug ?? '',
-      theme: c.theme === 'dark' ? 'dark' : 'light',
+      theme: c.theme === 'accent' ? 'accent' : 'light',
       order: c.order ?? 0,
       image: mediaUrl(c.image),
       children: [],

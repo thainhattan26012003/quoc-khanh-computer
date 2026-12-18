@@ -34,7 +34,7 @@
 }
 
 .item:active:not(:disabled) {
-  background: var(--c-surface);
+  background: var(--c-canvas);
 }
 
 .fallbackSlot {

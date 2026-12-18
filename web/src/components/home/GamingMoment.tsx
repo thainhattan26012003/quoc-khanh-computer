@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import styles from './GamingMoment.module.css'
 
 /**
- * The page's one "moment": the product pictures in this dark section fade and scale in once, the first time the
+ * The page's one "moment": the product pictures in this accent band fade and scale in once, the first time the
  * section enters the viewport. Server HTML is fully visible; the section is only "armed" (pictures hidden) after
  * hydration when it is still below the fold, so nothing flashes and nothing is lost without JS or with reduced motion.
  */
@@ -32,7 +32,7 @@ export function GamingMoment({ children, labelledBy }: { children: ReactNode; la
   }, [])
 
   return (
-    <section ref={ref} id="home-gaming" className={styles.section} data-theme="dark" data-moment={state} aria-labelledby={labelledBy}>
+    <section ref={ref} id="home-gaming" className={styles.section} data-moment={state} aria-labelledby={labelledBy}>
       {children}
     </section>
   )

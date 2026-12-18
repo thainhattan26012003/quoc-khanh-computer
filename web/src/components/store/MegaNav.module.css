@@ -32,12 +32,12 @@
 }
 
 .trigger[aria-expanded='true'] {
-  background: var(--c-surface);
+  background: var(--c-canvas);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .trigger:hover {
-    background: var(--c-surface);
+    background: var(--c-canvas);
   }
 }
 

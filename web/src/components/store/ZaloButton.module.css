@@ -77,7 +77,7 @@
   font: inherit;
   font-size: 14px;
   color: var(--c-ink);
-  background: var(--c-surface);
+  background: var(--c-canvas);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-btn);
   cursor: pointer;

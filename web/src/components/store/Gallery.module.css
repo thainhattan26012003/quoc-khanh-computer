@@ -9,7 +9,7 @@
   width: 100%;
   aspect-ratio: 1 / 1;
   padding: 0;
-  background: #fff;
+  background: var(--c-bg);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-card);
   overflow: hidden;
@@ -28,8 +28,8 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: #f1f1ef;
-  color: #9aa0ad;
+  background: var(--c-bg);
+  color: var(--c-faint);
 }
 
 .thumbs {
@@ -47,7 +47,7 @@
   width: 72px;
   height: 72px;
   padding: 0;
-  background: #fff;
+  background: var(--c-bg);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-input);
   overflow: hidden;
@@ -69,14 +69,14 @@
   max-width: none;
   max-height: none;
   padding: 0;
-  background: #fff;
+  background: var(--c-bg);
   border: 0;
   border-radius: var(--radius-card);
   overflow: hidden;
 }
 
 .lightbox::backdrop {
-  background: rgb(14 21 38 / 0.7);
+  background: rgb(39 52 73 / 0.6);
 }
 
 .lbFrame {
@@ -93,8 +93,8 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  color: #1f2b4d;
-  background: #fff;
+  color: var(--c-ink);
+  background: var(--c-bg);
   border: 1px solid var(--c-border);
   border-radius: 999px;
   cursor: pointer;

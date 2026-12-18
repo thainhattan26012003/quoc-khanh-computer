@@ -2,7 +2,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--c-surface);
+  background: var(--c-canvas);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-card);
   overflow: hidden;
@@ -12,7 +12,7 @@
 .media {
   position: relative;
   aspect-ratio: 1 / 1;
-  background: #fff;
+  background: var(--c-bg);
   overflow: hidden;
 }
 
@@ -26,8 +26,8 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: #f1f1ef;
-  color: #9aa0ad;
+  background: var(--c-bg);
+  color: var(--c-faint);
 }
 
 .badges {
@@ -52,8 +52,8 @@
 }
 
 .hot {
-  background: #b91c1c;
-  color: #fff;
+  background: var(--c-sale);
+  color: var(--c-bg);
 }
 
 .body {

@@ -197,7 +197,7 @@ export interface Category {
   slug?: string | null;
   parent?: (number | null) | Category;
   order?: number | null;
-  theme?: ('light' | 'dark') | null;
+  theme?: ('light' | 'accent') | null;
   filterDefinitions?:
     | {
         key: string;

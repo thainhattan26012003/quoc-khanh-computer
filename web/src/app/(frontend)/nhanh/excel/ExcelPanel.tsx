@@ -45,7 +45,7 @@ export function ExcelPanel() {
       <div aria-live="polite">
         {failure && <p style={{ color: 'var(--c-error)', margin: 0 }}>{failure}</p>}
         {result && (
-          <div style={{ background: 'var(--c-surface)', borderRadius: 'var(--radius-card)', padding: 16 }}>
+          <div style={{ background: 'var(--c-canvas)', borderRadius: 'var(--radius-card)', padding: 16 }}>
             <p style={{ margin: 0, fontWeight: 600 }}>
               Đã cập nhật {result.updated}, tạo mới {result.created}, lỗi {result.errors.length}
             </p>

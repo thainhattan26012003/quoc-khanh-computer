@@ -2,7 +2,7 @@
 .title { font-size: 22px; margin: 0; }
 .search { width: 100%; font-size: 18px; padding: 14px 16px; min-height: 52px; border: 2px solid var(--c-border); border-radius: var(--radius-input); background: var(--c-bg); color: var(--c-ink); }
 .hits, .lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.hit { width: 100%; text-align: left; display: grid; gap: 4px; padding: 12px; min-height: 56px; border: 1px solid var(--c-border); border-radius: var(--radius-input); background: var(--c-surface); color: var(--c-ink); font-size: 16px; cursor: pointer; }
+.hit { width: 100%; text-align: left; display: grid; gap: 4px; padding: 12px; min-height: 56px; border: 1px solid var(--c-border); border-radius: var(--radius-input); background: var(--c-canvas); color: var(--c-ink); font-size: 16px; cursor: pointer; }
 .hit:disabled { opacity: 0.5; cursor: not-allowed; }
 .hitName { font-weight: 600; }
 .hitMeta { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
@@ -11,7 +11,7 @@
 .line { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--c-border); border-radius: var(--radius-card); }
 .lineName { font-weight: 600; overflow-wrap: anywhere; }
 .qty { display: flex; gap: 8px; align-items: center; }
-.qty button { min-width: 48px; min-height: 48px; font-size: 22px; border: 1px solid var(--c-border); border-radius: var(--radius-btn); background: var(--c-surface); color: var(--c-ink); cursor: pointer; }
+.qty button { min-width: 48px; min-height: 48px; font-size: 22px; border: 1px solid var(--c-border); border-radius: var(--radius-btn); background: var(--c-canvas); color: var(--c-ink); cursor: pointer; }
 .qty button:disabled { opacity: 0.4; }
 .qty input { width: 64px; min-height: 48px; text-align: center; font-size: 18px; border: 1px solid var(--c-border); border-radius: var(--radius-btn); background: var(--c-bg); color: var(--c-ink); }
 .qty .remove { margin-left: auto; color: var(--c-error); font-size: 18px; }
