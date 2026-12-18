@@ -31,6 +31,22 @@
   padding: 4px;
 }
 
+/* Main photo layers: zoom origin from the pointer (Gallery sets --zx/--zy), crossfade when the photo changes. */
+.layer {
+  transform-origin: var(--zx, 50%) var(--zy, 50%);
+  transition:
+    transform 220ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+
+.out {
+  opacity: 0;
+}
+
+.hint {
+  display: none;
+}
+
 .placeholder {
   position: absolute;
   inset: 0;
@@ -106,6 +122,44 @@
   border: 1px solid var(--c-border);
   border-radius: 999px;
   cursor: pointer;
+}
+
+/* Magnifier: mouse only. The class `on` is set while a mouse is over the main photo. */
+@media (hover: hover) and (pointer: fine) {
+  .on .layer {
+    transform: scale(1.9);
+  }
+
+  .hint {
+    position: absolute;
+    z-index: 1;
+    right: 12px;
+    bottom: 12px;
+    display: block;
+    padding: 4px 8px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--c-muted);
+    background: color-mix(in srgb, var(--c-bg) 92%, transparent);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-input);
+    transition: opacity 200ms var(--ease-out);
+  }
+
+  .on .hint {
+    opacity: 0;
+  }
+
+  .thumb:hover:not([aria-current='true']) {
+    border-color: var(--c-control);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer,
+  .hint {
+    transition: none;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
