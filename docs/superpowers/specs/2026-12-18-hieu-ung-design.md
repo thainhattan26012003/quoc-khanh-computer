@@ -67,3 +67,14 @@ Tên class, chia component nhỏ, thời lượng chuyển động trong khoản
 - Deal chọn tự động theo số tiền tiết kiệm, không thêm cờ "deal tuần này" trong admin. Chủ điều khiển bằng giá gốc và giá bán.
 - Bỏ hàng "3 cam kết" dưới hero của mock, vì dải trên cùng và section "Người bán và dịch vụ" đã có (R22: chỉ 3 cam kết trên trang chủ).
 - Link hãng đi tới trang tìm kiếm, vì chưa có trang hãng.
+
+## Kết quả kiểm tra (18/12/2026)
+
+Nhánh `hieu-ung` tại e704c2d.
+
+- `pnpm exec tsc --noEmit`: sạch. `pnpm check:migrations`: OK (6 migration, chạy sạch trên DB rỗng).
+- Lint: `src` + `tests` 0 lỗi, 6 cảnh báo (có sẵn). `pnpm lint` cả thư mục báo 1187 lỗi, toàn bộ nằm trong `.next-redesign/` (thư mục build cũ, không theo dõi bởi git), không phải mã nguồn.
+- Unit: 19 file, 228 test, đạt hết. Int: 10 file, 88 test, đạt hết.
+- E2E (cổng 3200, build production): 113 test, 112 đạt, 1 lỗi ở `effects.spec.ts:6` (so sánh: id rác / thứ tự cột). Lỗi chập chờn: chạy lại một mình 1 lần đạt, 2 lần lỗi (trạng thái trống bị lặp 2 bản trong DOM, hoặc các cột/liên kết lặp gấp đôi: nội dung Suspense bản ẩn chưa được hoán đổi khi test đọc). Chưa sửa, cần chủ xem. Vì `test:e2e` dừng khi bộ chức năng lỗi nên perf không chạy trong lượt này, đã chạy riêng bên dưới.
+- Perf (`pnpm test:perf`, 3 lượt, đều đạt, CLS 0 mọi lượt): trang chủ LCP 2320 / 1948 / 1492 ms; trang sản phẩm 1928 / 1396 / 1412 ms.
+- Ảnh chụp (DB dev, 1440 và 390; trang chủ, /gear, sản phẩm 11 ảnh, /so-sanh; thêm trang chủ giảm chuyển động): không có khối tối, không chồng lấn. Ghi nhận: (1) trang chủ giảm chuyển động chỉ còn phần tử ẩn là nút "So sánh" và dòng peek trên thẻ (chỉ hiện khi rê, đúng thiết kế); (2) ô deal đầu và ảnh Build PC là khung icon vì sản phẩm dev chưa có ảnh; (3) /so-sanh ở 390px chỉ thấy 1 cột, cột thứ hai phải cuộn ngang vì cột nhãn trống chiếm chỗ; (4) trang sản phẩm 390px chụp toàn trang cho thấy thanh mua dính đè lên khối giá (do chụp full-page, cần xem lại bằng tay trên máy thật).
