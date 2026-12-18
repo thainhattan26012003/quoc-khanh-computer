@@ -36,8 +36,8 @@
   background: var(--c-canvas);
 }
 
-/* The section holding the current page: a 2px accent underline. */
-.trigger[aria-current]::after {
+/* Underline: 2px accent, drawn from the left on hover and kept on the current section. */
+.trigger::after {
   content: '';
   position: absolute;
   left: 12px;
@@ -46,11 +46,28 @@
   height: 2px;
   border-radius: 1px;
   background: var(--c-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 280ms var(--ease-out);
+}
+
+.trigger[aria-current]::after {
+  transform: scaleX(1);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .trigger:hover {
     background: var(--c-canvas);
+  }
+
+  .trigger:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trigger::after {
+    transition-duration: 0s;
   }
 }
 
