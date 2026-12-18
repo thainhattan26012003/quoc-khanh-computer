@@ -26,7 +26,10 @@
 
 .logo {
   flex: none;
-  font-size: 19px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--c-ink);
   text-decoration: none;
@@ -35,6 +38,13 @@
 
 .logoAccent {
   color: var(--c-accent-text);
+}
+
+.logoMark {
+  flex: none;
+  width: 35px;
+  height: 28px;
+  color: var(--c-logo);
 }
 
 .searchSlot {
@@ -84,8 +94,9 @@
 }
 
 @media (min-width: 768px) {
+  /* Dưới 1024px logo giữ cỡ nhỏ và khe 16px, để ô tìm kiếm vẫn chứa đủ chữ cạnh nút Zalo. */
   .row {
-    gap: 24px;
+    gap: 16px;
     height: 68px;
     padding: 0 24px;
   }
@@ -118,13 +129,19 @@
     }
   }
 
+  .search svg {
+    flex: none;
+  }
+
   .searchText {
     position: static;
     width: auto;
     height: auto;
-    overflow: visible;
+    overflow: hidden;
+    text-overflow: ellipsis;
     clip-path: none;
     flex: 1;
+    min-width: 0;
     text-align: left;
     font-size: 15px;
   }
@@ -143,5 +160,21 @@
   .zaloSlot {
     display: block;
     flex: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .row {
+    gap: 24px;
+  }
+
+  .logo {
+    gap: 10px;
+    font-size: 19px;
+  }
+
+  .logoMark {
+    width: 50px;
+    height: 40px;
   }
 }

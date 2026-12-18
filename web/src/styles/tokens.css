@@ -19,6 +19,8 @@
   --c-sale: #b42318;
   --c-zalo: #0068ff;
   --c-zalo-soft: #f7fbff;
+  /* Hồng sen của logo, đo từ bản scan docs/brand/logo-goc.jpg rồi cân trắng. Chỉ dùng cho logo. */
+  --c-logo: #c52871;
 
   --c-stock: #0f7d45;
   --c-preorder: #b45309;
