@@ -1,7 +1,5 @@
 .page {
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: 16px 16px 96px;
+  padding-bottom: 72px;
 }
 
 .crumbs ol {
@@ -37,6 +35,7 @@
 
 .top {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
 
@@ -50,7 +49,9 @@
 .name {
   margin: 0;
   font-size: 24px;
+  font-weight: 600;
   line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .meta {
@@ -66,6 +67,15 @@
   font-family: var(--font-mono), monospace;
 }
 
+/* The price is what a buyer looks for first: its own light block. */
+.priceBox {
+  display: grid;
+  gap: 6px;
+  padding: 16px 20px;
+  background: var(--c-soft);
+  border-radius: 14px;
+}
+
 .priceRow {
   display: flex;
   align-items: baseline;
@@ -74,15 +84,21 @@
 }
 
 .price {
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 600;
+  line-height: 1.2;
   color: var(--c-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.onSale {
+  color: var(--c-sale);
 }
 
 .contact {
   font-size: 22px;
-  font-weight: 600;
-  color: var(--c-accent-text);
+  font-weight: 500;
+  color: var(--c-ink);
 }
 
 .compare {
@@ -96,7 +112,7 @@
   gap: 8px;
   margin: 0;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .dot {
@@ -120,19 +136,20 @@
 
 .keySpecs {
   display: grid;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
   margin: 0;
-  padding: 12px 14px;
+  padding: 0;
   list-style: none;
   font-size: 14px;
-  background: var(--c-canvas);
-  border-radius: var(--radius-card);
 }
 
 .keySpecs li {
   display: grid;
-  grid-template-columns: minmax(80px, 35%) 1fr;
-  gap: 8px;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
 }
 
 .keySpecs .mono {
@@ -140,43 +157,45 @@
   color: var(--c-muted);
 }
 
-.warranty {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 14px;
-}
-
 .service {
   display: grid;
-  gap: 8px;
   margin: 0;
-  padding: 12px 14px;
+  padding: 4px 16px;
   list-style: none;
-  font-size: 14px;
+  font-size: 15px;
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-card);
+  border-radius: 14px;
 }
 
 .service li {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 0;
+}
+
+.service li + li {
+  border-top: 1px solid var(--c-border);
 }
 
 .service svg {
   flex: none;
-  color: var(--c-muted);
+  color: var(--c-accent-text);
+}
+
+.service a {
+  color: inherit;
+  text-underline-offset: 3px;
 }
 
 .section {
-  margin-top: 40px;
+  margin-top: 48px;
 }
 
 .h2 {
-  margin: 0 0 12px;
-  font-size: 20px;
+  margin: 0 0 16px;
+  font-size: 22px;
 }
 
 .prose {
@@ -196,7 +215,7 @@
 
 @media (min-width: 768px) {
   .page {
-    padding-bottom: 48px;
+    padding-bottom: 24px;
   }
 
   .top {
@@ -206,6 +225,14 @@
 
   .name {
     font-size: 28px;
+  }
+
+  .price {
+    font-size: 32px;
+  }
+
+  .keySpecs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .grid {

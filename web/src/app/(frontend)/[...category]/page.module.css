@@ -42,8 +42,8 @@
 
 /* Gaming categories: a light accent band, full-bleed past main's max-width without causing sideways scroll. */
 .head[data-accent] {
-  margin-top: -24px;
-  padding: 22px 0 24px;
+  margin-top: -16px;
+  padding: 18px 0 20px;
   background: var(--c-soft);
   box-shadow: 0 0 0 100vmax var(--c-soft);
   clip-path: inset(0 -100vmax);
@@ -57,6 +57,11 @@
 }
 
 @media (min-width: 768px) {
+  .head[data-accent] {
+    margin-top: -24px;
+    padding: 22px 0 24px;
+  }
+
   .title {
     font-size: 32px;
   }

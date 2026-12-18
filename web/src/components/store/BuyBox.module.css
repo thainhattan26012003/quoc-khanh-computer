@@ -36,17 +36,25 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 20px;
+  min-height: 48px;
+  padding: 0 24px;
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 500;
   color: var(--c-on-accent);
   background: var(--c-accent);
   border: 1px solid var(--c-accent);
   border-radius: var(--radius-btn);
   cursor: pointer;
-  transition: transform 160ms var(--ease-out);
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .add:hover:not(:disabled) {
+    background: var(--c-accent-hover);
+  }
 }
 
 .add:active:not(:disabled) {
@@ -61,6 +69,10 @@
 @media (min-width: 768px) {
   .actions {
     display: flex;
+  }
+
+  .actions > span > button {
+    min-height: 48px;
   }
 
   .sticky {

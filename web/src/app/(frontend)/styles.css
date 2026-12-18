@@ -34,7 +34,13 @@ pre {
 main {
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: 24px;
+  padding: 16px;
+}
+
+@media (min-width: 768px) {
+  main {
+    padding: 24px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

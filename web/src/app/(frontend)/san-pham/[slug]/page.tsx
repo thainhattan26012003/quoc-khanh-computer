@@ -1,4 +1,4 @@
-import { CaretRight, ShieldCheck, Truck, CreditCard } from '@phosphor-icons/react/dist/ssr'
+import { ArrowsClockwise, CaretRight, CreditCard, ShieldCheck, Truck, Wallet } from '@phosphor-icons/react/dist/ssr'
 import { RichText } from '@payloadcms/richtext-lexical/react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -87,6 +87,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
   const stockStatus = getStockStatus({ stockQty: p.stockQty ?? 0, allowPreorder: Boolean(p.allowPreorder) })
   const price = p.contactForPrice ? null : (p.price ?? null)
+  const compare = price !== null && p.compareAtPrice != null && p.compareAtPrice > price ? p.compareAtPrice : null
   const images = productImageUrls(p)
   const brand = obj<{ name?: string }>(p.brand)?.name ?? null
   const rows = p.specTable ?? []
@@ -137,21 +138,23 @@ export default async function ProductPage({ params }: { params: Params }) {
             </span>
             {brand ? <span>Hãng: {brand}</span> : null}
           </p>
-          <div className={styles.priceRow}>
-            {price === null ? (
-              <span className={styles.contact}>Liên hệ báo giá</span>
-            ) : (
-              <>
-                <span className={styles.price}>{formatVnd(price)}</span>
-                {p.compareAtPrice != null && p.compareAtPrice > price ? <s className={styles.compare}>{formatVnd(p.compareAtPrice)}</s> : null}
-              </>
-            )}
+          <div className={styles.priceBox}>
+            <div className={styles.priceRow}>
+              {price === null ? (
+                <span className={styles.contact}>Liên hệ báo giá</span>
+              ) : (
+                <>
+                  <span className={`${styles.price} ${compare !== null ? styles.onSale : ''}`}>{formatVnd(price)}</span>
+                  {compare !== null ? <s className={styles.compare}>{formatVnd(compare)}</s> : null}
+                </>
+              )}
+            </div>
+            <p className={`${styles.stock} ${stock.cls}`}>
+              <span className={styles.dot} aria-hidden="true" />
+              {stock.label}
+              {stockStatus === 'preorder' && p.preorderDays ? ` · giao sau khoảng ${p.preorderDays} ngày` : ''}
+            </p>
           </div>
-          <p className={`${styles.stock} ${stock.cls}`}>
-            <span className={styles.dot} aria-hidden="true" />
-            {stock.label}
-            {stockStatus === 'preorder' && p.preorderDays ? ` · giao sau khoảng ${p.preorderDays} ngày` : ''}
-          </p>
           {rows.length > 0 ? (
             <ul className={styles.keySpecs} aria-label="Thông số chính">
               {rows.slice(0, 5).map((r, i) => (
@@ -162,18 +165,23 @@ export default async function ProductPage({ params }: { params: Params }) {
               ))}
             </ul>
           ) : null}
-          {p.warrantyMonths ? (
-            <p className={styles.warranty}>
-              <ShieldCheck size={20} aria-hidden="true" /> Bảo hành {p.warrantyMonths} tháng
-            </p>
-          ) : null}
           <BuyBox id={String(p.id)} name={p.name} price={price} stockStatus={stockStatus} path={path} siteUrl={siteUrl} />
           <ul className={styles.service} aria-label="Dịch vụ">
             <li>
               <Truck size={20} aria-hidden="true" /> Giao và lắp đặt tận nơi trong nội thành Đà Nẵng
             </li>
+            {p.warrantyMonths ? (
+              <li>
+                <ShieldCheck size={20} aria-hidden="true" />
+                <Link href="/chinh-sach/bao-hanh">Bảo hành {p.warrantyMonths} tháng</Link>
+              </li>
+            ) : null}
             <li>
-              <ShieldCheck size={20} aria-hidden="true" /> Đổi trả theo chính sách
+              <ArrowsClockwise size={20} aria-hidden="true" />
+              <Link href="/chinh-sach/doi-tra">Đổi trả theo chính sách</Link>
+            </li>
+            <li>
+              <Wallet size={20} aria-hidden="true" /> Thanh toán khi nhận hàng hoặc chuyển khoản
             </li>
             {settings.installmentEnabled ? (
               <li>

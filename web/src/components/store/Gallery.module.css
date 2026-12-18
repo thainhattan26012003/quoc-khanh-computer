@@ -23,6 +23,14 @@
   object-fit: contain;
 }
 
+.main .img {
+  padding: 24px;
+}
+
+.thumb .img {
+  padding: 4px;
+}
+
 .placeholder {
   position: absolute;
   inset: 0;
@@ -60,7 +68,7 @@
 }
 
 .thumb[aria-current='true'] {
-  border: 2px solid var(--c-ink);
+  border: 2px solid var(--c-accent-text);
 }
 
 .lightbox {
