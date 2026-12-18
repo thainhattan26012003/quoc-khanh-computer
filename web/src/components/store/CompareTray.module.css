@@ -141,3 +141,8 @@
     transition: none;
   }
 }
+
+/* In-flow block after the footer, as tall as the tray while it shows: the page can scroll past the fixed tray. */
+.spacer {
+  background: var(--c-canvas);
+}

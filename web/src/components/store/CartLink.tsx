@@ -40,7 +40,7 @@ export function CartCountText() {
 /** Opens the cart drawer; /gio-hang stays reachable as a full page for deep links. */
 export function CartLink() {
   return (
-    <button type="button" className={styles.link} aria-haspopup="dialog" onClick={openCart}>
+    <button type="button" className={styles.link} aria-haspopup="dialog" data-cart-target onClick={openCart}>
       <CartBadge />
       <span className="sr-only">Giỏ hàng</span>
       <CartCountText />

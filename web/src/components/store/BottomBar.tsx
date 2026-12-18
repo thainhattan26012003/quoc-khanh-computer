@@ -54,7 +54,7 @@ export function BottomBar({ tree }: { tree: CategoryNode[] }) {
           <ChatCircleDots size={24} aria-hidden="true" />
           <span>Zalo</span>
         </button>
-        <button type="button" className={styles.item} aria-haspopup="dialog" onClick={openCart}>
+        <button type="button" className={styles.item} aria-haspopup="dialog" data-cart-target onClick={openCart}>
           <CartBadge />
           <span>Giỏ hàng</span>
           <CartCountText />
