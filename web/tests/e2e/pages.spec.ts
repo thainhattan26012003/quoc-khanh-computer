@@ -11,13 +11,14 @@ test('trang chủ có đúng một h1 chứa "Đà Nẵng"', async ({ page }) =>
   await expect(h1).toHaveText(H1)
 })
 
-test('trang chủ có đủ 8 khu và khu Gaming là nền tối cục bộ', async ({ page }) => {
+test('trang chủ có đủ 8 khu, khu Gaming nền sáng', async ({ page }) => {
   await page.goto('/')
   for (const id of ['home-hero', 'home-categories', 'home-featured', 'home-prebuilt', 'home-gaming', 'home-people', 'home-store', 'home-posts']) {
     await expect(page.locator(`#${id}`)).toHaveCount(1)
   }
-  await expect(page.locator('#home-gaming')).toHaveAttribute('data-theme', 'dark')
-  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark')
+  const gamingBg = await page.locator('#home-gaming').evaluate((el) => getComputedStyle(el).backgroundColor)
+  const [r, g, b] = (gamingBg.match(/[\d.]+/g) ?? []).map(Number)
+  expect(Math.min(r, g, b), `#home-gaming ${gamingBg}`).toBeGreaterThan(220)
   await expect(page.locator('#home-categories a')).toHaveCount(6)
   await expect(page.locator('#home-featured [data-testid=product-card]')).toHaveCount(8)
   await expect(page.locator('#home-gaming [data-testid=product-card]')).toHaveCount(4)

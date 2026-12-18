@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 // `:visible` skips the hidden copy React keeps in the DOM while a streamed Suspense boundary swaps in.
 const cards = (page: import('@playwright/test').Page) => page.locator('[data-testid="product-card"]:visible')
@@ -125,29 +125,27 @@ test('mobile: chọn hãng trong sheet cập nhật nhãn Xem N sản phẩm', a
   await expect(page).toHaveURL(/brand=asus/)
 })
 
-test('danh mục gaming (tối) đặt html[data-theme=dark], danh mục sáng thì không', async ({ page }) => {
-  await page.goto('/pc/pc-gaming')
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await page.goto('/laptop')
-  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark')
-})
-
-test('tải cứng danh mục tối: data-theme=dark đã có trước khi kết quả stream về', async ({ page }) => {
-  await page.addInitScript(() => {
-    document.addEventListener('DOMContentLoaded', () => {
-      ;(window as unknown as { __themeAtDcl: string | undefined }).__themeAtDcl = document.documentElement.dataset.theme
-    })
+// Light only: a page's background is what the customer sees, so read the painted colour, not an attribute.
+const bgLuminance = (page: Page, selector: string) =>
+  page.locator(selector).first().evaluate((el) => {
+    let node: Element | null = el
+    let rgb = 'rgba(0, 0, 0, 0)'
+    while (node && /rgba\(.*, 0\)$|transparent/.test(rgb)) {
+      rgb = getComputedStyle(node).backgroundColor
+      node = node.parentElement
+    }
+    const [r, g, b] = (rgb.match(/[\d.]+/g) ?? ['255', '255', '255']).slice(0, 3).map((c) => Number(c) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
   })
-  await page.goto('/pc/pc-gaming', { waitUntil: 'domcontentloaded' })
-  expect(await page.evaluate(() => (window as unknown as { __themeAtDcl?: string }).__themeAtDcl)).toBe('dark')
-})
 
-test('theme tối được gỡ khi điều hướng client sang danh mục sáng', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/pc/pc-gaming')
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await page.getByRole('link', { name: 'Trang chủ' }).first().click()
-  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark')
+test('danh mục gaming cũng nền sáng: trang, header và lưới sản phẩm', async ({ page }) => {
+  for (const url of ['/pc/pc-gaming', '/gear']) {
+    await page.goto(url)
+    await expect(page.locator('[data-testid=product-card]').first()).toBeVisible()
+    for (const sel of ['body', 'header', 'main', '[data-testid=product-card]']) {
+      expect(await bgLuminance(page, sel), `${url} ${sel}`).toBeGreaterThan(0.85)
+    }
+  }
 })
 
 test('trang lọc/phân trang và trang sản phẩm có canonical về URL gốc', async ({ page, request }) => {

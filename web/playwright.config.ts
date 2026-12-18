@@ -4,7 +4,7 @@ import { config } from 'dotenv'
 config({ path: '.env.local' })
 config({ path: '.env' })
 
-const PORT = 3100
+const PORT = Number(process.env.E2E_PORT || 3100)
 const testUrl = process.env.DATABASE_URL_TEST ?? ''
 
 export default defineConfig({
