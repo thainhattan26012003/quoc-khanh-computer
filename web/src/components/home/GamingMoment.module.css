@@ -1,7 +1,11 @@
-/* A light accent band across the full width (past main's max-width, no sideways scroll). */
+/*
+ * A light accent band across the full width (past main's max-width, no sideways scroll). Wide screens: text left, a
+ * big gear photo right, the cards in one row below; the items place themselves (page.module.css).
+ */
 .section {
   display: grid;
   gap: 24px;
+  align-items: center;
   padding: 40px 0 44px;
   color: var(--c-ink);
   background: var(--c-soft);
@@ -11,29 +15,32 @@
 
 @media (min-width: 1100px) {
   .section {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
-    gap: 32px;
-    padding: 48px 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px 32px;
+    padding: 56px 0;
   }
 }
 
-/* Pictures only (the image or placeholder inside each card's media box, badges stay put): transform + opacity, once. */
-.section[data-moment='armed'] :global([data-testid='product-card']) > div:first-child > :is(img, span[aria-hidden='true']),
-.section[data-moment='done'] :global([data-testid='product-card']) > div:first-child > :is(img, span[aria-hidden='true']) {
-  transition:
-    opacity 700ms var(--ease-out),
-    transform 700ms var(--ease-out);
+/* The cards rise 22px into place, 80ms apart (backwards fill: each stays hidden through its own delay). */
+.section[data-moment='armed'] [data-rise] {
+  opacity: 0;
 }
 
-.section[data-moment='armed'] :global([data-testid='product-card']) > div:first-child > :is(img, span[aria-hidden='true']) {
-  opacity: 0;
-  transform: scale(0.94);
+.section[data-moment='done'] [data-rise] {
+  animation: rise 600ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .section[data-moment] :global([data-testid='product-card']) > div:first-child > :is(img, span[aria-hidden='true']) {
+  .section[data-moment] [data-rise] {
     opacity: 1;
-    transform: none;
-    transition: none;
+    animation: none;
   }
 }

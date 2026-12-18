@@ -11,10 +11,11 @@ test('trang chủ có đúng một h1 chứa "Đà Nẵng"', async ({ page }) =>
   await expect(h1).toHaveText(H1)
 })
 
-test('trang chủ có đủ 9 khu theo đúng thứ tự, khu Gaming nền sáng', async ({ page }) => {
+test('trang chủ có đủ 10 khu theo đúng thứ tự, khu Gaming nền sáng', async ({ page }) => {
   await page.goto('/')
   // e2e-prepare leaves well over 5 in-stock products with compareAtPrice > price, so the deals section always renders.
-  const ids = ['home-hero', 'home-categories', 'home-deals', 'home-featured', 'home-prebuilt', 'home-gaming', 'home-people', 'home-store', 'home-posts']
+  // "Bạn vừa xem" (#home-recent) only renders once this browser has viewed a product: effects.spec covers it.
+  const ids = ['home-hero', 'home-categories', 'home-deals', 'home-featured', 'home-prebuilt', 'home-gaming', 'home-brands', 'home-people', 'home-store', 'home-posts']
   for (const id of ids) {
     await expect(page.locator(`#${id}`)).toHaveCount(1)
   }
@@ -24,7 +25,12 @@ test('trang chủ có đủ 9 khu theo đúng thứ tự, khu Gaming nền sáng
   expect(Math.min(r, g, b), `#home-gaming ${gamingBg}`).toBeGreaterThan(220)
   await expect(page.locator('#home-categories a')).toHaveCount(6)
   await expect(page.locator('#home-featured [data-testid=product-card]')).toHaveCount(8)
+  // One budget option per prebuilt PC of the seed (10, 15, 20 and 30 million).
+  await expect(page.locator('#home-prebuilt [data-testid=build-tier]')).toHaveCount(4)
   await expect(page.locator('#home-gaming [data-testid=product-card]')).toHaveCount(4)
+  const brands = page.locator('#home-brands a[href^="/tim-kiem?q="]')
+  await expect(brands).toHaveCount(8)
+  await expect(brands.first()).toContainText(/\d+ sản phẩm/)
   await expect(page.locator('#home-posts a[href^="/tu-van/"]')).toHaveCount(3)
 })
 

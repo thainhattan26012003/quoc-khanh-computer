@@ -4,18 +4,20 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
 
+import { BuildPicker } from '@/components/home/BuildPicker'
 import { DealGrid } from '@/components/home/DealGrid'
 import { FeaturedTabs } from '@/components/home/FeaturedTabs'
 import { GamingMoment } from '@/components/home/GamingMoment'
 import { HeroBento, bentoShows } from '@/components/home/HeroBento'
 import { HeroSearch } from '@/components/home/HeroSearch'
 import { PhotoFrame } from '@/components/home/PhotoFrame'
-import { PrebuiltCard } from '@/components/home/PrebuiltCard'
+import { RecentlyViewed } from '@/components/home/RecentlyViewed'
 import { ProductCard } from '@/components/store/ProductCard'
+import { Stage } from '@/components/store/Stage'
 import { ZaloButton } from '@/components/store/ZaloButton'
 import { categoryHref } from '@/lib/categoryPath'
 import { getCategoryTree, type CategoryNode } from '@/lib/data/categories'
-import { getCategoryCounts, getCategoryCovers, getDeals, getGamingProducts, getHomeFeatured, getPosts, getPrebuiltByTier } from '@/lib/data/content'
+import { getBrandCounts, getCategoryCounts, getCategoryCovers, getDeals, getGamingProducts, getHomeFeatured, getPosts, getPrebuiltByTier } from '@/lib/data/content'
 import { getSettings } from '@/lib/data/settings'
 import { cheapestBuild } from '@/lib/domain/effects'
 import { formatDateVi, mapsDirectionsUrl } from '@/lib/domain/pages'
@@ -39,7 +41,15 @@ const firstAccent = (nodes: CategoryNode[]): CategoryNode | undefined => {
 }
 
 export default async function HomePage() {
-  const [settings, tree, featured, prebuilt, posts, deals] = await Promise.all([getSettings(), getCategoryTree(), getHomeFeatured(), getPrebuiltByTier(), getPosts(3), getDeals()])
+  const [settings, tree, featured, prebuilt, posts, deals, brands] = await Promise.all([
+    getSettings(),
+    getCategoryTree(),
+    getHomeFeatured(),
+    getPrebuiltByTier(),
+    getPosts(3),
+    getDeals(),
+    getBrandCounts(),
+  ])
   const tops = tree.slice(0, 6)
   const accentTop = tree.find((n) => n.theme === 'accent') ?? firstAccent(tree)
   const groups = tops.map((n) => ({ id: n.id, ids: subtreeIds(n) }))
@@ -51,11 +61,14 @@ export default async function HomePage() {
   const heroFact = [settings.address && `Cửa hàng tại ${settings.address}`, settings.openingHours && `Mở cửa ${settings.openingHours}`].filter(Boolean).join(' · ')
   const dealCards = deals.map(toCard)
   const topSeller = featured.best[0]
+  const gearPic = accentTop ? (covers[accentTop.id] ?? null) : null
   const bento = {
     deal: dealCards[0] ?? (topSeller ? toCard(topSeller) : null),
     build: cheapestBuild(prebuilt),
-    gear: accentTop ? { name: accentTop.name, href: categoryHref(accentTop, tree), image: covers[accentTop.id] ?? null } : null,
+    gear: accentTop ? { name: accentTop.name, href: categoryHref(accentTop, tree), image: gearPic } : null,
   }
+  // The picker runs in the browser: only the fields it shows, no sales count.
+  const buildTiers = prebuilt.map(({ tier, name, slug, image, price, parts }) => ({ tier, name, slug, image, price, parts }))
 
   return (
     <div className={styles.home}>
@@ -119,29 +132,7 @@ export default async function HomePage() {
         <FeaturedTabs best={featured.best.map(toCard)} fresh={featured.fresh.map(toCard)} />
       </section>
 
-      <section id="home-prebuilt" className={styles.section} aria-labelledby="home-pc-h">
-        <div className={styles.head}>
-          <h2 id="home-pc-h" className={styles.h2}>
-            PC dựng sẵn theo ngân sách
-          </h2>
-          <Link className={styles.cta} href="/build-pc">
-            Nhờ build theo ngân sách <ArrowRight size={18} aria-hidden="true" />
-          </Link>
-        </div>
-        {prebuilt.length > 0 ? (
-          <ul className={styles.four}>
-            {prebuilt.map((pc) => (
-              <li key={pc.id}>
-                <PrebuiltCard pc={pc} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className={styles.muted}>
-            Chưa có cấu hình dựng sẵn. Bạn có thể gửi ngân sách qua trang <Link href="/build-pc">Build PC</Link>.
-          </p>
-        )}
-      </section>
+      {buildTiers.length > 0 ? <BuildPicker tiers={buildTiers} /> : null}
 
       {gaming.length > 0 ? (
         <div className={styles.sectionPlain}>
@@ -157,9 +148,14 @@ export default async function HomePage() {
                 </Link>
               ) : null}
             </div>
-            <ul className={styles.four}>
-              {gaming.map((p) => (
-                <li key={p.id}>
+            {gearPic ? (
+              <div className={styles.gamingArt}>
+                <Stage className={styles.gamingStage} src={gearPic} alt="" sizes="(min-width: 1100px) 280px, 210px" />
+              </div>
+            ) : null}
+            <ul className={`${styles.four} ${styles.gamingCards}`}>
+              {gaming.map((p, i) => (
+                <li key={p.id} data-rise style={{ '--i': i } as CSSProperties}>
                   <ProductCard p={toCard(p)} />
                 </li>
               ))}
@@ -173,6 +169,29 @@ export default async function HomePage() {
           </h2>
         </section>
       )}
+
+      {brands.length > 0 ? (
+        <section id="home-brands" className={styles.section} aria-labelledby="home-brands-h">
+          <h2 id="home-brands-h" className={styles.h2}>
+            Mua theo hãng
+          </h2>
+          <ul className={styles.brands}>
+            {brands.map((b) => (
+              <li key={b.slug}>
+                <Link className={styles.brand} href={`/tim-kiem?q=${encodeURIComponent(b.name)}`}>
+                  <span className={styles.brandName}>{b.name}</span>
+                  <span className={styles.brandCount}>
+                    {b.count} sản phẩm
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <RecentlyViewed />
 
       <section id="home-people" className={styles.section} aria-labelledby="home-people-h">
         <h2 id="home-people-h" className={styles.h2}>

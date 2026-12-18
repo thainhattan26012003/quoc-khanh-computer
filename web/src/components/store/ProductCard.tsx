@@ -3,7 +3,7 @@
 import { Check, ShoppingCartSimple } from '@phosphor-icons/react/dist/ssr'
 import { getImageProps } from 'next/image'
 import Link from 'next/link'
-import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type RefObject } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react'
 import { toast } from 'sonner'
 
 import { savingOf } from '@/lib/domain/effects'
@@ -20,6 +20,7 @@ import styles from './ProductCard.module.css'
 import { SaleEndsNote } from './SaleEndsNote'
 import { Stage } from './Stage'
 import { useLocalIds } from './useLocalIds'
+import { useOrigin } from './useOrigin'
 import { ZaloButton } from './ZaloButton'
 
 const STOCK: Record<StockStatus, { label: string; cls: string }> = {
@@ -85,17 +86,6 @@ function CompareToggle({ id, name }: { id: string; name: string }) {
       />
       So sánh<span className="sr-only"> {name}</span>
     </label>
-  )
-}
-
-const noSubscribe = () => () => {}
-
-/** Site origin for links sent through Zalo: NEXT_PUBLIC_SITE_URL when set, else the browser's origin. */
-function useOrigin(): string {
-  return useSyncExternalStore(
-    noSubscribe,
-    () => process.env.NEXT_PUBLIC_SITE_URL || window.location.origin,
-    () => process.env.NEXT_PUBLIC_SITE_URL || '',
   )
 }
 

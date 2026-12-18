@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { formatVnd } from '../../src/lib/domain/money'
 import { GALLERY } from './gallery'
 
 test('so sánh: id rác cho trạng thái trống, id trùng cho đúng 2 cột', async ({ page, request }) => {
@@ -26,7 +27,7 @@ test('so sánh: id rác cho trạng thái trống, id trùng cho đúng 2 cột'
 const featured = (page: Page) => page.locator('#home-featured [data-testid="product-card"]')
 const opacityOf = (l: Locator) => l.evaluate((el) => Number(getComputedStyle(el).opacity))
 
-type SearchItem = { id: string; slug: string; name: string }
+type SearchItem = { id: string; slug: string; name: string; price: number | null }
 const searchItems = async (page: Page) => (await (await page.request.get('/search-index.json')).json()) as SearchItem[]
 
 /** The card of a product that e2e-prepare gave photos to, found through the search page. */
@@ -184,5 +185,94 @@ test.describe('điện thoại 390×844', () => {
     const bar = (await page.getByRole('navigation', { name: 'Thanh điều hướng dưới' }).locator('[data-cart-target]').boundingBox())!
     expect(Math.abs(end.x - (bar.x + bar.width / 2))).toBeLessThan(1)
     expect(Math.abs(end.y - (bar.y + bar.height / 2))).toBeLessThan(1)
+  })
+})
+
+test.describe('trang chủ phần dưới, 1280×800', () => {
+  test.use({ viewport: { width: 1280, height: 800 } })
+
+  /** Every text the "Tổng cả bộ" amount shows, recorded from the moment this is called. */
+  const recordTotals = (total: Locator) =>
+    total.evaluate((el) => {
+      const seen: string[] = []
+      Object.assign(window, { __totals: seen })
+      new MutationObserver(() => seen.push(el.textContent ?? '')).observe(el, { subtree: true, childList: true, characterData: true })
+    })
+  const totalsSeen = (page: Page) => page.evaluate(() => (window as unknown as { __totals: string[] }).__totals)
+
+  for (const reduced of [false, true]) {
+    test(`build picker: chọn 10 triệu đổi tên cấu hình và tổng tiền${reduced ? ' (giảm chuyển động: nhảy thẳng tới số cuối)' : ' (tổng chạy số)'}`, async ({ page }) => {
+      if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.goto('/')
+      await page.waitForLoadState('networkidle') // let React hydrate before clicking
+      const build = page.locator('#home-prebuilt')
+      await expect(build.getByRole('heading', { level: 2, name: 'Build PC theo ngân sách' })).toBeVisible()
+      // Third of the four options by default.
+      await expect(build.getByRole('radio', { name: '20 triệu' })).toBeChecked()
+      const name = build.locator('[data-build-name]')
+      const total = build.locator('[data-build-total]')
+      const [name0, total0] = [await name.innerText(), await total.innerText()]
+      expect(total0).toMatch(/^[\d.]+₫$/)
+
+      await recordTotals(total)
+      await build.getByRole('radio', { name: '10 triệu' }).check()
+      await expect(name).not.toHaveText(name0)
+      // The amount settles on the chosen PC's own price.
+      const chosen = (await name.innerText()).trim()
+      const pc = (await searchItems(page)).find((i) => i.name === chosen)
+      expect(pc?.price, 'cấu hình 10 triệu có trong search-index').toEqual(expect.any(Number))
+      await expect(total).toHaveText(formatVnd(pc!.price!))
+      expect(formatVnd(pc!.price!)).not.toBe(total0)
+      await expect(build.getByRole('link', { name: 'Xem chi tiết cấu hình' })).toHaveAttribute('href', `/san-pham/${pc!.slug}`)
+
+      const seen = await totalsSeen(page)
+      if (reduced) expect(seen).toEqual([formatVnd(pc!.price!)])
+      else {
+        // Counted down through rounded amounts (whole thousands) to the new price.
+        expect(new Set(seen).size).toBeGreaterThan(3)
+        for (const t of seen) expect(t).toMatch(/^[\d.]+\.000₫$/)
+      }
+    })
+  }
+
+  test('đã xem: vào 2 trang sản phẩm rồi về trang chủ, mới xem trước', async ({ page }) => {
+    const [a, b] = await searchItems(page)
+    for (const it of [a, b]) {
+      await page.goto(`/san-pham/${it.slug}`)
+      await expect.poll(() => page.evaluate(() => window.localStorage.getItem('qk-recent'))).toContain(`"${it.id}"`)
+    }
+    await page.goto('/')
+    const recent = page.locator('#home-recent')
+    await expect(recent.getByRole('heading', { level: 2, name: 'Bạn vừa xem' })).toBeVisible()
+    const links = recent.locator('a[href^="/san-pham/"]')
+    await expect(links).toHaveCount(2)
+    await expect(links.nth(0)).toHaveAttribute('href', `/san-pham/${b.slug}`)
+    await expect(links.nth(1)).toHaveAttribute('href', `/san-pham/${a.slug}`)
+    const order = await page.locator('main section[id^="home-"]').evaluateAll((els) => els.map((e) => e.id))
+    expect(order.slice(order.indexOf('home-gaming'))).toEqual(['home-gaming', 'home-brands', 'home-recent', 'home-people', 'home-store', 'home-posts'])
+
+    await recent.getByRole('button', { name: 'Xóa danh sách' }).click()
+    await expect(page.locator('#home-recent')).toHaveCount(0)
+    expect(await page.evaluate(() => window.localStorage.getItem('qk-recent'))).toBe('[]')
+  })
+
+  test('đã xem: localStorage bị chặn thì trang sản phẩm và trang chủ vẫn chạy, không có khu', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new DOMException('blocked', 'SecurityError')
+        },
+      })
+    })
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    const [a] = await searchItems(page)
+    await page.goto(`/san-pham/${a.slug}`)
+    await page.waitForLoadState('networkidle')
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    await expect(page.locator('#home-brands')).toBeVisible()
+    await expect(page.locator('#home-recent')).toHaveCount(0)
+    expect(errors).toEqual([])
   })
 })

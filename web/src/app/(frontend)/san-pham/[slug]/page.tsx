@@ -8,6 +8,7 @@ import { safeDecode } from '@/lib/domain/text'
 import { BuyBox } from '@/components/store/BuyBox'
 import { Gallery } from '@/components/store/Gallery'
 import { ProductCard } from '@/components/store/ProductCard'
+import { RecordView } from '@/components/store/RecordView'
 import { SpecTable } from '@/components/store/SpecTable'
 import { categoryHref } from '@/lib/categoryPath'
 import { getCategoryTree, type CategoryNode } from '@/lib/data/categories'
@@ -226,6 +227,7 @@ export default async function ProductPage({ params }: { params: Params }) {
           </ul>
         </section>
       ) : null}
+      <RecordView id={String(p.id)} />
     </div>
   )
 }

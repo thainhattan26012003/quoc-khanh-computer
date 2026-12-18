@@ -5,9 +5,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import styles from './GamingMoment.module.css'
 
 /**
- * The page's one "moment": the product pictures in this accent band fade and scale in once, the first time the
- * section enters the viewport. Server HTML is fully visible; the section is only "armed" (pictures hidden) after
- * hydration when it is still below the fold, so nothing flashes and nothing is lost without JS or with reduced motion.
+ * The gaming band's moment (effect 12): its cards (items marked `data-rise`, with `--i` for their place) rise in one
+ * after another, once, the first time the section enters the viewport. Server HTML is fully visible; the section is
+ * only "armed" (cards hidden) after hydration when it is still below the fold, so nothing flashes and nothing is lost
+ * without JS or with reduced motion.
  */
 export function GamingMoment({ children, labelledBy }: { children: ReactNode; labelledBy: string }) {
   const ref = useRef<HTMLElement>(null)

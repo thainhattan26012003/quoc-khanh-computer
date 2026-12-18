@@ -35,16 +35,21 @@ function subscribe(cb: () => void) {
   }
 }
 
-export function useLocalIds(key: LocalKey): [ids: string[], set: (next: string[]) => void] {
+/**
+ * `set` also takes an updater, called with the list as stored right now. Use it from an effect: while hydrating, the
+ * `ids` a component renders with are the empty server snapshot, and writing from those would wipe the stored list.
+ */
+export function useLocalIds(key: LocalKey): [ids: string[], set: (next: string[] | ((current: string[]) => string[])) => void] {
   const ids = useSyncExternalStore(
     subscribe,
     () => snapshot(key),
     () => EMPTY,
   )
   const set = useCallback(
-    (next: string[]) => {
+    (next: string[] | ((current: string[]) => string[])) => {
       try {
-        window.localStorage.setItem(key, JSON.stringify(next))
+        const list = typeof next === 'function' ? next(snapshot(key)) : next
+        window.localStorage.setItem(key, JSON.stringify(list))
       } catch {
         // storage unavailable (private mode, quota): the feature stays silently off
         return
