@@ -6,13 +6,19 @@ test('so sánh: id rác cho trạng thái trống, id trùng cho đúng 2 cột'
   await expect(page.getByText('Chưa có sản phẩm để so sánh')).toBeVisible()
   await expect(page.locator('main').getByRole('link', { name: 'Về trang chủ' })).toBeVisible()
 
-  const items = (await (await request.get('/search-index.json')).json()) as { id: string }[]
+  const items = (await (await request.get('/search-index.json')).json()) as { id: string; slug: string }[]
   expect(items.length).toBeGreaterThanOrEqual(2)
   const [a, b] = [items[0].id, items[1].id]
   const res = await page.goto(`/so-sanh?ids=${a},${a},${b}`)
   expect(res?.status()).toBe(200)
   await expect(page.getByRole('heading', { name: 'So sánh sản phẩm' })).toBeVisible()
   await expect(page.getByTestId('compare-col')).toHaveCount(2)
+
+  // Column order follows the URL, even against the database's (ascending id) order.
+  const [lo, hi] = [...items].sort((x, y) => Number(x.id) - Number(y.id)).slice(0, 2) as { id: string; slug: string }[]
+  await page.goto(`/so-sanh?ids=${hi.id},${lo.id}`)
+  const hrefs = await page.getByTestId('compare-col').locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
+  expect(hrefs).toEqual([`/san-pham/${hi.slug}`, `/san-pham/${lo.slug}`])
 })
 
 const featured = (page: Page) => page.locator('#home-featured [data-testid="product-card"]')

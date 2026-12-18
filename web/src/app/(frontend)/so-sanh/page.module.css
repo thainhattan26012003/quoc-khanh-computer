@@ -65,6 +65,7 @@
 
 .media {
   position: relative;
+  width: min(100%, 180px);
   aspect-ratio: 1;
   background: var(--c-stage);
   border-radius: var(--radius-input);

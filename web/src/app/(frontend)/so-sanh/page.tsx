@@ -46,7 +46,7 @@ async function Compare({ searchParams }: { searchParams: SearchParams }) {
                 <th key={p.id} scope="col" className={styles.col} data-testid="compare-col">
                   <div className={styles.media}>
                     {p.image ? (
-                      <Image className={styles.img} src={p.image} alt="" fill sizes="240px" />
+                      <Image className={styles.img} src={p.image} alt="" fill sizes="180px" />
                     ) : (
                       <span className={styles.placeholder} aria-hidden="true">
                         <ImageSquare size={40} weight="light" />

@@ -87,8 +87,8 @@ export async function getCompareProducts(
   'use cache'
   cacheLife('max')
   cacheTag('products')
-  // 9 digits max: a longer number would overflow the integer id column and fail the query.
-  const wanted = normalizeIds(ids.filter((i) => i.length <= 9)).slice(0, 3)
+  // Keep the order of the URL (normalizeIds would sort). 9 digits max: a longer number would overflow the integer id column.
+  const wanted = [...new Set(ids.map((i) => i.trim()).filter((i) => /^\d{1,9}$/.test(i)))].slice(0, 3)
   if (wanted.length === 0) return []
   const payload = await getPublicPayload()
   const r = await payload.find({

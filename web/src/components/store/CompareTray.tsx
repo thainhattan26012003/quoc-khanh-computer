@@ -11,7 +11,8 @@ import { useLocalIds } from './useLocalIds'
 
 type Item = { id: string; name: string; image: string | null }
 
-const HIDDEN_ON = ['/so-sanh', '/gio-hang', '/dat-hang', '/nhanh']
+// Product pages have their own sticky buy bar, like BottomBar they get no tray.
+const HIDDEN_ON = ['/so-sanh', '/gio-hang', '/dat-hang', '/nhanh', '/san-pham']
 
 const CAP = 3
 
