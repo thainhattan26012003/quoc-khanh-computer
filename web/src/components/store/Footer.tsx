@@ -4,6 +4,13 @@ import type { PolicyLink, PublicSettings } from '@/lib/data/settings'
 
 import styles from './Footer.module.css'
 
+const SUPPORT = [
+  { href: '/tra-don', label: 'Tra cứu đơn hàng' },
+  { href: '/build-pc', label: 'Build PC theo ngân sách' },
+  { href: '/tu-van', label: 'Góc tư vấn' },
+  { href: '/gioi-thieu', label: 'Giới thiệu cửa hàng' },
+]
+
 export function Footer({ settings, policies }: { settings: PublicSettings; policies: PolicyLink[] }) {
   const hotlineHref = settings.hotline.replace(/[^\d+]/g, '')
   return (
@@ -24,6 +31,11 @@ export function Footer({ settings, policies }: { settings: PublicSettings; polic
             </p>
           ) : null}
           {settings.openingHours ? <p>Giờ mở cửa: {settings.openingHours}</p> : null}
+          {settings.boCongThuongUrl ? (
+            <a className={styles.badge} href={settings.boCongThuongUrl} target="_blank" rel="noopener noreferrer">
+              Đã thông báo Bộ Công Thương
+            </a>
+          ) : null}
         </section>
         {policies.length > 0 ? (
           <nav className={styles.col} aria-label="Chính sách">
@@ -39,14 +51,18 @@ export function Footer({ settings, policies }: { settings: PublicSettings; polic
             </ul>
           </nav>
         ) : null}
-        {settings.boCongThuongUrl ? (
-          <div className={styles.col}>
-            <h2 className={styles.title}>Xác nhận</h2>
-            <a className={styles.badge} href={settings.boCongThuongUrl} target="_blank" rel="noopener noreferrer">
-              Đã thông báo Bộ Công Thương
-            </a>
-          </div>
-        ) : null}
+        <nav className={styles.col} aria-label="Hỗ trợ">
+          <h2 className={styles.title}>Hỗ trợ</h2>
+          <ul className={styles.list}>
+            {SUPPORT.map((l) => (
+              <li key={l.href}>
+                <Link className={styles.link} href={l.href}>
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
     </footer>
   )

@@ -71,7 +71,7 @@
 }
 
 .label {
-  font-weight: 600;
+  font-weight: 500;
   font-size: 15px;
 }
 
@@ -88,7 +88,7 @@
   font-size: 16px; /* 16px stops iOS from zooming on focus */
   color: var(--c-ink);
   background: var(--c-bg);
-  border: 1px solid var(--c-muted);
+  border: 1px solid var(--c-control);
   border-radius: var(--radius-input);
 }
 
@@ -146,7 +146,7 @@
 
 .noticeTitle {
   margin: 0;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .summary a {
@@ -163,7 +163,7 @@
   align-items: center;
   min-height: 44px;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--c-ink);
 }
 
@@ -207,7 +207,7 @@
   min-height: 84px;
   padding: 16px;
   background: var(--c-bg);
-  border: 2px solid var(--c-border);
+  border: 2px solid var(--c-border-strong);
   border-radius: var(--radius-card);
   cursor: pointer;
   transition: transform 160ms var(--ease-out);
@@ -218,8 +218,8 @@
 }
 
 .payOn {
-  border-color: var(--c-ink);
-  background: var(--c-canvas);
+  border-color: var(--c-accent-text);
+  background: var(--c-soft);
 }
 
 .payInput {
@@ -238,7 +238,7 @@
 }
 
 .payTitle {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .paySub {
@@ -264,7 +264,7 @@
   min-height: 48px;
   padding: 0 24px;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   border-radius: var(--radius-btn);
   cursor: pointer;
@@ -280,7 +280,7 @@
 .secondaryBtn {
   color: var(--c-ink);
   background: var(--c-bg);
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--c-border-strong);
 }
 
 .primaryBtn:active:not(:disabled),
