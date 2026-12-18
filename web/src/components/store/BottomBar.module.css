@@ -33,6 +33,10 @@
   opacity: 0.5;
 }
 
+.zalo {
+  color: var(--c-zalo);
+}
+
 .item:active:not(:disabled) {
   background: var(--c-canvas);
 }
@@ -64,7 +68,7 @@
 }
 
 .sheet::backdrop {
-  background: rgb(14 21 38 / 0.5);
+  background: var(--c-scrim);
 }
 
 .sheet[open] {
@@ -93,8 +97,8 @@
 
 .sheetTitle {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 500;
 }
 
 .close {
@@ -124,7 +128,7 @@
   display: flex;
   align-items: center;
   min-height: 44px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--c-ink);
   text-decoration: none;
 }

@@ -2,23 +2,31 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--c-canvas);
+  background: var(--c-bg);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-card);
   overflow: hidden;
-  transition: transform 200ms var(--ease-out);
+  transition:
+    transform 200ms var(--ease-out),
+    box-shadow 200ms ease;
+}
+
+.card:active {
+  transform: scale(0.98);
 }
 
 .media {
   position: relative;
   aspect-ratio: 1 / 1;
   background: var(--c-bg);
+  border-bottom: 1px solid var(--c-border);
   overflow: hidden;
 }
 
 .img {
+  padding: 12px;
   object-fit: contain;
-  transition: transform 200ms var(--ease-out);
+  transition: transform 250ms var(--ease-out);
 }
 
 .placeholder {
@@ -56,18 +64,23 @@
   color: var(--c-bg);
 }
 
+.new {
+  background: var(--c-soft);
+  color: var(--c-accent-text);
+}
+
 .body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px;
+  gap: 6px;
+  padding: 12px 14px 14px;
   color: var(--c-ink);
 }
 
 .name {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   line-height: 20px;
   height: 40px;
@@ -95,7 +108,7 @@
   margin: 0;
   min-height: 18px;
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 18px;
   color: var(--c-muted);
   overflow: hidden;
@@ -113,19 +126,24 @@
 }
 
 .price {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
   color: var(--c-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.onSale {
+  color: var(--c-sale);
 }
 
 .contact {
   font-size: 14px;
-  font-weight: 600;
-  color: var(--c-accent-text);
+  font-weight: 500;
+  color: var(--c-muted);
 }
 
 .compare {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--c-muted);
 }
 
@@ -142,8 +160,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 13px;
 }
 
 .dot {
@@ -160,10 +177,10 @@
   color: var(--c-preorder);
 }
 .out {
-  /* #6b7280 (--c-out) is 4.4:1 on the card surface; the muted ink passes AA in both themes. */
   color: var(--c-muted);
 }
 
+/* Outlined so a grid of cards is not a wall of orange; it fills with the buy colour on hover and focus. */
 .add {
   position: relative;
   z-index: 2;
@@ -172,12 +189,21 @@
   width: 44px;
   height: 44px;
   margin: -4px -6px -4px 0;
-  border: 1px solid var(--c-accent);
+  border: 1px solid var(--c-border-strong);
   border-radius: var(--radius-btn);
+  background: var(--c-bg);
+  color: var(--c-ink);
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.add:focus-visible {
+  border-color: var(--c-accent);
   background: var(--c-accent);
   color: var(--c-on-accent);
-  cursor: pointer;
-  transition: transform 160ms var(--ease-out);
 }
 
 .add:active:not(:disabled) {
@@ -192,8 +218,14 @@
 @media (hover: hover) and (pointer: fine) {
   .card:hover {
     transform: translateY(-2px);
+    box-shadow: var(--shadow-1);
   }
   .card:hover .img {
     transform: scale(1.03);
+  }
+  .add:hover:not(:disabled) {
+    border-color: var(--c-accent);
+    background: var(--c-accent);
+    color: var(--c-on-accent);
   }
 }

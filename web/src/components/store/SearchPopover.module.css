@@ -89,8 +89,8 @@
 
 .group {
   padding: 8px 8px 4px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--c-muted);
 }
 
@@ -160,18 +160,18 @@
 
 @media (min-width: 768px) {
   .layer {
-    inset: 56px 0 auto 0;
+    inset: var(--pop-top, 68px) 0 auto 0;
   }
 
   .panel {
     position: relative;
     inset: auto;
     width: min(560px, calc(100vw - 32px));
-    max-height: min(520px, calc(100dvh - 72px));
+    max-height: min(520px, calc(100dvh - var(--pop-top, 68px) - 16px));
     margin: 8px 16px 0 auto;
     border: 1px solid var(--c-border);
     border-radius: var(--radius-card);
-    box-shadow: 0 12px 32px rgb(31 43 77 / 0.18);
+    box-shadow: var(--shadow-2);
     overflow: hidden;
     transform-origin: top right;
   }

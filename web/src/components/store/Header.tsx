@@ -9,7 +9,7 @@ import { MegaNav } from './MegaNav'
 export function Header({ tree }: { tree: CategoryNode[] }) {
   return (
     <header className={styles.header}>
-      <div className={styles.row}>
+      <div className={styles.row} data-header-row>
         <Link href="/" className={styles.logo} aria-label="Quốc Khánh Computer, về trang chủ">
           <span>Quốc Khánh</span> <span className={styles.logoAccent}>Computer</span>
         </Link>

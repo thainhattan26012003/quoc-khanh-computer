@@ -3,7 +3,7 @@
 import { Clock, ImageSquare, MagnifyingGlass, SquaresFour, X } from '@phosphor-icons/react/dist/ssr'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import { formatVnd } from '@/lib/domain/money'
 import { addRecent, parseRecent, RECENT_KEY } from '@/lib/domain/recentSearches'
@@ -51,6 +51,8 @@ export function SearchPopover({ categories }: { categories: CategoryHit[] }) {
   const uid = useId()
   const listId = `${uid}-list`
   const [open, setOpen] = useState(false)
+  // Desktop: the panel hangs just under the header row, wherever the page has scrolled the top strip to.
+  const [top, setTop] = useState(0)
   const [animate, setAnimate] = useState(false)
   const [q, setQ] = useState('')
   const [active, setActive] = useState(-1)
@@ -74,6 +76,7 @@ export function SearchPopover({ categories }: { categories: CategoryHit[] }) {
     setQ(detail?.query ?? '')
     setActive(-1)
     setRecent(readRecent())
+    setTop(Math.max(0, document.querySelector('[data-header-row]')?.getBoundingClientRect().bottom ?? 0))
     setOpen(true)
   }, [])
 
@@ -188,7 +191,7 @@ export function SearchPopover({ categories }: { categories: CategoryHit[] }) {
   })
 
   return (
-    <div className={styles.layer}>
+    <div className={styles.layer} style={{ '--pop-top': `${top}px` } as CSSProperties}>
       <div
         ref={panel}
         className={`${styles.panel} ${animate ? styles.animate : ''}`}

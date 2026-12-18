@@ -9,6 +9,7 @@ import { Header } from '@/components/store/Header'
 import { SearchPopover } from '@/components/store/SearchPopover'
 import { StoreSettingsProvider } from '@/components/store/StoreSettings'
 import { Toaster } from '@/components/store/Toaster'
+import { TopStrip } from '@/components/store/TopStrip'
 import { getCategoryTree } from '@/lib/data/categories'
 import { flattenCategories } from '@/lib/domain/searchCategories'
 import { getPolicyLinks, getSettings } from '@/lib/data/settings'
@@ -50,6 +51,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
             <a className="skip-link" href="#main">
               Bỏ qua tới nội dung chính
             </a>
+            <TopStrip openingHours={settings.openingHours} hotline={settings.hotline} />
             <Header tree={tree} />
             <main id="main" tabIndex={-1}>
               {children}

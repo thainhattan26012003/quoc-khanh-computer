@@ -46,7 +46,7 @@ export function BottomBar({ tree }: { tree: CategoryNode[] }) {
         </button>
         <button
           type="button"
-          className={styles.item}
+          className={`${styles.item} ${styles.zalo}`}
           disabled={z.disabled}
           title={z.disabled ? 'Chưa cấu hình số Zalo' : undefined}
           onClick={() => z.chat(`${zaloGreeting || 'Chào cửa hàng'}, em cần tư vấn.`)}

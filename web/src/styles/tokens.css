@@ -18,7 +18,7 @@
   --c-accent-text: #a85400;
   --c-sale: #b42318;
   --c-zalo: #0068ff;
-  --c-zalo-soft: #f0f6ff;
+  --c-zalo-soft: #f7fbff;
 
   --c-stock: #0f7d45;
   --c-preorder: #b45309;
@@ -26,7 +26,8 @@
   --c-error: #dc2626;
 
   --shadow-1: 0 6px 18px rgb(39 52 73 / 8%);
-  --shadow-2: 0 10px 30px rgb(39 52 73 / 16%);
+  --shadow-2: 0 12px 32px rgb(39 52 73 / 16%);
+  --c-scrim: rgb(39 52 73 / 40%);
 
   --radius-card: 12px;
   --radius-btn: 10px;

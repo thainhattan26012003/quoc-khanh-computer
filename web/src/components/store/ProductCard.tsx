@@ -24,6 +24,7 @@ export function ProductCard({ p, priority = false }: { p: CardProduct; priority?
   const badges = cardBadges(p)
   const stock = STOCK[p.stockStatus]
   const canAdd = p.stockStatus !== 'out_of_stock'
+  const compare = p.price !== null && p.compareAtPrice !== null && p.compareAtPrice > p.price ? p.compareAtPrice : null
 
   const add = () => {
     cart.add(p.id)
@@ -43,7 +44,7 @@ export function ProductCard({ p, priority = false }: { p: CardProduct; priority?
         {badges.length > 0 ? (
           <ul className={styles.badges}>
             {badges.map((b) => (
-              <li key={b} className={`${styles.badge} ${b === 'Hot' ? styles.hot : ''}`}>
+              <li key={b} className={`${styles.badge} ${b === 'Hot' ? styles.hot : b === 'Mới' ? styles.new : ''}`}>
                 {b}
               </li>
             ))}
@@ -62,10 +63,8 @@ export function ProductCard({ p, priority = false }: { p: CardProduct; priority?
             <span className={styles.contact}>Liên hệ báo giá</span>
           ) : (
             <>
-              <span className={styles.price}>{formatVnd(p.price)}</span>
-              {p.compareAtPrice !== null && p.compareAtPrice > p.price ? (
-                <s className={styles.compare}>{formatVnd(p.compareAtPrice)}</s>
-              ) : null}
+              <span className={`${styles.price} ${compare !== null ? styles.onSale : ''}`}>{formatVnd(p.price)}</span>
+              {compare !== null ? <s className={styles.compare}>{formatVnd(compare)}</s> : null}
             </>
           )}
         </div>

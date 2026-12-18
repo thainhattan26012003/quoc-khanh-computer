@@ -15,6 +15,7 @@
 }
 
 .trigger {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -33,6 +34,18 @@
 
 .trigger[aria-expanded='true'] {
   background: var(--c-canvas);
+}
+
+/* The section holding the current page: a 2px accent underline. */
+.trigger[aria-current]::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--c-accent);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -58,7 +71,7 @@
   background: var(--c-bg);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-card);
-  box-shadow: 0 12px 32px rgb(31 43 77 / 0.14);
+  box-shadow: var(--shadow-2);
   transform-origin: var(--origin-x, 50%) 0;
 }
 
@@ -95,7 +108,7 @@
 .all {
   display: inline-block;
   margin-bottom: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--c-accent-text);
   text-decoration: none;
 }
@@ -125,7 +138,7 @@
   .link:hover {
     color: var(--c-accent-text);
     text-decoration: underline;
-}
+  }
 }
 
 .brands {
@@ -136,7 +149,7 @@
 .brandsTitle {
   margin: 0 0 8px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--c-muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;

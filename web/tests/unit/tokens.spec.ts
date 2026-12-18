@@ -43,6 +43,7 @@ const PAIRS: [fg: string, bg: string, min: number][] = [
   ['--c-error', '--c-bg', 4.5],
   ['#ffffff', '--c-zalo', 4.5],
   ['--c-zalo', '--c-bg', 4.5],
+  ['--c-zalo', '--c-zalo-soft', 4.5],
   ['--c-control', '--c-bg', 3],
   ['--c-control', '--c-canvas', 3],
 ]

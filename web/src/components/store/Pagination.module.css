@@ -18,11 +18,13 @@
   min-width: 44px;
   height: 44px;
   padding: 0 8px;
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--c-border-strong);
   border-radius: var(--radius-btn);
   background: var(--c-bg);
   color: var(--c-ink);
   font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   text-decoration: none;
   transition: transform 160ms var(--ease-out);
 }
@@ -32,10 +34,9 @@ a.item:active {
 }
 
 .item[aria-current='page'] {
-  border-color: var(--c-ink);
-  background: var(--c-ink);
-  color: var(--c-bg);
-  font-weight: 600;
+  border-color: var(--c-accent-text);
+  background: var(--c-soft);
+  color: var(--c-ink);
 }
 
 .disabled {
@@ -52,6 +53,6 @@ a.item:active {
 
 @media (hover: hover) and (pointer: fine) {
   a.item:hover:not([aria-current='page']) {
-    border-color: var(--c-ink);
+    border-color: var(--c-control);
   }
 }

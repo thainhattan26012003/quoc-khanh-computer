@@ -12,10 +12,13 @@
   padding: 0 16px;
   border-radius: var(--radius-btn);
   font: inherit;
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: 500;
+  font-size: 15px;
+  white-space: nowrap;
   cursor: pointer;
-  transition: transform 160ms var(--ease-out);
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease;
 }
 
 .btn:active:not(:disabled) {
@@ -27,16 +30,26 @@
   cursor: not-allowed;
 }
 
+/* Zalo's own blue: orange stays reserved for buying. */
 .primary {
-  background: var(--c-accent);
-  color: var(--c-on-accent);
-  border: 1px solid var(--c-accent);
+  background: var(--c-zalo);
+  color: var(--c-bg);
+  border: 1px solid var(--c-zalo);
 }
 
 .secondary {
   background: var(--c-bg);
-  color: var(--c-ink);
-  border: 1px solid var(--c-border);
+  color: var(--c-zalo);
+  border: 1px solid var(--c-zalo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--c-zalo) 88%, black);
+  }
+  .secondary:hover:not(:disabled) {
+    background: var(--c-zalo-soft);
+  }
 }
 
 .fallback {
@@ -50,7 +63,7 @@
   color: var(--c-ink);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-card);
-  box-shadow: 0 8px 24px rgb(31 43 77 / 0.16);
+  box-shadow: var(--shadow-2);
 }
 
 .fallbackHint {

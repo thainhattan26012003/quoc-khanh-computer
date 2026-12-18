@@ -94,10 +94,12 @@ export function MegaNav({ tree }: { tree: CategoryNode[] }) {
         {tree.map((top) => {
           const panelId = `${baseId}-panel-${top.id}`
           const isOpen = open?.id === top.id
+          const href = categoryHref(top, tree)
+          const here = pathname === href || pathname.startsWith(`${href}/`) ? 'true' : undefined
           return (
             <li key={top.id} className={styles.item} onPointerEnter={hoverIn(top.id)}>
               {top.children.length === 0 ? (
-                <Link className={styles.trigger} href={categoryHref(top, tree)}>
+                <Link className={styles.trigger} href={href} aria-current={here}>
                   {top.name}
                 </Link>
               ) : (
@@ -109,6 +111,7 @@ export function MegaNav({ tree }: { tree: CategoryNode[] }) {
                     }}
                     type="button"
                     className={styles.trigger}
+                    aria-current={here}
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onPointerDown={(e) => {

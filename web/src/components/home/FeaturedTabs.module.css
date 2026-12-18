@@ -27,7 +27,7 @@
 .on {
   color: var(--c-ink);
   background: var(--c-bg);
-  box-shadow: 0 1px 2px rgb(31 43 77 / 0.12);
+  box-shadow: 0 1px 2px rgb(39 52 73 / 12%);
 }
 
 .grid {

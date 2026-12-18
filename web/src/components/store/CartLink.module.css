@@ -22,7 +22,7 @@
 @media (hover: hover) and (pointer: fine) {
   .link:hover {
     background: var(--c-canvas);
-}
+  }
 }
 
 .iconWrap {
@@ -42,9 +42,10 @@
   border-radius: 9px;
   background: var(--c-accent);
   color: var(--c-on-accent);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 18px;
+  font-variant-numeric: tabular-nums;
   text-align: center;
   opacity: 0;
   pointer-events: none;

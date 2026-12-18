@@ -8,13 +8,17 @@
   padding: 4px 0;
 }
 
+.group:last-child {
+  border-bottom: 0;
+}
+
 .summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 500;
   color: var(--c-ink);
   cursor: pointer;
   list-style: none;
@@ -61,7 +65,7 @@
   width: 18px;
   height: 18px;
   flex: none;
-  accent-color: var(--c-accent);
+  accent-color: var(--c-accent-text);
 }
 
 .quick {
@@ -74,7 +78,7 @@
 .quickBtn {
   min-height: 36px;
   padding: 0 12px;
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--c-border-strong);
   border-radius: 999px;
   background: var(--c-bg);
   color: var(--c-ink);
@@ -89,9 +93,10 @@
 }
 
 .quickBtn[aria-pressed='true'] {
-  border-color: var(--c-ink);
-  background: var(--c-ink);
-  color: var(--c-bg);
+  border-color: var(--c-accent-text);
+  background: var(--c-soft);
+  color: var(--c-ink);
+  font-weight: 500;
 }
 
 .rangeRow {
@@ -104,7 +109,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--c-muted);
 }
 
@@ -112,7 +117,7 @@
   width: 100%;
   min-height: 40px;
   padding: 0 10px;
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--c-control);
   border-radius: var(--radius-input);
   background: var(--c-bg);
   color: var(--c-ink);
@@ -126,13 +131,13 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--c-border-strong);
   border-radius: var(--radius-btn);
   background: var(--c-bg);
   color: var(--c-ink);
   font: inherit;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition: transform 160ms var(--ease-out);
 }
@@ -168,7 +173,7 @@
 }
 
 .sheet::backdrop {
-  background: rgb(14 21 38 / 0.5);
+  background: var(--c-scrim);
 }
 
 @keyframes sheet-in {
@@ -194,8 +199,8 @@
 
 .sheetTitle {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 500;
 }
 
 .closeBtn {
@@ -231,7 +236,7 @@
   border-radius: var(--radius-btn);
   font: inherit;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition: transform 160ms var(--ease-out);
 }
@@ -243,7 +248,7 @@
 
 .clearBtn {
   padding: 0 16px;
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--c-border-strong);
   background: var(--c-bg);
   color: var(--c-ink);
 }
