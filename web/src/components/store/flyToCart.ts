@@ -1,15 +1,16 @@
 /** Cart icons a product image can fly to: the header button, and the bottom bar item on phones. */
 const TARGET = '[data-cart-target]'
 
+/** Rendered and not visibility:hidden. Unlike `offsetParent !== null`, this also holds for position:fixed elements. */
+const isShown = (el: HTMLElement) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'
+
 /**
  * Flies a copy of `from` (a product image) into the first visible cart icon. Purely decorative: call it after the
  * item is already in the cart. Does nothing under reduced motion or when no cart icon is on screen.
  */
 export function flyToCart(from: HTMLElement): void {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const target = Array.from(document.querySelectorAll<HTMLElement>(TARGET)).find(
-    (el) => el.offsetParent !== null,
-  )
+  const target = Array.from(document.querySelectorAll<HTMLElement>(TARGET)).find(isShown)
   if (!target || typeof from.animate !== 'function') return
 
   const r = from.getBoundingClientRect()

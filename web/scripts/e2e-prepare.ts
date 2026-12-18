@@ -1,10 +1,13 @@
 // Run by Playwright globalSetup: pnpm exec payload run scripts/e2e-prepare.ts
 // DATABASE_URL MUST already point at the TEST database (guarded below). Wipes orders, inquiries, stock-movements,
-// request-logs, products, pages and posts, then re-seeds; it never runs against anything but the docker test DB.
+// request-logs, products, pages, posts and its own e2e-gallery media, then re-seeds; it never runs against anything but
+// the docker test DB.
 import { getPayload } from 'payload'
+import sharp from 'sharp'
 
 import config from '../src/payload.config'
 import { runSeed } from '../src/lib/sample/seed'
+import { GALLERY } from '../tests/e2e/gallery'
 
 const url = process.env.DATABASE_URL ?? ''
 const testUrl = process.env.DATABASE_URL_TEST ?? ''
@@ -33,6 +36,23 @@ await payload.delete({ collection: 'products', where: { id: { exists: true } }, 
 await payload.delete({ collection: 'pages', where: { id: { exists: true } }, overrideAccess: true, context: ctx })
 await payload.delete({ collection: 'posts', where: { id: { exists: true } }, overrideAccess: true, context: ctx })
 await runSeed(payload, { log: () => {}, skipImages: true })
+
+// Generated photos (plain colour squares, no network) for the GALLERY products: one card with a single photo, one with
+// three. Media from the previous run goes first; deleting the docs also removes their files.
+await payload.delete({ collection: 'media', where: { filename: { like: 'e2e-gallery-' } }, overrideAccess: true, context: ctx })
+const photoIds: number[] = []
+for (const [i, background] of ['#dfe6ef', '#f6d2a8', '#c4e3d3'].entries()) {
+  const data = await sharp({ create: { width: 400, height: 400, channels: 3, background } }).webp().toBuffer()
+  const name = `e2e-gallery-${i + 1}.webp`
+  const m = await payload.create({ collection: 'media', data: { alt: name }, file: { data, mimetype: 'image/webp', name, size: data.length }, overrideAccess: true, context: ctx })
+  photoIds.push(m.id as number)
+}
+for (const g of Object.values(GALLERY)) {
+  const doc = (await payload.find({ collection: 'products', where: { sku: { equals: g.sku } }, limit: 1, depth: 0, overrideAccess: true })).docs[0]
+  if (!doc || doc.name !== g.name) throw new Error(`e2e-prepare: không thấy sản phẩm mẫu ${g.sku} (${g.name}) để gắn ảnh`)
+  const images = photoIds.slice(0, g.photos).map((image) => ({ image }))
+  await payload.update({ collection: 'products', id: doc.id, data: { images }, overrideAccess: true, context: ctx })
+}
 
 await payload.updateGlobal({
   slug: 'site-settings',
