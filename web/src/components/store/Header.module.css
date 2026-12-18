@@ -6,6 +6,28 @@
   border-bottom: 1px solid var(--c-border);
 }
 
+/* Soft shadow once scrolled: fades an opacity layer instead of animating box-shadow. */
+.header::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  box-shadow: var(--shadow-1);
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+
+.header[data-scrolled]::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header::after {
+    transition-duration: 0s;
+  }
+}
+
 .row,
 .navRow {
   display: flex;
