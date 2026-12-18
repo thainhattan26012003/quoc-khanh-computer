@@ -4,6 +4,7 @@ import React from 'react'
 import { BottomBar } from '@/components/store/BottomBar'
 import { CartDrawer } from '@/components/store/CartDrawer'
 import { CartProvider } from '@/components/store/CartProvider'
+import { CompareTray } from '@/components/store/CompareTray'
 import { Footer } from '@/components/store/Footer'
 import { Header } from '@/components/store/Header'
 import { SearchPopover } from '@/components/store/SearchPopover'
@@ -59,6 +60,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
             <Footer settings={settings} policies={policies} />
             <BottomBar tree={tree} />
             <CartDrawer />
+            <CompareTray />
             <SearchPopover categories={flattenCategories(tree)} />
             <Toaster />
           </CartProvider>

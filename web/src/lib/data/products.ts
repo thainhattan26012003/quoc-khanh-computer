@@ -80,6 +80,32 @@ export async function getProductsByIds(ids: string[]): Promise<ListingProduct[]>
   return findPublishedByIds(normalizeIds(ids))
 }
 
+/** Up to 3 published products for the compare page, with their full spec table. Garbage ids are dropped. */
+export async function getCompareProducts(
+  ids: string[],
+): Promise<(ListingProduct & { specTable: { label: string; value: string }[] })[]> {
+  'use cache'
+  cacheLife('max')
+  cacheTag('products')
+  // 9 digits max: a longer number would overflow the integer id column and fail the query.
+  const wanted = normalizeIds(ids.filter((i) => i.length <= 9)).slice(0, 3)
+  if (wanted.length === 0) return []
+  const payload = await getPublicPayload()
+  const r = await payload.find({
+    collection: 'products',
+    where: { id: { in: wanted } },
+    limit: wanted.length,
+    pagination: false,
+    depth: 1,
+    overrideAccess: false,
+  })
+  const byId = new Map(r.docs.map((p) => [String(p.id), p]))
+  return wanted.flatMap((id) => {
+    const p = byId.get(id)
+    return p ? [{ ...toListingProduct(p), specTable: (p.specTable ?? []).map(({ label, value }) => ({ label, value })) }] : []
+  })
+}
+
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   'use cache'
   cacheLife('max')

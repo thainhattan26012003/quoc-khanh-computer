@@ -1,0 +1,67 @@
+'use client'
+
+import { Plus, X } from '@phosphor-icons/react/dist/ssr'
+import Image from 'next/image'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { useEffect, useState } from 'react'
+
+import styles from './CompareTray.module.css'
+import { useLocalIds } from './useLocalIds'
+
+type Item = { id: string; name: string; image: string | null }
+
+const HIDDEN_ON = ['/so-sanh', '/gio-hang', '/dat-hang', '/nhanh']
+
+export function CompareTray() {
+  const [ids, setIds] = useLocalIds('qk-compare')
+  const pathname = usePathname()
+  const [items, setItems] = useState<Record<string, Item>>({})
+  const key = ids.join(',')
+
+  useEffect(() => {
+    if (!key) return
+    const ac = new AbortController()
+    fetch(`/cart-items.json?ids=${encodeURIComponent(key)}`, { signal: ac.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { items?: Item[] } | null) => {
+        if (d?.items) setItems(Object.fromEntries(d.items.map((i) => [i.id, i])))
+      })
+      .catch(() => {})
+    return () => ac.abort()
+  }, [key])
+
+  const suppressed = HIDDEN_ON.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+  const visible = ids.length > 0 && !suppressed
+  const slots = [0, 1, 2]
+
+  return (
+    <div className={`${styles.tray} ${visible ? '' : styles.hidden}`} data-testid="compare-tray" aria-hidden={!visible} inert={!visible}>
+      <ul className={styles.slots}>
+        {slots.map((i) => {
+          const id = ids[i]
+          const it = id ? items[id] : undefined
+          return id ? (
+            <li key={id} className={styles.slot}>
+              <span className={styles.thumb}>
+                {it?.image ? <Image src={it.image} alt="" fill sizes="38px" /> : null}
+              </span>
+              <span className={styles.slotName}>{it?.name ?? ''}</span>
+            </li>
+          ) : (
+            <li key={`e${i}`} className={`${styles.slot} ${styles.empty}`}>
+              <Plus size={16} aria-hidden="true" />
+              <span>Chọn sản phẩm</span>
+            </li>
+          )
+        })}
+      </ul>
+      <Link className={styles.go} href={`/so-sanh?ids=${key}`}>
+        So sánh ({ids.length})
+      </Link>
+      <button type="button" className={styles.clear} aria-label="Bỏ hết sản phẩm khỏi khay so sánh" onClick={() => setIds([])}>
+        <X size={20} aria-hidden="true" />
+      </button>
+    </div>
+  )
+}
