@@ -200,40 +200,127 @@ test.describe('trang chủ phần dưới, 1280×800', () => {
     })
   const totalsSeen = (page: Page) => page.evaluate(() => (window as unknown as { __totals: string[] }).__totals)
 
+  /** Number of a "1.234.000₫" amount. */
+  const amount = (t: string) => Number(t.replace(/\D/g, ''))
+  /** The case photo of a tier (e2e-prepare gives the 10 and 20 million PCs one each) and its current opacity. */
+  const casePhoto = (build: Locator, tier: number) => build.locator(`img[src*="e2e-gallery-pc-${tier}"]`)
+  const opacity = (l: Locator) => l.evaluate((el) => Number(getComputedStyle(el).opacity))
+  /** Opacities of the 20 and 10 million photos on every frame for 2s from now (long enough for a slow click). */
+  const recordFade = (page: Page) =>
+    page.evaluate(() => {
+      const [a, b] = ['20', '10'].map((t) => document.querySelector(`#home-prebuilt img[src*="e2e-gallery-pc-${t}"]`)!)
+      const frames: [number, number][] = []
+      Object.assign(window, { __fade: frames })
+      const t0 = performance.now()
+      const tick = () => {
+        frames.push([Number(getComputedStyle(a).opacity), Number(getComputedStyle(b).opacity)])
+        if (performance.now() - t0 < 2000) requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+  const fadeSeen = (page: Page) => page.evaluate(() => (window as unknown as { __fade: [number, number][] }).__fade)
+
   for (const reduced of [false, true]) {
-    test(`build picker: chọn 10 triệu đổi tên cấu hình và tổng tiền${reduced ? ' (giảm chuyển động: nhảy thẳng tới số cuối)' : ' (tổng chạy số)'}`, async ({ page }) => {
+    test(`build picker: chọn 10 triệu đổi ảnh case, tên cấu hình và tổng tiền${reduced ? ' (giảm chuyển động: nhảy thẳng tới cuối)' : ' (ảnh mờ chéo, tổng chạy số)'}`, async ({ page }) => {
       if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.goto('/')
       await page.waitForLoadState('networkidle') // let React hydrate before clicking
       const build = page.locator('#home-prebuilt')
       await expect(build.getByRole('heading', { level: 2, name: 'Build PC theo ngân sách' })).toBeVisible()
-      // Third of the four options by default.
+      // Third of the four options by default; its case photo is the one showing.
       await expect(build.getByRole('radio', { name: '20 triệu' })).toBeChecked()
+      expect(await opacity(casePhoto(build, 20))).toBe(1)
+      expect(await opacity(casePhoto(build, 10))).toBe(0)
+      await expect(build.getByRole('link', { name: 'Tự chọn từng linh kiện' })).toHaveAttribute('href', '/build-pc')
       const name = build.locator('[data-build-name]')
       const total = build.locator('[data-build-total]')
       const [name0, total0] = [await name.innerText(), await total.innerText()]
       expect(total0).toMatch(/^[\d.]+₫$/)
 
       await recordTotals(total)
+      await recordFade(page)
       await build.getByRole('radio', { name: '10 triệu' }).check()
       await expect(name).not.toHaveText(name0)
       // The amount settles on the chosen PC's own price.
       const chosen = (await name.innerText()).trim()
       const pc = (await searchItems(page)).find((i) => i.name === chosen)
       expect(pc?.price, 'cấu hình 10 triệu có trong search-index').toEqual(expect.any(Number))
-      await expect(total).toHaveText(formatVnd(pc!.price!))
-      expect(formatVnd(pc!.price!)).not.toBe(total0)
+      const end = formatVnd(pc!.price!)
+      await expect(total).toHaveText(end)
+      expect(end).not.toBe(total0)
       await expect(build.getByRole('link', { name: 'Xem chi tiết cấu hình' })).toHaveAttribute('href', `/san-pham/${pc!.slug}`)
+      // The new case photo is the one showing now, the old one is gone.
+      await expect.poll(() => opacity(casePhoto(build, 10))).toBe(1)
+      await expect.poll(() => opacity(casePhoto(build, 20))).toBe(0)
 
       const seen = await totalsSeen(page)
-      if (reduced) expect(seen).toEqual([formatVnd(pc!.price!)])
-      else {
-        // Counted down through rounded amounts (whole thousands) to the new price.
-        expect(new Set(seen).size).toBeGreaterThan(3)
+      const halfway = (await fadeSeen(page)).some(([from, to]) => from > 0.05 && from < 0.95 && to > 0.05 && to < 0.95)
+      if (reduced) {
+        expect(seen).toEqual([end])
+        expect(halfway, 'không có khung hình nào hai ảnh cùng hiện một phần').toBe(false)
+      } else {
+        // Counted through at least one rounded amount (whole thousands) between the old and the new price.
+        expect(seen.some((t) => amount(t) < amount(total0) && amount(t) > amount(end))).toBe(true)
         for (const t of seen) expect(t).toMatch(/^[\d.]+\.000₫$/)
+        // Crossfade: on some frame both photos were partly visible.
+        expect(halfway, 'có khung hình hai ảnh cùng hiện một phần').toBe(true)
       }
     })
   }
+
+  test('build picker: phím mũi tên đổi mức; mức không có ảnh giữ khung và icon', async ({ page }) => {
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    const build = page.locator('#home-prebuilt')
+    const name = build.locator('[data-build-name]')
+    const stage = name.locator('..')
+    const name20 = await name.innerText()
+    await build.getByRole('radio', { name: '20 triệu' }).focus()
+    await page.keyboard.press('ArrowRight')
+    const r30 = build.getByRole('radio', { name: '30 triệu' })
+    await expect(r30).toBeChecked()
+    await expect(r30).toBeFocused()
+    expect(await r30.evaluate((el) => getComputedStyle(el.nextElementSibling!).outlineStyle)).toBe('solid')
+    await expect(name).not.toHaveText(name20)
+    // The 30 million PC has no photo: every photo fades out, the stage keeps its size and shows the icon.
+    await expect.poll(() => opacity(casePhoto(build, 20))).toBe(0)
+    await expect.poll(() => stage.locator('svg').evaluate((svg) => Number(getComputedStyle(svg.parentElement!).opacity))).toBe(1)
+    expect((await stage.boundingBox())!.height).toBeGreaterThan(300)
+    await page.keyboard.press('ArrowLeft')
+    await expect(build.getByRole('radio', { name: '20 triệu' })).toBeChecked()
+    await expect(name).toHaveText(name20)
+    await expect.poll(() => opacity(casePhoto(build, 20))).toBe(1)
+  })
+
+  const riseState = (cards: Locator) => cards.evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity))
+
+  test('dải Gaming: thẻ ẩn khi dải còn dưới màn hình, cuộn tới thì trồi lên lần lượt', async ({ page }) => {
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    const band = page.locator('#home-gaming')
+    const cards = band.locator('[data-rise]')
+    await expect(cards).toHaveCount(4)
+    await expect(band).toHaveAttribute('data-moment', 'armed')
+    expect(await riseState(cards)).toEqual(['0', '0', '0', '0'])
+    await band.scrollIntoViewIfNeeded()
+    await expect(band).toHaveAttribute('data-moment', 'done')
+    // 80ms apart, 600ms each.
+    expect(await cards.evaluateAll((els) => els.map((e) => getComputedStyle(e).animationDelay))).toEqual(['0s', '0.08s', '0.16s', '0.24s'])
+    expect(await cards.first().evaluate((e) => getComputedStyle(e).animationDuration)).toBe('0.6s')
+    await expect.poll(() => riseState(cards)).toEqual(['1', '1', '1', '1'])
+  })
+
+  test('dải Gaming: giảm chuyển động thì thẻ hiện ngay, không chờ cuộn', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    const band = page.locator('#home-gaming')
+    const cards = band.locator('[data-rise]')
+    await expect(cards).toHaveCount(4)
+    await expect(band).toHaveAttribute('data-moment', 'idle')
+    expect(await riseState(cards)).toEqual(['1', '1', '1', '1'])
+    expect(await cards.first().evaluate((e) => getComputedStyle(e).animationName)).toBe('none')
+  })
 
   test('đã xem: vào 2 trang sản phẩm rồi về trang chủ, mới xem trước', async ({ page }) => {
     const [a, b] = await searchItems(page)

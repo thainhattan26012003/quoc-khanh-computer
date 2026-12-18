@@ -120,6 +120,9 @@ export function BuildPicker({ tiers }: { tiers: BuildTier[] }) {
               })}
             </ul>
           ) : null}
+          <Link className={styles.detail} href={`/san-pham/${pc.slug}`}>
+            Xem chi tiết cấu hình <ArrowRight size={16} aria-hidden="true" />
+          </Link>
 
           <p className={styles.total}>
             <span>Tổng cả bộ, đã lắp</span>
@@ -132,8 +135,8 @@ export function BuildPicker({ tiers }: { tiers: BuildTier[] }) {
 
           <div className={styles.actions}>
             <ZaloButton variant="primary" label="Gửi cấu hình qua Zalo" text={buildZaloProductText({ name: pc.name, price: pc.price, url: `${origin}/san-pham/${pc.slug}` })} />
-            <Link className={styles.more} href={`/san-pham/${pc.slug}`}>
-              Xem chi tiết cấu hình <ArrowRight size={18} aria-hidden="true" />
+            <Link className={styles.more} href="/build-pc">
+              Tự chọn từng linh kiện
             </Link>
           </div>
         </div>

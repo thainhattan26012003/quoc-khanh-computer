@@ -233,6 +233,20 @@
   }
 }
 
+/* The chosen PC's own page, as a text link under its parts (the buttons below are Zalo and /build-pc, as in the mock). */
+.detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 /* ---- Total and actions ---- */
 .total {
   display: flex;
@@ -240,7 +254,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 12px;
-  margin: 16px 0 0;
+  margin: 4px 0 0;
 }
 
 .total span {

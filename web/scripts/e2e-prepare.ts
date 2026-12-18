@@ -7,7 +7,7 @@ import sharp from 'sharp'
 
 import config from '../src/payload.config'
 import { runSeed } from '../src/lib/sample/seed'
-import { GALLERY } from '../tests/e2e/gallery'
+import { GALLERY, PC_PHOTO_TIERS } from '../tests/e2e/gallery'
 
 const url = process.env.DATABASE_URL ?? ''
 const testUrl = process.env.DATABASE_URL_TEST ?? ''
@@ -52,6 +52,15 @@ for (const g of Object.values(GALLERY)) {
   if (!doc || doc.name !== g.name) throw new Error(`e2e-prepare: không thấy sản phẩm mẫu ${g.sku} (${g.name}) để gắn ảnh`)
   const images = photoIds.slice(0, g.photos).map((image) => ({ image }))
   await payload.update({ collection: 'products', id: doc.id, data: { images }, overrideAccess: true, context: ctx })
+}
+// One case photo each for the PCs of these price tiers (same clean-up as above: the name starts with e2e-gallery-).
+for (const [i, tier] of PC_PHOTO_TIERS.entries()) {
+  const data = await sharp({ create: { width: 400, height: 400, channels: 3, background: ['#d6e0ee', '#efd9c4'][i] } }).webp().toBuffer()
+  const name = `e2e-gallery-pc-${tier}.webp`
+  const m = await payload.create({ collection: 'media', data: { alt: name }, file: { data, mimetype: 'image/webp', name, size: data.length }, overrideAccess: true, context: ctx })
+  const pcs = await payload.find({ collection: 'products', where: { isPrebuiltPc: { equals: true }, priceTier: { equals: tier } }, limit: 0, pagination: false, depth: 0, overrideAccess: true })
+  if (pcs.docs.length === 0) throw new Error(`e2e-prepare: seed không có PC dựng sẵn mức ${tier} triệu để gắn ảnh`)
+  for (const pc of pcs.docs) await payload.update({ collection: 'products', id: pc.id, data: { images: [{ image: m.id as number }] }, overrideAccess: true, context: ctx })
 }
 
 // The seed already has dozens of in-stock products with compareAtPrice > price (home deals need 5). The biggest deal
