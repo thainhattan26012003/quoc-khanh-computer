@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock hiệu ứng: Quốc Khánh Computer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;
+--bg:#fff;--canvas:#f6f7f9;--soft:#fff4e6;--ink:#273449;--muted:#5b6478;--line:#e3e6eb;--chip:#cfd5de;--control:#7b8496;
+--accent:#f7941d;--on-accent:#273449;--accent-text:#a85400;--sale:#b42318;--stock:#0f7d45;--zalo:#0068ff;
+--stage:#eef1f5;--t-blue:#eaf1fc;--t-teal:#e6f4ef;--t-orange:#fff0dc;--t-sky:#e6f3fa;--t-amber:#fbf2dc;--t-slate:#eceff5;
+--sh-1:0 1px 2px rgba(39,52,73,.05),0 4px 12px rgba(39,52,73,.05);
+--sh-2:0 2px 4px rgba(39,52,73,.05),0 14px 30px rgba(39,52,73,.12);
+--ease-out:cubic-bezier(.23,1,.32,1);--max:1280px;--r:14px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:140px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+h1,h2,h3,p,ul{margin:0}
+ul{padding:0;list-style:none}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.num{font-variant-numeric:tabular-nums}
+svg{flex:none}
+[hidden]{display:none!important}
+
+/* ---------- mock bar (chỉ có trong mock) ---------- */
+.mockbar{background:#eceef2;font-size:13px;border-bottom:1px dashed #b8bfcb;position:relative;z-index:41}
+.mockbar .wrap{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding-top:6px;padding-bottom:6px}
+.mockbar b{font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--chip);border-radius:8px;overflow:hidden;background:#fff}
+.seg a{padding:4px 10px;text-decoration:none;min-height:30px;display:inline-flex;align-items:center}
+.seg [aria-current="page"]{background:var(--ink);color:#fff}
+.mockbar label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.mockbar .open-legend{border:1px solid var(--accent);background:#fff;border-radius:8px;padding:4px 10px;min-height:30px;cursor:pointer;font-weight:500}
+.mockbar .note{color:var(--muted)}
+.fxs{display:inline-flex;gap:4px;vertical-align:middle;margin-left:10px}
+.fx{width:24px;height:24px;border-radius:50%;border:2px solid var(--accent);background:#fff;color:var(--accent-text);font:600 12px/20px "IBM Plex Sans",sans-serif;text-align:center;padding:0;cursor:pointer;flex:none}
+html.nopins .fxs{display:none}
+
+/* ---------- header ---------- */
+.strip{background:var(--soft);font-size:13px}
+.strip .wrap{display:flex;justify-content:center;gap:6px 28px;flex-wrap:wrap;padding-top:7px;padding-bottom:7px}
+.strip span{display:inline-flex;align-items:center;gap:6px}
+.hdr{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);transition:box-shadow .25s ease}
+.hdr.scrolled{box-shadow:0 6px 18px rgba(39,52,73,.08);border-bottom-color:transparent}
+.hdr .row{display:flex;align-items:center;gap:24px;height:68px}
+.logo{font-size:20px;font-weight:600;text-decoration:none;white-space:nowrap}
+.logo span{color:var(--accent-text)}
+.search{flex:1;max-width:620px;display:flex;align-items:center;gap:10px;height:44px;padding:0 12px 0 14px;border:1px solid var(--control);border-radius:10px;background:#fff;color:var(--muted)}
+.search:focus-within{outline:2px solid var(--ink);outline-offset:1px}
+.search input{flex:1;border:0;outline:0;background:none;font-size:15px;color:var(--ink)}
+.search input::placeholder{color:var(--muted)}
+.hdr .zalo{margin-left:auto}
+.zalo{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:4px 16px 4px 12px;border-radius:10px;background:var(--zalo);color:#fff;text-decoration:none;line-height:1.2;white-space:nowrap;transition:transform .16s var(--ease-out),background-color .2s}
+.zalo b{display:block;font-weight:500;font-size:15px}.zalo small{font-size:12px}
+.icon-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:10px;background:none;cursor:pointer;color:var(--ink);transition:background-color .2s,transform .16s var(--ease-out)}
+.count{position:absolute;top:3px;right:1px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:600;line-height:19px;text-align:center}
+.count.bump{animation:bump .32s var(--ease-out)}
+@keyframes bump{35%{transform:scale(1.35)}}
+.nav{display:flex;gap:28px;height:46px;align-items:stretch}
+.nav a{position:relative;display:inline-flex;align-items:center;gap:4px;font-weight:500;text-decoration:none}
+.nav a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .28s var(--ease-out)}
+.nav a[aria-current="true"]::after{transform:scaleX(1)}
+.nav .chev{color:var(--muted)}
+.msearch{display:none}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid transparent;font-weight:500;text-decoration:none;cursor:pointer;white-space:nowrap;transition:transform .16s var(--ease-out),background-color .2s,border-color .2s,box-shadow .2s}
+.btn:active,.icon-btn:active,.zalo:active,.cart-add:active,.tile:active,.cat:active{transform:scale(.97)}
+.btn-buy{background:var(--accent);color:var(--on-accent)}
+.btn-line{background:#fff;border-color:var(--chip);color:var(--ink)}
+.btn-zalo{background:#fff;border-color:var(--zalo);color:var(--zalo)}
+.btn-zalo-solid{background:var(--zalo);color:#fff}
+.link{position:relative;color:var(--accent-text);font-weight:500;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.link::after{content:"";position:absolute;left:0;right:26px;bottom:-2px;height:1px;background:currentColor;transform:scaleX(1);transform-origin:left;transition:transform .28s var(--ease-out)}
+.link svg{transition:transform .2s var(--ease-out)}
+
+/* ---------- sections ---------- */
+main{display:block;padding-bottom:40px}
+.sec{padding:72px 0 0}
+.sec-h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+h2{font-size:28px;line-height:1.2;font-weight:500;letter-spacing:-.005em}
+.lead{color:var(--muted);margin-top:6px}
+
+/* ---------- hero + bento (1) ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:48px;align-items:center;padding-top:36px}
+.hero h1{font-size:clamp(30px,3.3vw,44px);line-height:1.13;font-weight:600;letter-spacing:-.012em}
+.hero .lead{font-size:18px;margin-top:14px}
+.big-search{margin-top:26px}
+.big-search label{display:block;font-size:14px;font-weight:500;margin-bottom:8px}
+.big-search .box{display:flex;align-items:center;gap:10px;height:56px;padding:0 6px 0 16px;border:1px solid var(--control);border-radius:12px;background:#fff;transition:box-shadow .2s}
+.big-search .box:focus-within{outline:2px solid var(--ink);outline-offset:1px;box-shadow:0 0 0 6px var(--soft)}
+.big-search input{flex:1;border:0;outline:0;font-size:16px}
+.big-search .btn{min-height:44px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.promise{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:26px;font-size:14px}
+.promise li{display:inline-flex;align-items:center;gap:8px}
+.promise svg{color:var(--accent-text)}
+.bento-wrap{position:relative}
+.bento-wrap .fxs{position:absolute;top:-34px;right:0;margin:0}
+.bento{display:grid;grid-template-columns:1.12fr 1fr;grid-template-rows:repeat(2,232px);gap:14px}
+.tile{position:relative;isolation:isolate;overflow:hidden;border-radius:18px;padding:20px 22px;text-decoration:none;background:var(--tint);display:flex;flex-direction:column;align-items:flex-start;transition:transform .22s var(--ease-out),box-shadow .22s}
+.tile::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(260px circle at var(--mx,50%) var(--my,40%),rgba(255,255,255,.9),rgba(255,255,255,0) 70%);opacity:0;transition:opacity .3s}
+.tile.big{grid-row:span 2}
+.tile .chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--accent-text);background:#fff;border-radius:999px;padding:3px 10px 3px 8px}
+.tile h3{position:relative;font-size:20px;font-weight:600;line-height:1.25;margin-top:10px;max-width:15em}
+.tile p{position:relative;font-size:14px;color:var(--muted);margin-top:4px;max-width:17em}
+.tile .t-price{font-size:22px;font-weight:600;color:var(--sale);margin-top:8px}
+.tile .t-price s{font-size:14px;font-weight:400;color:var(--muted);margin-left:8px}
+.tile .go{position:relative;margin-top:auto;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500}
+.tile .go svg{transition:transform .2s var(--ease-out)}
+.tile img{position:absolute;z-index:0;object-fit:contain;mix-blend-mode:multiply;transition:transform .45s var(--ease-out)}
+.tile.big img{left:6%;right:6%;bottom:14%;width:88%;height:54%}
+.tile.big .floor{left:20%;right:20%;bottom:12%}
+.tile.small{padding-right:48%}
+.tile.small img{right:1%;top:6%;width:50%;height:80%}
+.tile.small .floor{right:9%;width:34%;bottom:13%}
+.floor{position:absolute;z-index:0;height:16px;border-radius:50%;background:radial-gradient(closest-side,rgba(39,52,73,.22),rgba(39,52,73,0));transition:transform .45s var(--ease-out),opacity .45s}
+[data-enter]{animation:enter .62s var(--ease-out) backwards;animation-delay:calc(var(--i,0) * 80ms + 80ms)}
+@keyframes enter{from{opacity:0;transform:translateY(16px) scale(.985)}}
+
+/* ---------- categories (3) ---------- */
+.cats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.cat{position:relative;overflow:hidden;border-radius:16px;background:var(--tint);padding:12px 14px 16px;text-decoration:none;display:flex;flex-direction:column;align-items:center;text-align:center;transition:transform .22s var(--ease-out),box-shadow .22s}
+.cat img{width:82%;aspect-ratio:1;object-fit:contain;mix-blend-mode:multiply;transition:transform .45s var(--ease-out)}
+.cat b{font-weight:500;margin-top:4px;display:inline-flex;align-items:center;gap:4px}
+.cat b svg{width:16px;opacity:0;transform:translateX(-6px);transition:opacity .2s,transform .25s var(--ease-out)}
+.cat small{font-size:13px;color:var(--muted)}
+
+/* ---------- product card (2, 5, 6, 7, 8, 9) ---------- */
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;transition:opacity .16s ease,transform .22s var(--ease-out)}
+.grid.swap{opacity:0;transform:translateY(6px)}
+.card{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:var(--r);transition:transform .22s var(--ease-out),box-shadow .22s,border-color .22s}
+.card:active{transform:scale(.985)}
+.stage{position:relative;overflow:hidden;aspect-ratio:1;margin:8px 8px 0;border-radius:10px;container-type:size;display:grid;place-items:center;background:radial-gradient(ellipse 72% 62% at 50% 42%,#fff 0%,#fff 32%,var(--stage) 100%)}
+.obj{position:relative;width:min(84cqw,84cqh);aspect-ratio:1}
+.obj img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;transition:transform .4s var(--ease-out),opacity .18s ease}
+.obj .floor{left:22%;right:22%;bottom:1%}
+.badges{position:absolute;z-index:2;top:10px;left:10px;display:flex;gap:6px;pointer-events:none}
+.badge{position:relative;overflow:hidden;font:600 12px/1 "IBM Plex Sans",sans-serif;padding:5px 7px;border-radius:6px}
+.b-sale{background:var(--accent);color:var(--on-accent)}
+.b-sale::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.65) 50%,transparent 70%);transform:translateX(-120%)}
+.b-new{background:var(--soft);color:var(--accent-text)}
+.dots{position:absolute;z-index:2;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:5px;pointer-events:none}
+.dots i{width:16px;height:3px;border-radius:2px;background:var(--chip);transition:background-color .15s}
+.dots i.on{background:var(--ink)}
+.cmp{position:absolute;z-index:3;top:8px;right:8px;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px 0 8px;border-radius:999px;background:#fff;border:1px solid var(--chip);font-size:13px;cursor:pointer;opacity:0;transform:translateY(-4px);transition:opacity .18s,transform .22s var(--ease-out)}
+.cmp input{width:16px;height:16px;margin:0;accent-color:var(--accent-text)}
+.cmp:has(input:checked),.card:focus-within .cmp{opacity:1;transform:none}
+.cmp:has(input:checked){border-color:var(--accent-text);background:var(--soft)}
+.peek{position:absolute;z-index:2;left:8px;right:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px;max-height:25px;overflow:hidden;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .28s var(--ease-out);pointer-events:none}
+.peek span{font:12.5px/1.3 "IBM Plex Mono",monospace;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:6px;padding:3px 7px}
+.peek span:first-child{border-color:#e9c9a0;color:var(--accent-text)}
+.card:focus-within .peek{opacity:1;transform:none}
+.body{display:flex;flex-direction:column;gap:5px;flex:1;padding:12px 14px 14px}
+.card h3{font-size:15px;font-weight:500;line-height:1.38;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card h3 a{text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .32s var(--ease-out)}
+.card h3 a::after{content:"";position:absolute;inset:0;z-index:1;border-radius:var(--r)}
+.spec{font:13px/1.4 "IBM Plex Mono",monospace;color:var(--muted)}
+.price{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;margin-top:auto;padding-top:4px}
+.price b{font-size:18px;font-weight:600}
+.price .sale{color:var(--sale)}
+.price s{font-size:13px;color:var(--muted)}
+.save{font-size:13px;font-weight:500;color:var(--accent-text)}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+.stock{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--stock)}
+.stock::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.stock.low{color:var(--accent-text);font-weight:500}
+.cart-add{position:relative;z-index:2;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;border:1px solid var(--control);background:#fff;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s,transform .16s var(--ease-out)}
+.cart-add .ok{display:none}
+.cart-add.done{background:var(--stock);border-color:var(--stock);color:#fff}
+.cart-add.done .ok{display:block}.cart-add.done .cart{display:none}
+
+/* deals (4) */
+.deals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.card.big{grid-column:span 2;grid-row:span 2}
+.card.big .stage{aspect-ratio:auto;flex:1;min-height:300px;background:radial-gradient(ellipse 70% 64% at 50% 44%,#fff 0%,rgba(255,255,255,.7) 30%,var(--t-orange) 100%)}
+.card.big .obj{width:min(78cqw,88cqh)}
+.card.big .obj .floor{height:22px;bottom:4%}
+.card.big .body{flex:none;padding:16px 20px 20px;gap:8px}
+.card.big h3{font-size:20px;font-weight:600}
+.card.big .price b{font-size:28px}
+.card.big .price s{font-size:15px}
+.save-chip{display:inline-flex;align-items:center;gap:6px;width:fit-content;background:var(--soft);color:var(--accent-text);font-weight:500;font-size:14px;border-radius:8px;padding:4px 10px}
+.until{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.big-actions{position:relative;z-index:2;display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+
+/* tabs (10) */
+.tabs{position:relative;display:inline-flex;gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:10px 14px;min-height:44px;font-weight:500;color:var(--muted);cursor:pointer;transition:color .2s}
+.tabs button[aria-selected="true"]{color:var(--ink)}
+.tabs .ind{position:absolute;left:0;bottom:-1px;width:100px;height:2px;background:var(--accent);transform-origin:left;transition:transform .3s var(--ease-out)}
+
+/* build PC (11) */
+.build{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:stretch;background:var(--canvas);border-radius:22px;padding:32px}
+.build-stage{position:relative;overflow:hidden;min-height:440px;border-radius:18px;background:radial-gradient(ellipse 70% 62% at 50% 44%,#fff 0%,rgba(255,255,255,.75) 32%,var(--t-blue) 100%)}
+.build-stage img{position:absolute;left:14%;top:8%;width:72%;height:80%;object-fit:contain;mix-blend-mode:multiply;transition:opacity .35s ease,transform .5s var(--ease-out)}
+.build-stage img.out{opacity:0;transform:translateY(10px) scale(.97)}
+.build-stage .floor{left:26%;right:26%;bottom:6%;height:22px}
+.build-stage .tier{position:absolute;z-index:2;top:16px;left:16px;font-size:13px;font-weight:500;background:#fff;border-radius:999px;padding:4px 12px}
+.budget{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;margin-top:18px}
+.budget label{position:relative;display:grid;place-items:center;min-height:44px;border-radius:9px;font-weight:500;cursor:pointer;transition:background-color .2s,color .2s}
+.budget input{position:absolute;opacity:0;pointer-events:none}
+.budget label:has(input:checked){background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent-text)}
+.budget label:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:1px}
+.fit{font-size:14px;color:var(--muted);margin-top:12px}
+.parts{margin-top:14px;border-top:1px solid var(--line)}
+.parts li{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.parts li span:first-child{color:var(--muted);font-size:14px}
+.parts .val{font-family:"IBM Plex Mono",monospace;font-size:14px}
+.parts .val.flip{animation:flip .42s var(--ease-out) backwards;animation-delay:calc(var(--i) * 45ms)}
+@keyframes flip{from{opacity:0;transform:translateY(8px)}}
+.total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:16px}
+.total span{color:var(--muted)}
+.total b{font-size:30px;font-weight:600}
+.build-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+
+/* gaming band (12) */
+.band{background:var(--soft);margin-top:72px;padding:56px 0}
+.band-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px;align-items:center}
+.band-in .gcards{grid-column:1/-1;margin-top:8px}
+.band-art{position:relative;justify-self:end;width:min(100%,400px);aspect-ratio:4/3}
+.band-art img{position:relative;width:100%;height:100%;object-fit:cover;mix-blend-mode:multiply}
+.band-art .floor{left:18%;right:18%;bottom:4%;height:22px}
+.gcards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.armed:not(.in) .gcards .card{opacity:0}
+.in .gcards .card{animation:rise .6s var(--ease-out) backwards;animation-delay:calc(var(--i) * 80ms)}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+
+/* brands (13) */
+.brands{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:96px;padding:18px 22px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-decoration:none;transition:background-color .2s}
+.brand b{font-size:26px;font-weight:500;letter-spacing:-.01em;transition:color .2s}
+.brand small{font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.brand small svg{transition:transform .25s var(--ease-out)}
+
+/* recently viewed (14) */
+.recent{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.mini{position:relative;display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:12px;text-decoration:none;transition:border-color .2s,box-shadow .2s}
+.mini img{width:64px;height:64px;object-fit:contain;border-radius:8px;background:var(--stage);mix-blend-mode:multiply;flex:none}
+.mini span{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mini b{display:block;font-size:14px;font-weight:600;margin-top:2px}
+
+/* ---------- PDP (15, 16) ---------- */
+.crumb{display:flex;gap:8px;font-size:14px;color:var(--muted);padding-top:24px}
+.crumb a{text-decoration:none}
+.pdp{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;padding-top:18px}
+.zoom{position:relative;overflow:hidden;aspect-ratio:1;border:1px solid var(--line);border-radius:16px;background:radial-gradient(ellipse 72% 62% at 50% 44%,#fff 0%,#fff 35%,var(--stage) 100%);cursor:zoom-in}
+.zoom img{position:absolute;left:8%;top:8%;width:84%;height:84%;object-fit:contain;mix-blend-mode:multiply;transition:transform .25s var(--ease-out),opacity .16s ease}
+.zoom.on img{transform:scale(1.9)}
+.zoom .floor{left:26%;right:26%;bottom:4%;height:20px;transition:opacity .2s}
+.zoom.on .floor{opacity:0}
+.zoom .hint{position:absolute;z-index:2;right:12px;bottom:12px;font-size:12.5px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:8px;padding:4px 8px;color:var(--muted);transition:opacity .2s}
+.zoom.on .hint{opacity:0}
+.thumbs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:12px}
+.thumbs button{aspect-ratio:1;border:1px solid var(--line);border-radius:10px;background:var(--stage);padding:6px;cursor:pointer;transition:border-color .2s,transform .16s var(--ease-out)}
+.thumbs button img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.thumbs button[aria-current="true"]{border-color:var(--accent-text);box-shadow:inset 0 0 0 1px var(--accent-text)}
+.buy h1{font-size:28px;line-height:1.25;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips span{font:13px "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:8px;padding:4px 9px;background:var(--canvas)}
+.pricebox{margin-top:20px;background:var(--soft);border-radius:14px;padding:16px 18px}
+.pricebox .price b{font-size:30px}
+.pricebox .price s{font-size:15px}
+.pricebox .row2{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:6px;font-size:14px}
+.qty{display:inline-flex;align-items:center;border:1px solid var(--control);border-radius:10px;height:44px}
+.qty button{width:40px;height:42px;border:0;background:none;cursor:pointer}
+.qty input{width:40px;border:0;text-align:center;font-weight:500}
+.buy-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.buy-actions .btn-buy{flex:1;min-width:200px}
+.service{margin-top:20px;border:1px solid var(--line);border-radius:14px}
+.service li{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-bottom:1px solid var(--line);font-size:15px}
+.service li:last-child{border-bottom:0}
+.service svg{color:var(--accent-text);margin-top:2px}
+.specs{width:100%;border-collapse:collapse;font-size:15px}
+.specs th,.specs td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.specs th{width:34%;font-weight:500;color:var(--muted)}
+.specs tr:nth-child(even){background:var(--canvas)}
+.stickybar{position:fixed;z-index:35;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(39,52,73,.1);transform:translateY(110%);transition:transform .32s var(--ease-out)}
+.stickybar.show{transform:none}
+.stickybar .wrap{display:flex;align-items:center;gap:14px;min-height:72px}
+.stickybar img{width:52px;height:52px;object-fit:contain;mix-blend-mode:multiply;background:var(--stage);border-radius:8px}
+.stickybar .nm{flex:1;font-size:15px;font-weight:500;line-height:1.3}
+.stickybar .nm b{display:block;color:var(--sale);font-weight:600}
+
+/* ---------- compare tray, toast, legend ---------- */
+.tray{position:fixed;z-index:36;left:50%;bottom:16px;width:min(760px,calc(100% - 24px));transform:translate(-50%,140%);background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(39,52,73,.18);padding:12px;display:flex;align-items:center;gap:10px;transition:transform .35s var(--ease-out)}
+.tray.show{transform:translate(-50%,0)}
+.slot{position:relative;flex:1;display:flex;align-items:center;gap:8px;min-height:60px;padding:6px 8px;border:1px dashed var(--chip);border-radius:10px;font-size:13px;color:var(--muted)}
+.slot.full{border-style:solid;border-color:var(--line);color:var(--ink)}
+.slot img{width:46px;height:46px;object-fit:contain;mix-blend-mode:multiply;background:var(--stage);border-radius:6px}
+.slot span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+.slot.full{animation:pop .3s var(--ease-out)}
+@keyframes pop{from{transform:scale(.94);opacity:.4}}
+.tray .btn{flex:none}
+.toast{position:fixed;z-index:50;top:132px;right:24px;width:min(360px,calc(100% - 32px));display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px rgba(39,52,73,.16);padding:12px 14px;transform:translateY(-10px);opacity:0;pointer-events:none;transition:opacity .2s,transform .3s var(--ease-out)}
+.toast.show{opacity:1;transform:none;pointer-events:auto}
+.toast img{width:48px;height:48px;object-fit:contain;mix-blend-mode:multiply;background:var(--stage);border-radius:8px}
+.toast p{flex:1;font-size:14px;line-height:1.35}
+.toast a{font-size:14px}
+.legend{position:fixed;z-index:60;top:0;right:0;bottom:0;width:min(460px,100%);background:#fff;border-left:1px solid var(--line);box-shadow:-18px 0 40px rgba(39,52,73,.14);transform:translateX(105%);transition:transform .34s cubic-bezier(.32,.72,0,1);display:flex;flex-direction:column}
+.legend.show{transform:none}
+.legend header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
+.legend header h2{font-size:18px;font-weight:600}
+.legend .scroll{overflow:auto;padding:8px 18px 24px}
+.legend ol{list-style:none;padding:0;margin:0}
+.legend li{padding:14px 0;border-bottom:1px solid var(--line);scroll-margin-top:12px}
+.legend li.hl{animation:hl 1.6s ease}
+@keyframes hl{0%,40%{background:var(--soft)}}
+.legend h3{display:flex;gap:10px;align-items:center;font-size:16px;font-weight:600}
+.legend h3 .fx{cursor:default}
+.legend p{font-size:14px;margin-top:6px}
+.legend .why{color:var(--muted)}
+.legend .need{font-size:13.5px;background:var(--canvas);border-radius:8px;padding:6px 10px}
+.legend .see{margin-top:8px;border:0;background:none;padding:0;color:var(--accent-text);font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.legend .not{margin-top:18px;font-size:14px;background:var(--canvas);border-radius:12px;padding:12px 14px}
+.legend .not b{display:block;margin-bottom:4px}
+
+footer{background:var(--canvas);margin-top:72px;padding:40px 0;font-size:14px;color:var(--muted)}
+footer .wrap{display:grid;grid-template-columns:2fr 1fr 1fr;gap:24px}
+footer b{display:block;color:var(--ink);font-weight:500;margin-bottom:6px}
+
+/* ---------- hover: chỉ chuột thật ---------- */
+@media (hover:hover) and (pointer:fine){
+ .nav a:hover::after{transform:scaleX(1)}
+ .zalo:hover{background:#0058d6}
+ .icon-btn:hover{background:var(--canvas)}
+ .btn-buy:hover{background:#ffa133;box-shadow:0 6px 16px rgba(247,148,29,.3)}
+ .btn-line:hover{border-color:var(--control)}
+ .btn-zalo:hover{background:#f0f6ff}
+ .link:hover svg{transform:translateX(3px)}
+ .link::after{transform:scaleX(0)}
+ .link:hover::after{transform:scaleX(1)}
+ .tile:hover{transform:translateY(-3px);box-shadow:var(--sh-2)}
+ .tile:hover::before{opacity:1}
+ .tile:hover img{transform:translateY(-8px) scale(1.04)}
+ .tile:hover .floor{transform:scaleX(.82);opacity:.65}
+ .tile:hover .go svg{transform:translateX(4px)}
+ .cat:hover{transform:translateY(-3px);box-shadow:var(--sh-1)}
+ .cat:hover img{transform:translateY(-8px) scale(1.07)}
+ .cat:hover b svg{opacity:1;transform:none}
+ .card:hover{transform:translateY(-2px);box-shadow:var(--sh-2);border-color:transparent}
+ .card:hover .stage img{transform:translateY(-6px) scale(1.04)}
+ .card:hover .floor{transform:scaleX(.82);opacity:.6}
+ .card:hover h3 a{background-size:100% 1px}
+ .card:hover .peek{opacity:1;transform:none}
+ .card:hover .cmp{opacity:1;transform:none}
+ .card:hover .b-sale::after{transform:translateX(120%);transition:transform .8s var(--ease-out)}
+ .card:hover .cart-add:not(.done){border-color:var(--accent)}
+ .cart-add:not(.done):hover{background:var(--accent);border-color:var(--accent)}
+ .tabs button:hover{color:var(--ink)}
+ .budget label:hover{background:var(--canvas)}
+ .brand:hover{background:var(--canvas)}
+ .brand:hover b{color:var(--accent-text)}
+ .brand:hover small svg{transform:translateX(4px)}
+ .mini:hover{border-color:var(--control);box-shadow:var(--sh-1)}
+ .thumbs button:hover{border-color:var(--control)}
+}
+@media (hover:none){.cmp,.dots{display:none}}
+
+/* ---------- giảm chuyển động ---------- */
+html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition-duration:0s!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:0s!important}}
+
+/* ---------- màn nhỏ ---------- */
+@media (max-width:1100px){
+ .hero{grid-template-columns:1fr;gap:28px}
+ .bento-wrap .fxs{position:static;margin:0 0 8px}
+ .cats{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .grid,.deals,.gcards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .band-in{grid-template-columns:1fr}
+ .band-in{grid-template-columns:1fr}
+ .band-art{justify-self:start;width:min(100%,320px)}
+ .build{grid-template-columns:1fr;padding:20px}
+ .build-stage{min-height:320px}
+ .brands,.recent{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pdp{grid-template-columns:1fr;gap:28px}
+}
+@media (max-width:820px){
+ .nav,.hdr .row .search,.zalo small{display:none}
+ .hdr .row{gap:12px}
+ .msearch{display:flex;padding-bottom:10px}
+ .msearch .search{max-width:none}
+}
+@media (max-width:560px){
+ .wrap{padding:0 16px}
+ .sec{padding-top:52px}
+ h2{font-size:23px}
+ .strip .wrap{justify-content:flex-start;gap:4px 16px}
+ .strip .wrap span:nth-child(n+2){display:none}
+ .logo{font-size:17px}
+ .zalo .zt{display:none}.zalo{padding:0;width:44px;justify-content:center}
+ .cat{padding:10px 6px 12px}.cat b{font-size:14px}.cat b svg{display:none}.cat small{font-size:12px}
+ .bento{grid-template-columns:1fr 1fr;grid-template-rows:360px 210px}
+ .tile.big .mono{display:none}
+ .tile.big{grid-column:span 2;grid-row:auto}
+ .tile.small{padding:14px;padding-right:14px}
+ .tile.small img{right:6%;left:6%;top:auto;bottom:6%;width:88%;height:50%}
+ .tile.small .floor{left:24%;right:24%;width:auto;bottom:4%}
+ .tile.small h3{font-size:16px}.tile.small p{display:none}
+ .tile.big img{height:46%;bottom:13%}
+ .card.big .stage{min-height:230px}
+ .card.big h3{font-size:17px}
+ .card.big .price b{font-size:24px}
+ .body{padding:10px 10px 12px}
+ .card h3{font-size:14px}
+ .spec{font-size:12px}
+ .price b{font-size:16px}
+ .deals,.grid,.gcards{gap:10px}
+ .big-actions .btn{flex:1}
+ .brands{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .brand{min-height:76px;padding:12px 14px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
+ .brand b{font-size:20px}
+ .recent{grid-template-columns:1fr}
+ .budget{grid-template-columns:repeat(2,1fr)}
+ .total b{font-size:26px}
+ .build-actions .btn{flex:1}
+ footer .wrap{grid-template-columns:1fr}
+ .toast{top:auto;bottom:88px;right:16px}
+ .buy h1{font-size:23px}
+ .stickybar .nm{font-size:14px}
+ .tray .btn{padding:0 12px}
+ .slot span{display:none}
+}
+</style>
+</head>
+<body>
+<!--
+Mock hiệu ứng 18/12/2026. Giữ bảng màu 1 "Cam sáng" (không nền tối), IBM Plex.
+Dữ liệu sản phẩm, giá, tồn kho, ngày hết khuyến mãi đều là dữ liệu mẫu.
+Mỗi hiệu ứng có số; mở "Danh sách hiệu ứng" để xem căn cứ và chi phí làm.
+-->
+<div class="mockbar" id="top"><div class="wrap">
+ <b>Mock hiệu ứng</b>
+ <nav class="seg" aria-label="Trang trong mock"><a href="#trang-chu" data-view="home" aria-current="page">Trang chủ</a><a href="#san-pham" data-view="pdp">Trang sản phẩm</a></nav>
+ <label><input type="checkbox" id="pinsToggle" checked> Hiện số hiệu ứng</label>
+ <label><input type="checkbox" id="rmToggle"> Thử "giảm chuyển động"</label>
+ <button class="open-legend" type="button" id="openLegend">Danh sách 17 hiệu ứng</button>
+ <span class="note">Giá, tồn kho, ngày khuyến mãi là dữ liệu mẫu.</span>
+</div></div>
+
+<div class="strip"><div class="wrap">
+ <span data-i="truck" data-s="16">Giao và lắp đặt tận nơi trong nội thành Đà Nẵng</span>
+ <span data-i="clock" data-s="16">Mở cửa [giờ mở cửa]</span>
+ <span data-i="phone" data-s="16">Hotline [hotline]</span>
+</div></div>
+
+<header class="hdr" id="hdr">
+ <div class="wrap row">
+  <a class="logo" href="#trang-chu">Quốc Khánh <span>Computer</span></a>
+  <label class="search"><span data-i="search"></span><input type="search" placeholder="Tìm laptop, VGA, bàn phím..." aria-label="Tìm sản phẩm"></label>
+  <a class="zalo" href="#" data-mock="Nút này mở Zalo của chủ cửa hàng." aria-label="Zalo tư vấn"><span data-i="chat"></span><span class="zt"><b>Zalo tư vấn</b><small>Trả lời [giờ trả lời]</small></span></a>
+  <button class="icon-btn" type="button" id="cartBtn" aria-label="Giỏ hàng" data-mock="Ngăn giỏ hàng giữ như bản hiện tại."><span data-i="cart" data-s="22"></span><span class="count num" id="count" hidden>0</span></button>
+ </div>
+ <div class="wrap msearch"><label class="search"><span data-i="search"></span><input type="search" placeholder="Tìm laptop, VGA, bàn phím..." aria-label="Tìm sản phẩm"></label></div>
+ <div class="wrap"><nav class="nav" aria-label="Danh mục">
+  <a href="#" data-mock="Mega menu giữ như bản hiện tại.">Laptop <span class="chev" data-i="chev" data-s="16"></span></a>
+  <a href="#" data-mock="Mega menu giữ như bản hiện tại.">PC <span class="chev" data-i="chev" data-s="16"></span></a>
+  <a href="#" data-mock="Mega menu giữ như bản hiện tại.">Linh kiện <span class="chev" data-i="chev" data-s="16"></span></a>
+  <a href="#" data-mock="Mega menu giữ như bản hiện tại.">Màn hình</a>
+  <a href="#gaming">Gear <span class="chev" data-i="chev" data-s="16"></span></a>
+  <a href="#" data-mock="Mega menu giữ như bản hiện tại.">Phụ kiện &amp; mạng <span class="chev" data-i="chev" data-s="16"></span></a>
+  <span class="fxs" style="align-self:center"><button class="fx" type="button" data-fx="17">17</button></span>
+ </nav></div>
+</header>
+
+<main>
+<!-- ================= TRANG CHỦ ================= -->
+<div id="view-home">
+<div class="wrap">
+ <section class="hero" id="hero" aria-labelledby="h-hero">
+  <div>
+   <h1 id="h-hero">Laptop, PC và linh kiện, giao và lắp đặt tận nơi trong nội thành Đà Nẵng</h1>
+   <p class="lead">Tư vấn và nhận đặt hàng trực tiếp qua Zalo với chủ cửa hàng.</p>
+   <form class="big-search" role="search" onsubmit="event.preventDefault()">
+    <label for="q">Tìm laptop, PC, linh kiện</label>
+    <div class="box"><span data-i="search"></span><input id="q" type="search" placeholder="Ví dụ: laptop văn phòng, RTX 4060, chuột Logitech"><button class="btn btn-buy" type="submit">Tìm</button></div>
+   </form>
+   <div class="hero-actions"><a class="btn btn-zalo" href="#" data-mock="Nút này mở Zalo của chủ cửa hàng."><span data-i="chat"></span>Hỏi cửa hàng qua Zalo</a><a class="btn btn-line" href="#build">Build PC theo ngân sách</a></div>
+   <ul class="promise">
+    <li><span data-i="truck" data-s="18"></span>Giao và lắp đặt tận nơi</li>
+    <li><span data-i="chat" data-s="18"></span>Tư vấn trực tiếp qua Zalo</li>
+    <li><span data-i="wallet" data-s="18"></span>Trả tiền khi nhận hoặc chuyển khoản</li>
+   </ul>
+  </div>
+  <div class="bento-wrap">
+   <span class="fxs"><button class="fx" type="button" data-fx="1">1</button><button class="fx" type="button" data-fx="2">2</button></span>
+   <div class="bento">
+    <a class="tile big" href="#deals" style="--tint:var(--t-orange);--i:0" data-enter>
+     <span class="chip"><span data-i="tag" data-s="15"></span>Giá tốt tuần này</span>
+     <h3>Laptop gaming ASUS ROG Strix G16</h3>
+     <p class="mono" style="font-size:13px">i7-13650HX · RTX 4060 · 16GB</p>
+     <p class="t-price num">39.990.000đ<s>43.990.000đ</s></p>
+     <span class="floor" aria-hidden="true"></span>
+     <img src="img/lgm-003-1.webp" alt="Laptop ASUS ROG Strix G16" width="560" height="560">
+     <span class="go">Xem các deal <span data-i="arrow" data-s="16"></span></span>
+    </a>
+    <a class="tile small" href="#build" style="--tint:var(--t-blue);--i:1" data-enter>
+     <h3>Build PC theo ngân sách</h3>
+     <p>Từ 8.990.000đ, lắp và cài sẵn, mang tới tận bàn.</p>
+     <span class="floor" aria-hidden="true"></span>
+     <img src="img/cas-003-1.webp" alt="Case PC dựng sẵn" width="560" height="560">
+     <span class="go">Chọn mức tiền <span data-i="arrow" data-s="16"></span></span>
+    </a>
+    <a class="tile small" href="#gaming" style="--tint:var(--t-teal);--i:2" data-enter>
+     <h3>Gear gaming</h3>
+     <p>Logitech, ASUS ROG, HyperX, Akko.</p>
+     <span class="floor" aria-hidden="true"></span>
+     <img src="img/hdp-002-1.webp" alt="Tai nghe gaming Logitech G Pro X 2" width="560" height="560">
+     <span class="go">Xem gear <span data-i="arrow" data-s="16"></span></span>
+    </a>
+   </div>
+  </div>
+ </section>
+
+ <section class="sec" id="cats-sec" aria-labelledby="h-cats">
+  <div class="sec-h"><h2 id="h-cats">Danh mục<span class="fxs"><button class="fx" type="button" data-fx="3">3</button></span></h2></div>
+  <div class="cats" id="cats"></div>
+ </section>
+
+ <section class="sec" id="deals" aria-labelledby="h-deals">
+  <div class="sec-h"><div><h2 id="h-deals">Giá tốt tuần này<span class="fxs"><button class="fx" type="button" data-fx="4">4</button></span></h2><p class="lead">Giá giảm đến hết Chủ nhật 21/12. Số chiếc còn lại lấy từ kho của cửa hàng.</p></div><a class="link" href="#" data-mock="Trang danh sách deal.">Xem tất cả deal <span data-i="arrow" data-s="18"></span></a></div>
+  <div class="deals" id="dealGrid"></div>
+ </section>
+
+ <section class="sec" id="feat" aria-labelledby="h-feat">
+  <div class="sec-h"><h2 id="h-feat">Sản phẩm nổi bật<span class="fxs"><button class="fx" type="button" data-fx="5">5</button><button class="fx" type="button" data-fx="6">6</button><button class="fx" type="button" data-fx="7">7</button><button class="fx" type="button" data-fx="8">8</button><button class="fx" type="button" data-fx="9">9</button><button class="fx" type="button" data-fx="10">10</button></span></h2>
+   <div class="tabs" role="tablist" aria-label="Sản phẩm nổi bật" id="tabs"><button type="button" role="tab" aria-selected="true" data-tab="best">Bán chạy</button><button type="button" role="tab" aria-selected="false" data-tab="new">Mới về</button><span class="ind" id="ind" aria-hidden="true"></span></div>
+  </div>
+  <div class="grid" id="featGrid" role="tabpanel" aria-labelledby="h-feat"></div>
+ </section>
+
+ <section class="sec" id="build" aria-labelledby="h-build">
+  <div class="build">
+   <div class="build-stage" id="buildStage">
+    <span class="tier" id="tierName">PC Gaming Mid</span>
+    <span class="floor" aria-hidden="true"></span>
+    <img id="caseA" src="img/cas-003-1.webp" alt="Case của cấu hình đang chọn" width="560" height="560">
+    <img id="caseB" class="out" src="img/cas-003-1.webp" alt="" aria-hidden="true" width="560" height="560">
+   </div>
+   <div>
+    <h2 id="h-build">Build PC theo ngân sách<span class="fxs"><button class="fx" type="button" data-fx="11">11</button></span></h2>
+    <p class="lead">Chọn mức tiền, xem linh kiện cửa hàng sẽ lắp. Gửi qua Zalo để chủ cửa hàng chỉnh theo nhu cầu.</p>
+    <fieldset class="budget" style="border:0;margin:18px 0 0" id="budget">
+     <legend class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Mức ngân sách</legend>
+    </fieldset>
+    <p class="fit" id="fit"></p>
+    <ul class="parts" id="parts"></ul>
+    <div class="total"><span>Tổng cả bộ, đã lắp</span><b class="num" id="total" data-v="0">0đ</b></div>
+    <div class="build-actions"><a class="btn btn-zalo-solid" href="#" data-mock="Mở Zalo với nội dung cấu hình đã chọn."><span data-i="chat"></span>Gửi cấu hình qua Zalo</a><a class="btn btn-line" href="#" data-mock="Trang /build-pc để tự chọn từng linh kiện.">Tự chọn từng linh kiện</a></div>
+   </div>
+  </div>
+ </section>
+</div>
+
+<section class="band" id="gaming" aria-labelledby="h-game">
+ <div class="wrap band-in">
+  <div>
+   <h2 id="h-game">Gaming và gear<span class="fxs"><button class="fx" type="button" data-fx="12">12</button></span></h2>
+   <p class="lead">Bàn phím, chuột, tai nghe và laptop gaming. Cần cấu hình riêng thì nhắn Zalo cho cửa hàng.</p>
+   <p style="margin-top:14px"><a class="link" href="#" data-mock="Trang danh mục Gear.">Xem tất cả gear <span data-i="arrow" data-s="18"></span></a></p>
+  </div>
+  <div class="band-art"><span class="floor" aria-hidden="true"></span><img src="img/key-009-1.webp" alt="Bàn phím Corsair K70 RGB" width="560" height="560"></div>
+  <div class="grid gcards" id="gameGrid"></div>
+ </div>
+</section>
+
+<div class="wrap">
+ <section class="sec" id="brands-sec" aria-labelledby="h-brands">
+  <div class="sec-h"><h2 id="h-brands">Mua theo hãng<span class="fxs"><button class="fx" type="button" data-fx="13">13</button></span></h2></div>
+  <div class="brands" id="brands"></div>
+ </section>
+ <section class="sec" id="recent-sec" aria-labelledby="h-recent">
+  <div class="sec-h"><h2 id="h-recent">Bạn vừa xem<span class="fxs"><button class="fx" type="button" data-fx="14">14</button></span></h2><button class="link" type="button" style="border:0;background:none;cursor:pointer" data-mock="Xóa danh sách đã xem trên máy này.">Xóa danh sách</button></div>
+  <div class="recent" id="recent"></div>
+ </section>
+</div>
+</div>
+
+<!-- ================= TRANG SẢN PHẨM ================= -->
+<div id="view-pdp" hidden>
+<div class="wrap">
+ <nav class="crumb" aria-label="Đường dẫn"><a href="#trang-chu">Trang chủ</a><span aria-hidden="true">/</span><a href="#" data-mock="Danh mục Màn hình.">Màn hình</a><span aria-hidden="true">/</span><span>Dell SE2426H</span></nav>
+ <section class="pdp" aria-labelledby="h-pdp">
+  <div>
+   <span class="fxs" style="margin:0 0 8px"><button class="fx" type="button" data-fx="15">15</button><button class="fx" type="button" data-fx="16">16</button></span>
+   <div class="zoom" id="zoom"><span class="floor" aria-hidden="true"></span><img id="mainImg" src="img/dell2426-5.webp" alt="Màn hình Dell SE2426H, mặt trước" width="560" height="560"><span class="hint">Rê chuột để phóng to</span></div>
+   <div class="thumbs" id="thumbs"></div>
+  </div>
+  <div class="buy">
+   <h1 id="h-pdp">Màn hình Dell SE2426H 23.8 inch Full HD 144Hz IPS</h1>
+   <div class="chips"><span>23.8"</span><span>FHD 1920×1080</span><span>IPS</span><span>144Hz</span><span>FreeSync</span></div>
+   <div class="pricebox">
+    <p class="price num"><b class="sale">2.590.000đ</b><s>2.890.000đ</s><span class="badge b-sale">-10%</span></p>
+    <div class="row2"><span class="save">Tiết kiệm 300.000đ</span><span class="stock">Còn 6 chiếc tại cửa hàng</span><span class="until"><span data-i="clock" data-s="15"></span>Giá giảm đến hết 21/12</span></div>
+   </div>
+   <div class="buy-actions">
+    <div class="qty"><button type="button" aria-label="Bớt một">−</button><input value="1" aria-label="Số lượng" inputmode="numeric"><button type="button" aria-label="Thêm một">+</button></div>
+    <button class="btn btn-buy" type="button" id="buyBtn" data-add="dell2426"><span data-i="cart"></span>Thêm vào giỏ</button>
+    <a class="btn btn-zalo" href="#" data-mock="Nút này mở Zalo của chủ cửa hàng."><span data-i="chat"></span>Hỏi qua Zalo</a>
+   </div>
+   <ul class="service">
+    <li><span data-i="truck"></span><span>Giao và lắp đặt tận nơi trong nội thành Đà Nẵng</span></li>
+    <li><span data-i="shield"></span><span>Bảo hành 36 tháng tại cửa hàng</span></li>
+    <li><span data-i="refresh"></span><span>Đổi mới trong 7 ngày nếu lỗi do nhà sản xuất</span></li>
+    <li><span data-i="wallet"></span><span>Trả tiền khi nhận hàng hoặc chuyển khoản</span></li>
+   </ul>
+  </div>
+ </section>
+ <section class="sec" aria-labelledby="h-spec">
+  <div class="sec-h"><h2 id="h-spec">Thông số kỹ thuật</h2></div>
+  <table class="specs"><tbody>
+   <tr><th scope="row">Kích thước</th><td>23.8 inch</td></tr>
+   <tr><th scope="row">Độ phân giải</th><td>1920 × 1080 (Full HD)</td></tr>
+   <tr><th scope="row">Tấm nền</th><td>IPS</td></tr>
+   <tr><th scope="row">Tần số quét</th><td>144Hz</td></tr>
+   <tr><th scope="row">Cổng kết nối</th><td>1 × HDMI 1.4, 1 × VGA</td></tr>
+   <tr><th scope="row">Treo tường</th><td>VESA 100 × 100</td></tr>
+  </tbody></table>
+ </section>
+ <section class="sec" aria-labelledby="h-rel">
+  <div class="sec-h"><h2 id="h-rel">Sản phẩm liên quan</h2></div>
+  <div class="grid" id="relGrid"></div>
+ </section>
+</div>
+<div class="stickybar" id="stickybar" aria-hidden="true"><div class="wrap">
+ <img src="img/dell2426-5.webp" alt="" width="52" height="52">
+ <p class="nm">Màn hình Dell SE2426H 23.8" 144Hz<b class="num">2.590.000đ</b></p>
+ <button class="btn btn-buy" type="button" data-add="dell2426" tabindex="-1"><span data-i="cart"></span>Thêm vào giỏ</button>
+</div></div>
+</div>
+</main>
+
+<footer><div class="wrap">
+ <div><b>Quốc Khánh Computer</b>Laptop, PC, linh kiện và gear tại Đà Nẵng. Giao và lắp đặt tận nơi trong nội thành.</div>
+ <div><b>Chính sách</b>Bảo hành · Đổi trả · Giao hàng</div>
+ <div><b>Liên hệ</b>Zalo [số Zalo] · Hotline [hotline]</div>
+</div></footer>
+
+<div class="tray" id="tray" aria-label="Khay so sánh" role="region">
+ <div class="slot" data-slot>Chọn sản phẩm</div><div class="slot" data-slot>Chọn sản phẩm</div><div class="slot" data-slot>Chọn sản phẩm</div>
+ <button class="btn btn-line" type="button" id="cmpGo" data-mock="Trang so sánh: bảng thông số đặt cạnh nhau.">So sánh</button>
+ <button class="icon-btn" type="button" id="cmpClear" aria-label="Bỏ hết sản phẩm khỏi khay so sánh"><span data-i="x"></span></button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<aside class="legend" id="legend" aria-labelledby="h-legend" tabindex="-1" inert>
+ <header><h2 id="h-legend">17 hiệu ứng trong mock</h2><button class="icon-btn" type="button" id="closeLegend" aria-label="Đóng danh sách"><span data-i="x"></span></button></header>
+ <div class="scroll">
+  <p style="font-size:14px;color:var(--muted);margin-top:10px">Mỗi mục: làm gì, vì sao (nguồn), và cần gì để làm thật. Bấm "Xem trên trang" để tới chỗ đó.</p>
+  <ol id="fxList"></ol>
+  <div class="not"><b>Cố ý không thêm</b>Banner chạy tự động, đếm ngược, "đã bán x/y suất", pop-up khi vào trang, tuyết rơi, viền RGB chạy quanh thẻ, nghiêng 3D theo chuột, chữ trôi theo cuộn, thẻ nào cũng mờ dần khi cuộn tới. Lý do ở nghiên cứu đối thủ mục 5.</div>
+ </div>
+</aside>
+
+<script>
+const I = {
+search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+cart:'<path d="M3 4h2l2.4 11h11L21 8H6.2"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
+chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>',
+truck:'<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+phone:'<path d="M5 4h4l1.5 4.5-2.3 1.4a11 11 0 0 0 5.9 5.9l1.4-2.3L20 15v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
+shield:'<path d="M12 3 4.5 6v5.5c0 4.4 3.2 8 7.5 9.5 4.3-1.5 7.5-5.1 7.5-9.5V6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/>',
+wallet:'<path d="M3.5 7.5h17v12h-17z"/><path d="M3.5 7.5 16 4v3.5"/><path d="M16 13.5h1.5"/>',
+arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+x:'<path d="M6 6l12 12M18 6 6 18"/>',
+check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4.5V9h-4.5"/>',
+tag:'<path d="M3.5 12.5V4h8.5l8.5 8.5-8 8z"/><circle cx="8" cy="8.5" r="1.4"/>',
+chev:'<path d="m7 10 5 5 5-5"/>'
+};
+const ico = (n, s = 20, cls = '') => `<svg class="${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const paint = (root = document) => root.querySelectorAll('[data-i]').forEach((el) => { if (!el.dataset.done) { el.insertAdjacentHTML('afterbegin', ico(el.dataset.i, +el.dataset.s || 20)); el.dataset.done = 1; } });
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => n.toLocaleString('vi-VN') + 'đ';
+const rm = () => document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* dữ liệu mẫu: tên, thông số, giá, giá gốc, 2 thông tin phụ, bảo hành (tháng), tồn kho, nhãn */
+const P = {
+'lgm-003':{n:'Laptop gaming ASUS ROG Strix G16 G614JV',s:'i7-13650HX · RTX 4060 · 16GB',p:39990000,c:43990000,x:['16" 165Hz','2,5 kg'],w:24,q:3},
+'lvp-001':{n:'Laptop Dell Inspiron 15 3530',s:'i5-1334U · 16GB · 512GB',p:14490000,c:15940000,x:['15.6" 120Hz','1,6 kg'],w:12,q:9},
+'mon-002':{n:'Màn hình LG 27GS60F-B 27" IPS 180Hz',s:'27" · FHD · IPS · 180Hz',p:4590000,c:5050000,x:['1ms','HDR10'],w:24,q:8},
+'ssd-002':{n:'Samsung SSD 990 Pro NVMe M.2 1TB',s:'M.2 NVMe Gen4 · 1TB · 7450MB/s',p:3990000,c:4390000,x:['Ghi 6900MB/s','PCIe 4.0'],w:60,q:12},
+'vga-002':{n:'Card màn hình ASUS DUAL GeForce RTX 4060 OC 8GB',s:'RTX 4060 · 8GB GDDR6',p:8490000,c:9340000,x:['Dài 227mm','Nguồn từ 550W'],w:36,q:4},
+'mou-004':{n:'Chuột Logitech MX Master 3S',s:'Bluetooth · 8000 DPI · Yên tĩnh',p:2290000,c:2520000,x:['Sạc USB-C','3 thiết bị'],w:12,q:10},
+'psu-002':{n:'Nguồn Corsair RM750e 750W',s:'750W · 80 Plus Gold · Full modular',p:2990000,c:3290000,x:['ATX 3.0','Quạt 120mm'],w:84,q:5},
+'ram-005':{n:'RAM Corsair Vengeance RGB 32GB (2x16GB) DDR5 6000',s:'32GB · DDR5 · 6000MHz',p:3390000,x:['CL36','Intel XMP 3.0'],w:36,q:7},
+'dell2426':{n:'Màn hình Dell SE2426H 23.8" FHD 144Hz IPS',s:'23.8" · FHD · IPS · 144Hz',p:2590000,c:2890000,x:['FreeSync','VESA 100'],w:36,q:6,imgs:[5,6,7,8]},
+'lmn-001':{n:'Laptop Apple MacBook Air 13 M4',s:'M4 · 16GB · 256GB',p:25990000,x:['13.6" Retina','1,24 kg'],w:12,q:2,tag:'new'},
+'key-012':{n:'Bàn phím ASUS ROG Falchion RX Low Profile',s:'Cơ · Low profile · 2.4GHz',p:3890000,x:['65%','Pin 430 giờ'],w:24,q:6,tag:'new'},
+'hdp-002':{n:'Tai nghe Logitech G Pro X 2 Lightspeed',s:'Wireless · Driver Graphene 50mm',p:5490000,x:['Pin 50 giờ','Bluetooth'],w:24,q:7},
+'cam-004':{n:'Webcam Logitech Brio 4K',s:'4K · HDR · Windows Hello',p:4290000,x:['Mic kép','Kẹp màn hình'],w:12,q:6,tag:'new'},
+'lgm-002':{n:'Laptop gaming ASUS TUF Gaming A15 FA506NF',s:'R5-7535HS · RTX 2050 · 16GB',p:18490000,x:['15.6" 144Hz','2,3 kg'],w:24,q:8},
+'mou-012':{n:'Chuột Pulsar X2 Mini',s:'Wireless · 26000 DPI · 52g',p:2190000,x:['Đối xứng','USB-C'],w:12,q:6,tag:'new'},
+'rtr-007':{n:'Router ASUS RT-AX86U Pro',s:'AX5700 · 2.5G · Gaming',p:5490000,x:['Wi-Fi 6','4 cổng LAN'],w:36,q:6},
+'pad-005':{n:'Lót chuột SteelSeries QcK Heavy XXL',s:'900 x 400mm · Vải dày',p:890000,c:980000,x:['Dày 6mm','Đế cao su'],w:0,q:15},
+'mou-003':{n:'Chuột Logitech G Pro X Superlight 2',s:'Wireless · 32000 DPI · 60g',p:3490000,c:3890000,x:['Pin 95 giờ','Lightspeed'],w:24,q:9},
+'hdp-005':{n:'Tai nghe HyperX Cloud II Wireless',s:'Wireless · 7.1 · 30 giờ',p:3290000,x:['Mic tháo rời','2.4GHz'],w:24,q:8},
+'lgm-001':{n:'Laptop gaming ASUS TUF Gaming F15 FX507ZC4',s:'i5-12500H · RTX 3050 · 16GB',p:20990000,c:22990000,x:['15.6" 144Hz','2,2 kg'],w:24,q:4},
+'key-001':{n:'Bàn phím Akko 3068B Plus',s:'Cơ · Bluetooth/2.4GHz · Hot-swap',p:1590000,x:['65%','Pin 1800mAh'],w:12,q:11},
+'spk-003':{n:'Loa Logitech Z623 2.1',s:'2.1 · 200W · THX',p:3290000,c:3590000,x:['Sub 8 inch','Cổng RCA'],w:24,q:2,tag:'new'}
+};
+const imgsOf = (k) => (P[k].imgs ? P[k].imgs.map((i) => `img/${k}-${i}.webp`) : [`img/${k}-1.webp`]);
+const off = (x) => (x.c ? Math.round((1 - x.p / x.c) * 100) : 0);
+
+const card = (k, cls = '', i = 0) => {
+ const x = P[k], o = off(x), im = imgsOf(k);
+ const low = x.q && x.q <= 5;
+ const peek = [x.w ? `Bảo hành ${x.w} tháng` : '', ...(x.x || [])].filter(Boolean);
+ const big = cls === ' big';
+ return `<article class="card${cls}" data-k="${k}" style="--i:${i}">
+ <div class="stage"${im.length > 1 ? ` data-imgs="${im.join(',')}"` : ''}>
+  <div class="obj"><span class="floor" aria-hidden="true"></span><img src="${im[0]}" alt="" width="560" height="560" loading="lazy"></div>
+  ${(o || x.tag) ? `<div class="badges">${o ? `<span class="badge b-sale num">-${o}%</span>` : ''}${x.tag ? '<span class="badge b-new">Mới</span>' : ''}</div>` : ''}
+  ${im.length > 1 ? `<span class="dots" aria-hidden="true">${im.map((_, j) => `<i${j ? '' : ' class="on"'}></i>`).join('')}</span>` : ''}
+  <label class="cmp"><input type="checkbox" data-cmp="${k}">So sánh</label>
+  ${big ? '' : `<span class="peek">${peek.map((t) => `<span>${t}</span>`).join('')}</span>`}
+ </div>
+ <div class="body">
+  <h3><a href="#san-pham">${x.n}</a></h3>
+  <p class="spec">${x.s}</p>
+  <p class="price num">${o ? `<b class="sale">${fmt(x.p)}</b><s>${fmt(x.c)}</s>` : `<b>${fmt(x.p)}</b>`}</p>
+  ${big ? `<span class="save-chip num">Tiết kiệm ${fmt(x.c - x.p)}</span>
+  <p class="until"><span data-i="clock" data-s="15"></span>Giá giảm đến hết Chủ nhật 21/12 · <span class="stock low" style="margin-left:2px">Còn ${x.q} chiếc tại cửa hàng</span></p>
+  <div class="big-actions"><button class="btn btn-buy" type="button" data-add="${k}"><span data-i="cart"></span>Thêm vào giỏ</button><a class="btn btn-zalo" href="#" data-mock="Nút này mở Zalo của chủ cửa hàng."><span data-i="chat"></span>Hỏi qua Zalo</a></div>`
+  : `${o ? `<p class="save num">Tiết kiệm ${fmt(x.c - x.p)}</p>` : ''}
+  <div class="foot"><span class="stock${low ? ' low' : ''}">${low ? `Còn ${x.q} chiếc` : 'Còn hàng'}</span><button class="cart-add" type="button" data-add="${k}" aria-label="Thêm ${x.n} vào giỏ">${ico('cart', 20, 'cart')}${ico('check', 20, 'ok')}</button></div>`}
+ </div></article>`;
+};
+
+/* danh mục (3) */
+const cats = [['Laptop','lvp-008','--t-sky',214],['PC','pmb-008','--t-slate',36],['Linh kiện','vga-007','--t-blue',388],['Màn hình','mon-001','--t-teal',57],['Gear','hdp-005','--t-orange',241],['Phụ kiện & mạng','rtr-007','--t-amber',155]];
+$('cats').innerHTML = cats.map(([n, img, t, c]) => `<a class="cat" href="#" data-mock="Trang danh mục ${n}." style="--tint:var(${t})"><img src="img/${img}-1.webp" alt="" width="560" height="560" loading="lazy"><b>${n}${ico('arrow', 16)}</b><small class="num">${c} sản phẩm</small></a>`).join('');
+
+/* deal (4) */
+$('dealGrid').innerHTML = card('lgm-003', ' big') + ['vga-002','mon-002','mou-003','psu-002'].map((k, i) => card(k, '', i)).join('');
+
+/* nổi bật + tab (10) */
+const feat = { best: ['dell2426','lvp-001','ssd-002','ram-005','mou-004','lgm-002','hdp-005','key-001'], new: ['lmn-001','key-012','hdp-002','cam-004','mou-012','rtr-007','pad-005','spk-003'] };
+const tabs = $('tabs'), ind = $('ind'), fg = $('featGrid');
+const moveInd = () => { const s = tabs.querySelector('[aria-selected="true"]'); ind.style.transform = `translateX(${s.offsetLeft}px) scaleX(${s.offsetWidth / 100})`; };
+const fill = (t) => { fg.innerHTML = feat[t].map((k, i) => card(k, '', i)).join(''); paint(fg); syncCmp(); };
+tabs.addEventListener('click', (e) => {
+ const b = e.target.closest('[data-tab]'); if (!b || b.getAttribute('aria-selected') === 'true') return;
+ tabs.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', x === b)); moveInd();
+ if (rm()) { fill(b.dataset.tab); return; }
+ fg.classList.add('swap'); setTimeout(() => { fill(b.dataset.tab); requestAnimationFrame(() => fg.classList.remove('swap')); }, 160);
+});
+
+/* gaming (12) */
+$('gameGrid').innerHTML = ['mou-003','hdp-005','lgm-001','key-001'].map((k, i) => card(k, '', i)).join('');
+$('relGrid').innerHTML = ['mon-002','lvp-001','mou-004','key-001'].map((k, i) => card(k, '', i)).join('');
+
+/* hãng (13) */
+$('brands').innerHTML = [['ASUS',132],['Dell',64],['Logitech',88],['Corsair',41],['Samsung',37],['LG',29],['Keychron',18],['Akko',22]].map(([b, c]) => `<a class="brand" href="#" data-mock="Trang hãng ${b}."><b>${b}</b><small class="num">${c} sản phẩm${ico('arrow', 16)}</small></a>`).join('');
+
+/* vừa xem (14) */
+$('recent').innerHTML = ['vga-002','mon-002','hdp-002','ssd-002'].map((k) => `<a class="mini" href="#san-pham"><img src="${imgsOf(k)[0]}" alt="" width="64" height="64" loading="lazy"><span>${P[k].n}<b class="num">${fmt(P[k].p)}</b></span></a>`).join('');
+
+/* build PC (11) */
+const tiers = [
+ {id:'10',label:'10 triệu',name:'PC Office Basic',img:'cas-006',fit:'Hợp với: văn phòng, học online, xem phim.',total:8990000,parts:['Intel Core i3-12100','H610M','8GB DDR4 3200','Dùng đồ họa tích hợp','256GB NVMe','450W','Case mATX']},
+ {id:'15',label:'15 triệu',name:'PC Gaming Starter',img:'cas-005',fit:'Hợp với: game eSports 1080p, làm văn phòng nặng.',total:15490000,parts:['Intel Core i5-12400F','B660M','16GB DDR4 3200','RTX 3050 6GB','512GB NVMe','550W 80 Plus Bronze','Case ATX kính cường lực']},
+ {id:'20',label:'20 triệu',name:'PC Gaming Mid',img:'cas-003',fit:'Hợp với: game AAA 1080p, dựng video nhẹ.',total:20490000,parts:['Intel Core i5-13400F','B760M','16GB DDR5 5600','RTX 4060 8GB','1TB NVMe','650W 80 Plus Bronze','Case mATX 2 quạt RGB']},
+ {id:'30',label:'30 triệu',name:'PC Gaming High',img:'cas-007',fit:'Hợp với: game 1440p, đồ họa, stream.',total:30990000,parts:['Intel Core i7-14700F','B760M WiFi','32GB DDR5 6000','RTX 4070 Super 12GB','1TB NVMe Gen4','750W 80 Plus Gold','Case ITX kính hai mặt']}
+];
+const partNames = ['CPU','Mainboard','RAM','Card đồ họa','SSD','Nguồn','Case'];
+$('budget').insertAdjacentHTML('beforeend', tiers.map((t) => `<label><input type="radio" name="tier" value="${t.id}"${t.id === '20' ? ' checked' : ''}>${t.label}</label>`).join(''));
+let curTier = null, front = $('caseA'), back = $('caseB');
+const tween = (el, to) => {
+ const from = +el.dataset.v || 0; el.dataset.v = to;
+ if (rm() || !from) { el.textContent = fmt(to); return; }
+ const t0 = performance.now(), d = 480;
+ const step = (t) => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round((from + (to - from) * e) / 1000) * 1000); if (k < 1) requestAnimationFrame(step); };
+ requestAnimationFrame(step);
+};
+const showTier = (id) => {
+ const t = tiers.find((x) => x.id === id), prev = curTier; curTier = t;
+ $('tierName').textContent = t.name; $('fit').textContent = t.fit;
+ $('parts').innerHTML = partNames.map((n, i) => `<li><span>${n}</span><span class="val${prev && prev.parts[i] !== t.parts[i] ? ' flip' : ''}" style="--i:${i}">${t.parts[i]}</span></li>`).join('');
+ tween($('total'), t.total);
+ const src = `img/${t.img}-1.webp`;
+ if (!prev) { front.src = src; return; }
+ if (rm()) { front.src = src; return; }
+ back.src = src; back.classList.remove('out'); front.classList.add('out');
+ back.alt = front.alt; front.alt = ''; back.removeAttribute('aria-hidden'); front.setAttribute('aria-hidden', 'true');
+ [front, back] = [back, front];
+};
+$('budget').addEventListener('change', (e) => showTier(e.target.value));
+showTier('20');
+
+/* sân khấu đầu trang: vệt sáng theo chuột (1) */
+document.addEventListener('pointermove', (e) => {
+ if (e.pointerType !== 'mouse') return;
+ const t = e.target.closest && e.target.closest('.tile');
+ if (t) { const r = t.getBoundingClientRect(); t.style.setProperty('--mx', `${e.clientX - r.left}px`); t.style.setProperty('--my', `${e.clientY - r.top}px`); }
+ /* rê ngang ảnh (6) */
+ const c = e.target.closest && e.target.closest('.card');
+ const st = c && c.querySelector('.stage[data-imgs]');
+ if (st) {
+  const r = st.getBoundingClientRect(); if (e.clientY > r.bottom) return;
+  const list = st.dataset.imgs.split(','), i = Math.min(list.length - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * list.length)));
+  setImg(st, i);
+ }
+}, { passive: true });
+document.addEventListener('pointerout', (e) => {
+ const c = e.target.closest && e.target.closest('.card');
+ if (c && !c.contains(e.relatedTarget)) { const st = c.querySelector('.stage[data-imgs]'); if (st) setImg(st, 0); }
+});
+const setImg = (st, i) => {
+ if (+st.dataset.cur === i || (!st.dataset.cur && i === 0)) return;
+ st.dataset.cur = i; const list = st.dataset.imgs.split(',');
+ st.querySelector('img').src = list[i];
+ st.querySelectorAll('.dots i').forEach((d, j) => d.classList.toggle('on', j === i));
+};
+document.querySelectorAll('[data-imgs]').forEach((st) => st.dataset.imgs.split(',').forEach((s) => { const im = new Image(); im.src = s; }));
+
+/* thêm vào giỏ (8) */
+let n = 0, toastT;
+const cartBtn = $('cartBtn'), count = $('count'), toastEl = $('toast');
+const toast = (html, img) => {
+ toastEl.innerHTML = `${img ? `<img src="${img}" alt="" width="48" height="48">` : ''}<p>${html}</p>`;
+ toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 3600);
+};
+const fly = (img) => {
+ if (rm() || !img) { count.classList.remove('bump'); void count.offsetWidth; count.classList.add('bump'); return; }
+ const r = img.getBoundingClientRect(), c = cartBtn.getBoundingClientRect();
+ const g = img.cloneNode(); g.removeAttribute('loading');
+ Object.assign(g.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', zIndex: 80, pointerEvents: 'none', objectFit: 'contain', mixBlendMode: 'multiply', margin: 0 });
+ document.body.appendChild(g);
+ const dx = c.left + c.width / 2 - (r.left + r.width / 2), dy = c.top + c.height / 2 - (r.top + r.height / 2);
+ g.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${dx * .45}px,${dy * .45 - 40}px) scale(.5)`, opacity: 1, offset: .5 }, { transform: `translate(${dx}px,${dy}px) scale(.08)`, opacity: .5 }], { duration: 420, easing: 'cubic-bezier(.55,0,.45,1)' })
+  .onfinish = () => { g.remove(); count.classList.remove('bump'); void count.offsetWidth; count.classList.add('bump'); };
+};
+document.addEventListener('click', (e) => {
+ const a = e.target.closest('[data-add]');
+ if (a) {
+  e.preventDefault(); const k = a.dataset.add, x = P[k];
+  n += 1; count.hidden = false; count.textContent = n;
+  const host = a.closest('.card'), img = host ? host.querySelector('.stage img') : (a.id === 'buyBtn' || a.closest('.stickybar') ? $('mainImg') : null);
+  fly(img);
+  if (a.classList.contains('cart-add')) { a.classList.add('done'); a.setAttribute('aria-label', `Đã thêm ${x.n} vào giỏ`); setTimeout(() => { a.classList.remove('done'); a.setAttribute('aria-label', `Thêm ${x.n} vào giỏ`); }, 1400); }
+  toast(`Đã thêm <b>${x.n}</b> vào giỏ. <a class="link" href="#" data-mock="Mở ngăn giỏ hàng.">Xem giỏ</a>`, imgsOf(k)[0]);
+  return;
+ }
+ const m = e.target.closest('[data-mock]');
+ if (m) { e.preventDefault(); toast(`<b>Mock:</b> ${m.dataset.mock}`); return; }
+ const f = e.target.closest('.fx');
+ if (f && !f.closest('.legend')) { openLegend(+f.dataset.fx); }
+});
+
+/* so sánh (9) */
+const cmp = [];
+const tray = $('tray');
+const syncCmp = () => {
+ document.querySelectorAll('[data-cmp]').forEach((i) => { i.checked = cmp.includes(i.dataset.cmp); });
+ tray.querySelectorAll('[data-slot]').forEach((s, i) => {
+  const k = cmp[i];
+  s.classList.toggle('full', !!k);
+  s.innerHTML = k ? `<img src="${imgsOf(k)[0]}" alt="" width="46" height="46"><span>${P[k].n}</span>` : 'Chọn sản phẩm';
+ });
+ $('cmpGo').textContent = `So sánh (${cmp.length})`;
+ tray.classList.toggle('show', cmp.length > 0 && !document.body.classList.contains('on-pdp'));
+};
+document.addEventListener('change', (e) => {
+ const i = e.target.closest('[data-cmp]'); if (!i) return;
+ const k = i.dataset.cmp;
+ if (i.checked) { if (cmp.length >= 3) { i.checked = false; toast('Chỉ so sánh được tối đa 3 sản phẩm một lúc.'); return; } cmp.push(k); }
+ else cmp.splice(cmp.indexOf(k), 1);
+ syncCmp();
+});
+$('cmpClear').addEventListener('click', () => { cmp.length = 0; syncCmp(); });
+
+/* trang sản phẩm: ảnh nhỏ có độ trễ, kính lúp (15) */
+const pdpImgs = imgsOf('dell2426'), mainImg = $('mainImg'), zoom = $('zoom');
+const alts = ['mặt trước','góc nghiêng','mặt sau','đặt nằm, xem cổng'];
+$('thumbs').innerHTML = pdpImgs.map((s, i) => `<button type="button" data-ti="${i}" aria-label="Ảnh ${i + 1}: ${alts[i]}"${i ? '' : ' aria-current="true"'}><img src="${s}" alt="" width="100" height="100"></button>`).join('');
+let thT;
+const showMain = (i) => {
+ $('thumbs').querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-current', j === i));
+ if (rm()) { mainImg.src = pdpImgs[i]; return; }
+ mainImg.style.opacity = 0; setTimeout(() => { mainImg.src = pdpImgs[i]; mainImg.alt = `Màn hình Dell SE2426H, ${alts[i]}`; mainImg.style.opacity = 1; }, 120);
+};
+$('thumbs').addEventListener('pointerover', (e) => { const b = e.target.closest('[data-ti]'); if (!b || e.pointerType !== 'mouse') return; clearTimeout(thT); thT = setTimeout(() => showMain(+b.dataset.ti), 120); });
+$('thumbs').addEventListener('pointerout', () => clearTimeout(thT));
+$('thumbs').addEventListener('click', (e) => { const b = e.target.closest('[data-ti]'); if (b) showMain(+b.dataset.ti); });
+zoom.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') zoom.classList.add('on'); });
+zoom.addEventListener('pointerleave', () => zoom.classList.remove('on'));
+zoom.addEventListener('pointermove', (e) => { const r = zoom.getBoundingClientRect(); mainImg.style.transformOrigin = `${(e.clientX - r.left) / r.width * 100}% ${(e.clientY - r.top) / r.height * 100}%`; });
+
+/* thanh mua dính đáy (16) */
+const bar = $('stickybar'), buyBtn = $('buyBtn');
+const syncBar = () => {
+ const show = document.body.classList.contains('on-pdp') && buyBtn.getBoundingClientRect().bottom < 0;
+ if (show === bar.classList.contains('show')) return;
+ bar.classList.toggle('show', show); bar.setAttribute('aria-hidden', !show);
+ bar.querySelector('button').tabIndex = show ? 0 : -1;
+};
+addEventListener('scroll', syncBar, { passive: true });
+
+/* header có bóng khi cuộn (17) */
+const hdr = $('hdr');
+addEventListener('scroll', () => hdr.classList.toggle('scrolled', scrollY > 40), { passive: true });
+
+/* dải gaming hiện lần lượt một lần (12) */
+const band = $('gaming');
+if (!rm() && 'IntersectionObserver' in window) {
+ band.classList.add('armed');
+ const io = new IntersectionObserver(([en]) => { if (en.isIntersecting) { band.classList.add('in'); io.disconnect(); } }, { threshold: .25 });
+ io.observe(band);
+}
+
+/* chuyển trang trong mock */
+const route = () => {
+ const pdp = location.hash === '#san-pham';
+ $('view-home').hidden = pdp; $('view-pdp').hidden = !pdp;
+ document.body.classList.toggle('on-pdp', pdp);
+ document.querySelectorAll('[data-view]').forEach((a) => a.setAttribute('aria-current', (a.dataset.view === 'pdp') === pdp ? 'page' : 'false'));
+ if (pdp) scrollTo(0, 0); else if (location.hash === '#trang-chu') scrollTo(0, 0);
+ syncCmp(); syncBar(); requestAnimationFrame(moveInd);
+};
+addEventListener('hashchange', route);
+
+/* bảng chú thích */
+const FX = [
+ [1,'Bento đầu trang','Ba ô lớn cạnh ô tìm kiếm: deal, Build PC, gear. Mỗi ô một nền màu nhạt, ảnh sản phẩm to. Ba ô hiện lần lượt một lần khi mở trang; rê chuột thì có vệt sáng đi theo con trỏ.','Baymard: trang chủ nên cho khách thấy nhiều loại hàng; khối tĩnh dễ dùng hơn banner chạy.','https://baymard.com/blog/ecommerce-homepage-ux','Chủ chọn 1 deal mỗi tuần trong admin.','hero'],
+ [2,'Sân khấu ảnh: nền màu + bóng sàn','Ảnh nền trắng của hãng được đặt lên nền màu nhạt, dưới chân có bóng mờ. Rê chuột thì sản phẩm nhấc lên, bóng co lại như đang nổi. Không cần tách nền ảnh: nền trắng của ảnh tự hòa vào màu (mix-blend-mode: multiply).','ui-ux-pro-max ghi lỗi "phẳng, không có chiều sâu" cho trang bán hàng.',null,'Chỉ CSS. Dùng được với mọi ảnh nền trắng của hãng (40 ảnh trong mock đều nền trắng).','hero'],
+ [3,'Danh mục mỗi mục một màu','Mỗi danh mục một nền màu nhạt riêng, có số sản phẩm. Rê chuột thì ảnh nhô lên và hiện mũi tên.','Baymard: danh mục nổi bật nên có ảnh.','https://baymard.com/blog/ecommerce-homepage-ux','Chỉ CSS; số sản phẩm đếm từ dữ liệu.','cats-sec'],
+ [4,'Khối "Giá tốt tuần này"','Một deal lớn và 4 deal nhỏ. Ghi rõ số tiền tiết kiệm, ngày hết giá, và "Còn N chiếc" khi tồn kho từ 5 trở xuống. Không đếm ngược, không "đã bán x/y suất".','Nghiên cứu đối thủ mục 5: số đếm khẩn cấp không có dữ liệu thật làm khách mất tin.',null,'Cần thêm trường "giá giảm đến ngày" trong admin, và chủ đồng ý cho hiện số tồn.','deals'],
+ [5,'Thẻ nhấc lên, ảnh và tên sáng cùng lúc','Rê vào thẻ: thẻ nhấc 2px có bóng, ảnh phóng nhẹ, tên gạch chân, nhãn giảm giá có vệt sáng lướt qua một lần. Bấm chỗ nào trên thẻ cũng vào trang sản phẩm; bấm thì thẻ nhún nhẹ.','Baymard: rê ảnh hay tên thì cả hai cùng sáng để khách biết bấm sẽ đi đâu.','https://baymard.com/blog/list-items-hover-and-hit-area','Chỉ CSS.','feat'],
+ [6,'Rê ngang ảnh để xem ảnh khác','Thẻ màn hình Dell (ô đầu tiên ở tab Bán chạy): rê chuột từ trái sang phải trên ảnh để xem 4 góc chụp, vạch phía trên cho biết đang ở ảnh nào.','Baymard: mỗi sản phẩm trong danh sách nên xem được ít nhất 3 ảnh mà không phải mở trang.','https://baymard.com/blog/secondary-hover-information','Cần 2 ảnh trở lên mỗi sản phẩm. Hiện đa số SKU chỉ có 1 ảnh; thẻ 1 ảnh vẫn chỉ phóng nhẹ.','feat'],
+ [7,'Thông tin phụ khi rê','Rê vào thẻ: chân ảnh hiện bảo hành và 2 thông số phụ, ví dụ VGA hiện chiều dài card và nguồn khuyến nghị.','Baymard: hiện thêm thông tin khi rê giúp khách lọc nhanh hơn.','https://baymard.com/blog/secondary-hover-information','Chọn 2 thông số phụ cho mỗi nhóm hàng, lấy từ bảng thông số sẵn có.','feat'],
+ [8,'Thêm vào giỏ có phản hồi','Bấm nút giỏ: ảnh sản phẩm bay vào icon giỏ trong 0,42 giây, số trên giỏ nảy, nút chuyển thành dấu tick xanh, góc phải hiện thông báo có link "Xem giỏ". Giỏ được cập nhật ngay, không chờ hiệu ứng.','Hiệu ứng thêm giỏ nên ngắn, khoảng 0,4 giây, và chạy song song với việc thêm.','https://www.toptal.com/designers/animation/ux-microinteractions-e-commerce-design','Chỉ JS phía trình duyệt.','feat'],
+ [9,'So sánh tối đa 3 sản phẩm','Rê vào thẻ thấy ô "So sánh" ở góc ảnh. Tick vào thì khay so sánh trượt lên ở đáy màn hình.','GearVN và Thế Giới Di Động có; kế hoạch thiết kế lại ghi "Nên có".',null,'Cần làm thêm trang so sánh (bảng thông số đặt cạnh nhau).','feat'],
+ [10,'Tab có gạch trượt','Đổi "Bán chạy / Mới về": gạch cam trượt sang tab mới, lưới mờ đi rồi hiện lại thay vì nháy.','ui-ux-pro-max: đổi trạng thái phải mượt; nội dung thay trong cùng khung thì làm mờ chéo.',null,'Chỉ CSS và vài dòng JS.','feat'],
+ [11,'Build PC theo ngân sách','Khoảnh khắc chính của trang. Chọn mức tiền: ảnh case đổi, linh kiện nào khác thì đổi lần lượt, tổng tiền chạy số tới giá mới. Nút chính là gửi cấu hình qua Zalo.','Newegg và GearVN có công cụ build; nghiên cứu đối thủ mục 4 ghi "Nên có".',null,'Dùng 4 cấu hình dựng sẵn đã có ở /build-pc.','build'],
+ [12,'Dải Gaming hiện lần lượt','Lần đầu cuộn tới, 4 sản phẩm gear trồi lên lần lượt. Chỉ chạy một lần; tắt hẳn khi máy bật "giảm chuyển động".','Giữ khoảnh khắc Gaming của bản hiện tại, nền vẫn sáng.',null,'Đã có, chỉ đổi kiểu.','gaming'],
+ [13,'Mua theo hãng','Tên hãng chữ lớn có số sản phẩm; rê vào thì chữ đổi màu cam đậm và mũi tên nhích sang.','Chưa có logo chính thức nên dùng chữ, không vẽ logo giả.',null,'Có logo chính thức thì thay vào.','brands-sec'],
+ [14,'Bạn vừa xem','4 sản phẩm khách vừa xem, lưu trên máy khách, không cần tài khoản.','eBay và nhiều sàn đặt mục này ở trang chủ để khách quay lại món đang cân nhắc.',null,'Lưu trên trình duyệt (localStorage).','recent-sec'],
+ [15,'Kính lúp ảnh sản phẩm','Trang sản phẩm: rê lên ảnh lớn thì ảnh phóng gần gấp đôi theo con trỏ. Rê ảnh nhỏ 0,12 giây mới đổi ảnh để không nháy khi lướt qua.','Baymard: 93% site bán hàng trên máy tính cho phóng ảnh; rê ảnh nhỏ nên có độ trễ.','https://baymard.com/blog/ensure-sufficient-image-resolution-and-zoom','Ảnh hiện chỉ 560px nên phóng lên sẽ mờ. Cần ảnh gốc từ 1200px.','pdp'],
+ [16,'Thanh mua dính đáy','Trang sản phẩm: cuộn qua nút "Thêm vào giỏ" thì một thanh nhỏ có ảnh, giá và nút mua trượt lên ở đáy màn hình.','ui-ux-pro-max: mỗi màn hình có một nút chính luôn trong tầm tay.',null,'Chỉ JS phía trình duyệt.','pdp'],
+ [17,'Header và menu','Cuộn xuống thì header có bóng mờ để tách khỏi nội dung; rê mục menu thì gạch cam vẽ từ trái sang.','',null,'Chỉ CSS.','top']
+];
+$('fxList').innerHTML = FX.map(([i, t, what, why, url, need]) => `<li id="fx-${i}"><h3><span class="fx">${i}</span>${t}</h3><p>${what}</p>${why ? `<p class="why">${why}${url ? ` <a href="${url}" target="_blank" rel="noopener">Nguồn</a>` : ''}</p>` : ''}<p class="need"><b style="font-weight:500">Cần:</b> ${need}</p><button class="see" type="button" data-see="${i}">Xem trên trang</button></li>`).join('');
+const legend = $('legend');
+const openLegend = (i) => {
+ legend.inert = false; legend.classList.add('show'); legend.focus({ preventScroll: true });
+ if (i) { const li = $(`fx-${i}`); li.scrollIntoView({ block: 'start' }); li.classList.remove('hl'); void li.offsetWidth; li.classList.add('hl'); }
+};
+$('openLegend').addEventListener('click', () => openLegend(0));
+const closeLegend = () => { legend.classList.remove('show'); legend.inert = true; };
+$('closeLegend').addEventListener('click', closeLegend);
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLegend(); });
+$('fxList').addEventListener('click', (e) => {
+ const b = e.target.closest('[data-see]'); if (!b) return;
+ const target = FX[+b.dataset.see - 1][6];
+ closeLegend();
+ if (target === 'pdp') { location.hash = '#san-pham'; return; }
+ if (location.hash === '#san-pham') { history.pushState(null, '', '#trang-chu'); route(); }
+ const el = target === 'top' ? document.body : $(target);
+ el.scrollIntoView({ behavior: rm() ? 'auto' : 'smooth', block: 'start' });
+});
+
+/* nút mock */
+$('pinsToggle').addEventListener('change', (e) => document.documentElement.classList.toggle('nopins', !e.target.checked));
+$('rmToggle').addEventListener('change', (e) => document.documentElement.classList.toggle('rm', e.target.checked));
+
+paint(); route(); addEventListener('resize', moveInd); moveInd();
+fill('best');
+</script>
+</body>
+</html>
