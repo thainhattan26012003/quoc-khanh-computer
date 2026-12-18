@@ -11,16 +11,20 @@ const noSubscribe = () => () => {}
 
 /**
  * "Giá giảm đến hết dd/mm", worked out in the browser: pages and deals are cached for long, so a label computed on the
- * server would outlive the date. No date → nothing. A date → one reserved line (no layout shift after hydration),
- * filled once the browser knows today; it stays an empty line when the date has passed.
+ * server would outlive the date.
+ * - No date: nothing (known on the server, so nothing moves).
+ * - A date, before the browser has checked it (server HTML, first paint): one empty reserved line, so a date that is
+ *   still running fills it in without shifting anything.
+ * - Checked: the label, or nothing at all once the date has passed.
  */
 export function SaleEndsNote({ iso, className }: { iso: string | null; className?: string }) {
-  const label = useSyncExternalStore(
+  // undefined = not checked yet (server snapshot); null = the date has passed.
+  const label = useSyncExternalStore<string | null | undefined>(
     noSubscribe,
     () => saleEndsLabel(iso, new Date()),
-    () => null,
+    () => undefined,
   )
-  if (!iso) return null
+  if (!iso || label === null) return null
   return (
     <p className={className ? `${styles.note} ${className}` : styles.note} data-sale-ends>
       {label ? (

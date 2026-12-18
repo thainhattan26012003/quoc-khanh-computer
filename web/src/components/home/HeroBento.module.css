@@ -26,6 +26,8 @@
   text-decoration: none;
   background: var(--tint);
   border-radius: 18px;
+  /* The tile's own width picks the text/photo arrangement (@container rules below measure its content box, i.e. minus padding). */
+  container-type: inline-size;
   transition: transform 220ms var(--ease-out);
   /* Rises in once on load, 80ms apart; `backwards` keeps the start frame during the delay. */
   animation: enter 620ms var(--ease-out) backwards;
@@ -123,21 +125,64 @@
   bottom: 10%;
 }
 
-.small {
-  padding-right: 48%;
+/* Small tile, 280px wide or more: text on the left (room for "Build PC theo" at 20px), photo on the right. */
+.small .title,
+.small .note {
+  /* Ends 8px before the photo box (58% of the tile): 0.58 × (content + 44px padding) − 22px − 8px. */
+  max-width: calc(58cqi - 5px);
 }
 
 .small .pic {
-  top: 6%;
-  right: 1%;
-  width: 50%;
-  height: 80%;
+  top: 8%;
+  right: 2%;
+  width: 40%;
+  height: 76%;
 }
 
 .small .floor {
-  right: 9%;
-  width: 34%;
-  bottom: 13%;
+  right: 8%;
+  width: 28%;
+  bottom: 14%;
+}
+
+/* Narrower small tile (under 280px: desktop 1100–1279px, phones): title, then the photo, then the link; no note. */
+@container (max-width: 235.98px) {
+  .small .title {
+    max-width: none;
+    font-size: 17px;
+  }
+  .small .note {
+    display: none;
+  }
+  .small .pic {
+    top: auto;
+    left: 6%;
+    right: 6%;
+    bottom: 22%;
+    width: auto;
+    height: 44%;
+  }
+  .small .floor {
+    left: 24%;
+    right: 24%;
+    bottom: 20%;
+    width: auto;
+  }
+}
+
+/* Narrow deal tile (under 320px: desktop 1100–1279px): a third line for long names, the photo lower down. */
+@container (max-width: 275.98px) {
+  .big .title {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+  .big .pic {
+    bottom: 9%;
+    height: 44%;
+  }
+  .big .floor {
+    bottom: 7%;
+  }
 }
 
 /* ---- text, above the picture ---- */
@@ -256,7 +301,7 @@
   }
 }
 
-/* Phones: the deal tile takes the first row, the small tiles share the second, picture between title and link. */
+/* Phones: the deal tile takes the first row, the small tiles share the second (stacked by the container rule). */
 @media (max-width: 560px) {
   .bento {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -279,26 +324,6 @@
   }
   .small {
     padding: 14px;
-  }
-  .small .pic {
-    top: auto;
-    left: 6%;
-    right: 6%;
-    bottom: 22%;
-    width: auto;
-    height: 44%;
-  }
-  .small .floor {
-    left: 24%;
-    right: 24%;
-    bottom: 20%;
-    width: auto;
-  }
-  .small .title {
-    font-size: 16px;
-  }
-  .small .note {
-    display: none;
   }
 }
 

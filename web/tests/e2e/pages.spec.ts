@@ -70,6 +70,18 @@ test('giá tốt tuần này: thẻ lớn có "Tiết kiệm" và ngày hết gi
   expect(await deals.innerText()).not.toMatch(/Còn \d+ chiếc/)
 })
 
+test('giá tốt tuần này: ngày hết giá đã qua thì không còn dòng trống', async ({ page, request }) => {
+  // The server cannot know today (cached page), so its HTML only reserves the line...
+  expect(await (await request.get('/')).text()).toContain('data-sale-ends')
+  // ...and a browser whose today is past the sale end drops the line once it has hydrated.
+  await page.clock.setFixedTime(new Date(Date.now() + 30 * 86_400_000))
+  await page.goto('/')
+  const deals = page.locator('#home-deals')
+  await expect(deals.locator('[data-testid=product-card][data-variant=big]')).toContainText(/Tiết kiệm/)
+  await expect(deals.locator('[data-sale-ends]')).toHaveCount(0)
+  await expect(deals).not.toContainText('Giá giảm đến hết')
+})
+
 test('tab sản phẩm nổi bật: gạch cam chạy sang tab được chọn', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle') // let React hydrate before clicking

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { isDeal, peekChips, pickDeals, saleEndsLabel, savingOf } from '@/lib/domain/effects'
+import { bentoLayout, cheapestBuild, dealGridLayout, isDeal, peekChips, pickDeals, saleEndsLabel, savingOf } from '@/lib/domain/effects'
 import type { ListingProduct } from '@/lib/domain/types'
 
 const mk = (over: Partial<ListingProduct> = {}): ListingProduct => ({
@@ -103,5 +103,58 @@ describe('saleEndsLabel', () => {
   it('zero-pads and handles null', () => {
     expect(saleEndsLabel('2027-01-05T00:00:00.000Z', new Date('2026-12-20T00:00:00Z'))).toBe('Giá giảm đến hết 05/01')
     expect(saleEndsLabel(null, new Date())).toBeNull()
+  })
+})
+
+describe('dealGridLayout (wide screens)', () => {
+  it('0 deals: no section', () => {
+    expect(dealGridLayout(0)).toBeNull()
+  })
+  it('5 deals: 4 columns, big card 2×2; 1–4: one row of n+1 columns', () => {
+    expect(dealGridLayout(5)).toEqual({ cols: 4, row: false })
+    expect(dealGridLayout(1)).toEqual({ cols: 2, row: true })
+    expect(dealGridLayout(2)).toEqual({ cols: 3, row: true })
+    expect(dealGridLayout(4)).toEqual({ cols: 5, row: true })
+  })
+  it.each([1, 2, 3, 4, 5])('%i deals leave no empty cell', (n) => {
+    const { cols, row } = dealGridLayout(n)!
+    const rows = row ? 1 : 2
+    // The big card is 2 columns wide and `rows` tall; every other deal takes one cell.
+    expect(2 * rows + (n - 1)).toBe(cols * rows)
+  })
+})
+
+describe('bentoLayout', () => {
+  const has = (deal: boolean, build: boolean, gear: boolean) => ({ deal, build, gear })
+  it('fewer than 2 tiles: null (page keeps its photo frame)', () => {
+    expect(bentoLayout(has(false, false, false))).toBeNull()
+    expect(bentoLayout(has(true, false, false))).toBeNull()
+    expect(bentoLayout(has(false, true, false))).toBeNull()
+    expect(bentoLayout(has(false, false, true))).toBeNull()
+  })
+  it('2 tiles: deal + one small side by side, or two small stacked', () => {
+    expect(bentoLayout(has(true, true, false))).toBe('pair')
+    expect(bentoLayout(has(true, false, true))).toBe('pair')
+    expect(bentoLayout(has(false, true, true))).toBe('noBig')
+  })
+  it('3 tiles: full bento', () => {
+    expect(bentoLayout(has(true, true, true))).toBe('full')
+  })
+})
+
+describe('cheapestBuild', () => {
+  it('cheapest priced PC; a missing photo falls back to another PC photo', () => {
+    const pcs = [
+      { price: 20_000_000, image: '/a.webp' },
+      { price: null, image: '/b.webp' },
+      { price: 9_000_000, image: null },
+    ]
+    expect(cheapestBuild(pcs)).toEqual({ fromPrice: 9_000_000, image: '/a.webp' })
+    expect(cheapestBuild([{ price: 9_000_000, image: '/c.webp' }, ...pcs])).toEqual({ fromPrice: 9_000_000, image: '/c.webp' })
+  })
+  it('no PC, or no PC with a price: no tile; no photo anywhere: tile without photo', () => {
+    expect(cheapestBuild([])).toBeNull()
+    expect(cheapestBuild([{ price: null, image: '/b.webp' }])).toBeNull()
+    expect(cheapestBuild([{ price: 9_000_000, image: null }])).toEqual({ fromPrice: 9_000_000, image: null })
   })
 })

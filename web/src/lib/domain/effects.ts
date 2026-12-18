@@ -36,6 +36,37 @@ export function pickDeals(list: ListingProduct[], n = 5): ListingProduct[] {
     .slice(0, n)
 }
 
+/**
+ * Wide-screen layout of the home deals grid (DealGrid shows at most 5). Five deals: 4 columns, the big card 2×2 beside
+ * a 2×2 block. One to four: a single row of n + 1 columns, the big card two columns wide (laid out sideways). Every
+ * cell is filled either way. No deals: null, the section is left out.
+ */
+export function dealGridLayout(n: number): { cols: number; row: boolean } | null {
+  if (n <= 0) return null
+  return n >= 5 ? { cols: 4, row: false } : { cols: n + 1, row: true }
+}
+
+export type BentoLayout = 'full' | 'pair' | 'noBig'
+
+/**
+ * Hero bento for the tiles that have data: deal + both small tiles ('full'), deal + one ('pair', both full height), the
+ * two small ones only ('noBig', stacked). Fewer than two tiles: null, the page keeps its photo frame.
+ */
+export function bentoLayout(has: { deal: boolean; build: boolean; gear: boolean }): BentoLayout | null {
+  const smalls = Number(has.build) + Number(has.gear)
+  if (Number(has.deal) + smalls < 2) return null
+  if (!has.deal) return 'noBig'
+  return smalls === 2 ? 'full' : 'pair'
+}
+
+/** The bento's Build PC tile: the cheapest prebuilt PC with a price; any prebuilt's photo stands in for a missing one. */
+export function cheapestBuild(pcs: { price: number | null; image: string | null }[]): { fromPrice: number; image: string | null } | null {
+  let cheapest: { price: number; image: string | null } | null = null
+  for (const pc of pcs) if (pc.price !== null && (!cheapest || pc.price < cheapest.price)) cheapest = { price: pc.price, image: pc.image }
+  if (!cheapest) return null
+  return { fromPrice: cheapest.price, image: cheapest.image ?? pcs.find((pc) => pc.image)?.image ?? null }
+}
+
 const vnParts = new Intl.DateTimeFormat('en-CA', { timeZone: VN_TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
 
 function vnDate(d: Date): { key: string; dd: string; mm: string } {

@@ -7,7 +7,7 @@ import type { CSSProperties } from 'react'
 import { DealGrid } from '@/components/home/DealGrid'
 import { FeaturedTabs } from '@/components/home/FeaturedTabs'
 import { GamingMoment } from '@/components/home/GamingMoment'
-import { HeroBento, bentoTileCount, type BentoBuild } from '@/components/home/HeroBento'
+import { HeroBento, bentoShows } from '@/components/home/HeroBento'
 import { HeroSearch } from '@/components/home/HeroSearch'
 import { PhotoFrame } from '@/components/home/PhotoFrame'
 import { PrebuiltCard } from '@/components/home/PrebuiltCard'
@@ -15,8 +15,9 @@ import { ProductCard } from '@/components/store/ProductCard'
 import { ZaloButton } from '@/components/store/ZaloButton'
 import { categoryHref } from '@/lib/categoryPath'
 import { getCategoryTree, type CategoryNode } from '@/lib/data/categories'
-import { getCategoryCounts, getCategoryCovers, getDeals, getGamingProducts, getHomeFeatured, getPosts, getPrebuiltByTier, type PrebuiltPc } from '@/lib/data/content'
+import { getCategoryCounts, getCategoryCovers, getDeals, getGamingProducts, getHomeFeatured, getPosts, getPrebuiltByTier } from '@/lib/data/content'
 import { getSettings } from '@/lib/data/settings'
+import { cheapestBuild } from '@/lib/domain/effects'
 import { formatDateVi, mapsDirectionsUrl } from '@/lib/domain/pages'
 import { toCard } from '@/lib/domain/types'
 
@@ -37,13 +38,6 @@ const firstAccent = (nodes: CategoryNode[]): CategoryNode | undefined => {
   }
 }
 
-/** The cheapest prebuilt PC with a price, for the bento's Build PC tile; any prebuilt's photo stands in for a missing one. */
-function buildTile(pcs: PrebuiltPc[]): BentoBuild | null {
-  const cheapest = pcs.filter((pc) => pc.price !== null).sort((a, b) => (a.price as number) - (b.price as number))[0]
-  if (!cheapest) return null
-  return { fromPrice: cheapest.price as number, image: cheapest.image ?? pcs.find((pc) => pc.image)?.image ?? null }
-}
-
 export default async function HomePage() {
   const [settings, tree, featured, prebuilt, posts, deals] = await Promise.all([getSettings(), getCategoryTree(), getHomeFeatured(), getPrebuiltByTier(), getPosts(3), getDeals()])
   const tops = tree.slice(0, 6)
@@ -59,7 +53,7 @@ export default async function HomePage() {
   const topSeller = featured.best[0]
   const bento = {
     deal: dealCards[0] ?? (topSeller ? toCard(topSeller) : null),
-    build: buildTile(prebuilt),
+    build: cheapestBuild(prebuilt),
     gear: accentTop ? { name: accentTop.name, href: categoryHref(accentTop, tree), image: covers[accentTop.id] ?? null } : null,
   }
 
@@ -76,7 +70,7 @@ export default async function HomePage() {
             <ZaloButton variant="secondary" text={`${greeting}, em cần tư vấn.`} />
           </div>
         </div>
-        {bentoTileCount(bento) >= 2 ? (
+        {bentoShows(bento) ? (
           <HeroBento {...bento} />
         ) : (
           <div className={`${styles.heroPic} ${styles.enter}`}>

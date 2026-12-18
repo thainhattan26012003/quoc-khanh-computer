@@ -4,7 +4,7 @@ import Link from 'next/link'
 import type { CSSProperties } from 'react'
 
 import type { StageTint } from '@/components/store/Stage'
-import { isDeal, savingOf } from '@/lib/domain/effects'
+import { bentoLayout, isDeal, savingOf } from '@/lib/domain/effects'
 import { formatVnd } from '@/lib/domain/money'
 import type { CardProduct } from '@/lib/domain/types'
 
@@ -20,8 +20,10 @@ type Props = {
   gear: BentoGear | null
 }
 
-/** page.tsx keeps its photo frame when fewer than two tiles would show. */
-export const bentoTileCount = ({ deal, build, gear }: Props): number => [deal, build, gear].filter(Boolean).length
+const layoutOf = ({ deal, build, gear }: Props) => bentoLayout({ deal: deal !== null, build: build !== null, gear: gear !== null })
+
+/** False when fewer than two tiles have data: page.tsx then keeps its photo frame. */
+export const bentoShows = (props: Props): boolean => layoutOf(props) !== null
 
 const tileStyle = (tint: StageTint, i: number) => ({ '--tint': `var(--c-tint-${tint})`, '--i': i }) as CSSProperties
 
@@ -46,12 +48,12 @@ function Pic({ src, sizes, lcp = false }: { src: string; sizes: string; lcp?: bo
  * its colour and text.
  */
 export function HeroBento({ deal, build, gear }: Props) {
-  const smalls = [build, gear].filter(Boolean).length
-  const layout = deal ? (smalls === 2 ? styles.full : styles.pair) : styles.noBig
+  const layout = layoutOf({ deal, build, gear })
+  if (!layout) return null
   let i = 0
 
   return (
-    <Spotlight className={`${styles.bento} ${layout}`}>
+    <Spotlight className={`${styles.bento} ${styles[layout]}`}>
       {deal ? <DealTile p={deal} i={i++} /> : null}
       {build ? (
         <Link className={`${styles.tile} ${styles.small}`} href="#home-prebuilt" data-tile data-enter style={tileStyle(1, i++)}>
