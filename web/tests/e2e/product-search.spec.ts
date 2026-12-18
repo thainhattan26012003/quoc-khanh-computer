@@ -52,7 +52,7 @@ test('nút Zalo sao chép tên sản phẩm và mở zalo.me', async ({ page, co
 test('không hiện khối trả góp khi cờ đang tắt', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto(URL_PATH)
-  await expect(page.getByText('Giao và lắp đặt tận nơi')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Dịch vụ' }).getByText('Giao và lắp đặt tận nơi')).toBeVisible()
   await expect(page.getByText(/trả góp/i)).toHaveCount(0)
 })
 
