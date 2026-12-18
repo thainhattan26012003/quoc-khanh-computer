@@ -12,7 +12,7 @@ import { ProductCard } from '@/components/store/ProductCard'
 import { ZaloButton } from '@/components/store/ZaloButton'
 import { categoryHref } from '@/lib/categoryPath'
 import { getCategoryTree, type CategoryNode } from '@/lib/data/categories'
-import { getGamingProducts, getHomeFeatured, getPosts, getPrebuiltByTier } from '@/lib/data/content'
+import { getCategoryCovers, getGamingProducts, getHomeFeatured, getPosts, getPrebuiltByTier } from '@/lib/data/content'
 import { getSettings } from '@/lib/data/settings'
 import { formatDateVi, mapsDirectionsUrl } from '@/lib/domain/pages'
 import { toCard } from '@/lib/domain/types'
@@ -26,13 +26,18 @@ export const metadata: Metadata = {
 }
 
 const accentIds = (nodes: CategoryNode[]): string[] => nodes.flatMap((n) => (n.theme === 'accent' ? [n.id, ...accentIds(n.children)] : accentIds(n.children)))
+const subtreeIds = (n: CategoryNode): string[] => [n.id, ...n.children.flatMap(subtreeIds)]
 
 export default async function HomePage() {
   const [settings, tree, featured, prebuilt, posts] = await Promise.all([getSettings(), getCategoryTree(), getHomeFeatured(), getPrebuiltByTier(), getPosts(3)])
-  const gaming = await getGamingProducts(accentIds(tree))
+  const tops = tree.slice(0, 6)
+  const [gaming, covers] = await Promise.all([getGamingProducts(accentIds(tree)), getCategoryCovers(tops.map((n) => ({ id: n.id, ids: subtreeIds(n) })))])
   const maps = mapsDirectionsUrl(settings.address)
   const greeting = settings.zaloGreeting
   const heroFact = [settings.address && `Cửa hàng tại ${settings.address}`, settings.openingHours && `Mở cửa ${settings.openingHours}`].filter(Boolean).join(' · ')
+  // Stand-in until the store photo exists: one best seller from each of four shelves on the light accent panel.
+  const collage = tops.map((n) => covers[n.id]).filter((src): src is string => Boolean(src)).slice(0, 4)
+  const accentTop = tree.find((n) => n.theme === 'accent')
 
   return (
     <div className={styles.home}>
@@ -48,7 +53,15 @@ export default async function HomePage() {
           </div>
         </div>
         <div className={`${styles.heroPic} ${styles.enter}`}>
-          <PhotoFrame label="Ảnh quầy cửa hàng / bàn lắp ráp" ratio="4 / 3" />
+          {collage.length >= 3 ? (
+            <div className={styles.collage} aria-hidden="true">
+              {collage.map((src, i) => (
+                <Image key={src} className={styles.collageImg} src={src} alt="" width={420} height={420} sizes="(min-width: 900px) 320px, 1px" priority={i === 0} />
+              ))}
+            </div>
+          ) : (
+            <PhotoFrame label="Ảnh quầy cửa hàng / bàn lắp ráp" ratio="4 / 3" />
+          )}
         </div>
       </section>
 
@@ -57,22 +70,25 @@ export default async function HomePage() {
           Danh mục sản phẩm
         </h2>
         <ul className={styles.tiles}>
-          {tree.slice(0, 6).map((c) => (
-            <li key={c.id}>
-              <Link className={styles.tile} href={categoryHref(c, tree)}>
-                <span className={styles.tilePic}>
-                  {c.image ? (
-                    <Image className={styles.tileImg} src={c.image} alt="" fill sizes="(min-width: 1024px) 400px, 50vw" />
-                  ) : (
-                    <span className={styles.tilePh} aria-hidden="true">
-                      <ImageSquare size={40} weight="light" />
-                    </span>
-                  )}
-                </span>
-                <span className={styles.tileName}>{c.name}</span>
-              </Link>
-            </li>
-          ))}
+          {tops.map((c) => {
+            const pic = c.image ?? covers[c.id]
+            return (
+              <li key={c.id}>
+                <Link className={styles.tile} href={categoryHref(c, tree)}>
+                  <span className={styles.tilePic}>
+                    {pic ? (
+                      <Image className={styles.tileImg} src={pic} alt="" fill sizes="(min-width: 1100px) 140px, 30vw" />
+                    ) : (
+                      <span className={styles.tilePh} aria-hidden="true">
+                        <ImageSquare size={40} weight="light" />
+                      </span>
+                    )}
+                  </span>
+                  <span className={styles.tileName}>{c.name}</span>
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       </section>
 
@@ -110,10 +126,17 @@ export default async function HomePage() {
       {gaming.length > 0 ? (
         <div className={styles.sectionPlain}>
           <GamingMoment labelledBy="home-gaming-h">
-            <h2 id="home-gaming-h" className={styles.h2}>
-              Gaming và gear
-            </h2>
-            <p className={styles.gamingLead}>PC gaming và gear cho game thủ. Cần cấu hình riêng thì nhắn cửa hàng.</p>
+            <div className={styles.gamingText}>
+              <h2 id="home-gaming-h" className={styles.h2}>
+                Gaming và gear
+              </h2>
+              <p className={styles.gamingLead}>PC gaming và gear cho game thủ. Cần cấu hình riêng thì nhắn cửa hàng.</p>
+              {accentTop ? (
+                <Link className={styles.cta} href={categoryHref(accentTop, tree)}>
+                  Xem tất cả {accentTop.name.toLowerCase()} <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+              ) : null}
+            </div>
             <ul className={styles.four}>
               {gaming.map((p) => (
                 <li key={p.id}>

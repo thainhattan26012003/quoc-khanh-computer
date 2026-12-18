@@ -5,7 +5,7 @@
 
 .label {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .row {
@@ -13,10 +13,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 6px 6px 14px;
+  padding: 5px 5px 5px 14px;
   background: var(--c-bg);
-  border: 2px solid var(--c-ink);
-  border-radius: var(--radius-btn);
+  border: 1px solid var(--c-control);
+  border-radius: 12px;
 }
 
 .row:focus-within {
@@ -50,13 +50,21 @@
   min-height: 48px;
   padding: 0 24px;
   font: inherit;
-  font-weight: 600;
-  color: var(--c-bg);
-  background: var(--c-ink);
+  font-weight: 500;
+  color: var(--c-on-accent);
+  background: var(--c-accent);
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   cursor: pointer;
-  transition: transform 160ms var(--ease-out);
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover {
+    background: var(--c-accent-hover);
+  }
 }
 
 .btn:active {

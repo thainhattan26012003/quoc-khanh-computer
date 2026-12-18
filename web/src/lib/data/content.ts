@@ -99,6 +99,33 @@ export async function getHomeFeatured(): Promise<{ best: ListingProduct[]; fresh
   return { best: best.docs.map(toListingProduct), fresh: fresh.docs.map(toListingProduct) }
 }
 
+/**
+ * One product photo per top-level category: the best seller that has a picture. Feeds the category tiles that have no
+ * image of their own and the home hero collage, so both show real products from different shelves.
+ */
+export async function getCategoryCovers(groups: { id: string; ids: string[] }[]): Promise<Record<string, string>> {
+  'use cache'
+  cacheLife('max')
+  cacheTag('products')
+  const payload = await getPublicPayload()
+  const found = await Promise.all(
+    groups.map(async (g) => {
+      const r = await payload.find({
+        collection: 'products',
+        where: { category: { in: g.ids } },
+        sort: ['-soldCount', '-createdAt'],
+        limit: 40,
+        pagination: false,
+        depth: 1,
+        overrideAccess: false,
+      })
+      const image = r.docs.map(toListingProduct).find((p) => p.image)?.image
+      return image ? ([g.id, image] as const) : null
+    }),
+  )
+  return Object.fromEntries(found.filter((e) => e !== null))
+}
+
 /** One prebuilt PC per price tier (best seller of the tier, in-stock first). */
 export async function getPrebuiltByTier(): Promise<PrebuiltPc[]> {
   'use cache'

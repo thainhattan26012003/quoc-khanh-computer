@@ -9,7 +9,7 @@
   text-align: center;
   color: var(--c-muted);
   background: var(--c-canvas);
-  border: 1px dashed var(--c-border);
+  border: 1px dashed var(--c-border-strong);
   border-radius: var(--radius-card);
 }
 

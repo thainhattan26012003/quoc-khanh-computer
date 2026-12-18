@@ -4,14 +4,15 @@
   padding: 4px;
   margin-bottom: 20px;
   background: var(--c-canvas);
-  border-radius: var(--radius-btn);
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
 }
 
 .tab {
   min-height: 44px;
   padding: 0 20px;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--c-muted);
   background: transparent;
   border: 0;
