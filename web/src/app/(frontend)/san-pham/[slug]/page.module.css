@@ -106,6 +106,20 @@
   color: var(--c-muted);
 }
 
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+}
+
+.save {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
 .stock {
   display: inline-flex;
   align-items: center;
