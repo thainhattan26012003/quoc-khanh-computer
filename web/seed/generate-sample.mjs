@@ -91,7 +91,7 @@ const tree = [
       ['QK Computer', 'Mini Office Ryzen 7 5700G / 16GB / 512GB', 12.99, ['Ryzen 7', '16GB', '512GB'], 'R7-5700G · 16GB · 512GB SSD'],
       ['QK Computer', 'Thiết kế cơ bản i5-14400 / 16GB / 512GB', 14.99, ['Core i5', '16GB', '512GB'], 'i5-14400 · 16GB · 512GB SSD'],
     ] },
-    { code: 'PGM', name: 'PC gaming', theme: 'dark', defs: PC_DEFS, prefix: 'PC gaming', war: 36, rows: [
+    { code: 'PGM', name: 'PC gaming', theme: 'accent', defs: PC_DEFS, prefix: 'PC gaming', war: 36, rows: [
       ['QK Computer', 'Gaming Starter i5-12400F / RTX 3050 / 16GB', 15.49, ['Core i5', '16GB', '512GB'], 'i5-12400F · RTX 3050 · 16GB', 'pc15'],
       ['QK Computer', 'Gaming Mid i5-13400F / RTX 4060 / 16GB', 20.49, ['Core i5', '16GB', '512GB'], 'i5-13400F · RTX 4060 · 16GB', 'pc20'],
       ['QK Computer', 'Gaming High i7-14700F / RTX 4070 Super / 32GB', 30.99, ['Core i7', '32GB', '1TB'], 'i7-14700F · RTX 4070 Super · 32GB', 'pc30'],
@@ -268,7 +268,7 @@ const tree = [
     ['AOC', 'CU34G2X 34" Ultrawide 144Hz', 8.99, [34, 'VA', 144], '34" · UWQHD · VA · 144Hz'],
     ['Xiaomi', 'Mi Monitor A27Qi 27" QHD', 4.79, [27, 'IPS', 75], '27" · QHD · IPS · 75Hz'],
   ] },
-  { name: 'Gear', theme: 'dark', children: [
+  { name: 'Gear', theme: 'accent', children: [
     { code: 'MOU', name: 'Chuột', defs: [E('connection', 'Kết nối'), R('dpi', 'DPI', 'DPI')], prefix: 'Chuột', war: 12, rows: [
       ['Logitech', 'G102 Lightsync', 0.39, ['Có dây', 8000], 'Có dây · 8000 DPI · RGB'],
       ['Logitech', 'G304 Lightspeed', 0.69, ['Không dây', 12000], 'Wireless 2.4GHz · 12000 DPI'],

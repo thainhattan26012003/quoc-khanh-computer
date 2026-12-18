@@ -27,6 +27,12 @@ export const metadata: Metadata = {
 
 const accentIds = (nodes: CategoryNode[]): string[] => nodes.flatMap((n) => (n.theme === 'accent' ? [n.id, ...accentIds(n.children)] : accentIds(n.children)))
 const subtreeIds = (n: CategoryNode): string[] => [n.id, ...n.children.flatMap(subtreeIds)]
+const firstAccent = (nodes: CategoryNode[]): CategoryNode | undefined => {
+  for (const n of nodes) {
+    const hit = n.theme === 'accent' ? n : firstAccent(n.children)
+    if (hit) return hit
+  }
+}
 
 export default async function HomePage() {
   const [settings, tree, featured, prebuilt, posts] = await Promise.all([getSettings(), getCategoryTree(), getHomeFeatured(), getPrebuiltByTier(), getPosts(3)])
@@ -37,7 +43,7 @@ export default async function HomePage() {
   const heroFact = [settings.address && `Cửa hàng tại ${settings.address}`, settings.openingHours && `Mở cửa ${settings.openingHours}`].filter(Boolean).join(' · ')
   // Stand-in until the store photo exists: one best seller from each of four shelves on the light accent panel.
   const collage = tops.map((n) => covers[n.id]).filter((src): src is string => Boolean(src)).slice(0, 4)
-  const accentTop = tree.find((n) => n.theme === 'accent')
+  const accentTop = tree.find((n) => n.theme === 'accent') ?? firstAccent(tree)
 
   return (
     <div className={styles.home}>
@@ -133,7 +139,7 @@ export default async function HomePage() {
               <p className={styles.gamingLead}>PC gaming và gear cho game thủ. Cần cấu hình riêng thì nhắn cửa hàng.</p>
               {accentTop ? (
                 <Link className={styles.cta} href={categoryHref(accentTop, tree)}>
-                  Xem tất cả {accentTop.name.toLowerCase()} <ArrowRight size={18} aria-hidden="true" />
+                  Xem tất cả {accentTop.name} <ArrowRight size={18} aria-hidden="true" />
                 </Link>
               ) : null}
             </div>

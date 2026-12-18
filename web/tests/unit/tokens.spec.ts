@@ -36,10 +36,8 @@ const PAIRS: [fg: string, bg: string, min: number][] = [
   ['--c-accent-text', '--c-canvas', 4.5],
   ['--c-accent-text', '--c-soft', 4.5],
   ['--c-on-accent', '--c-accent', 4.5],
-  ['--c-sale', '--c-bg', 4.5],
-  ['--c-stock', '--c-bg', 4.5],
-  ['--c-preorder', '--c-bg', 4.5],
-  ['--c-out', '--c-bg', 4.5],
+  // Status and sale colours also sit on the canvas (listing) and inside the soft price box (product page).
+  ...(['--c-sale', '--c-stock', '--c-preorder', '--c-out'] as const).flatMap((fg) => (['--c-bg', '--c-canvas', '--c-soft'] as const).map((bg): [string, string, number] => [fg, bg, 4.5])),
   ['--c-error', '--c-bg', 4.5],
   ['#ffffff', '--c-zalo', 4.5],
   ['--c-zalo', '--c-bg', 4.5],

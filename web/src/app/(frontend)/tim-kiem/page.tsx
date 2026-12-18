@@ -64,7 +64,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
 
 export default function SearchPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-canvas>
       <Suspense fallback={<div className={styles.skel} aria-hidden="true" />}>
         <Results searchParams={searchParams} />
       </Suspense>

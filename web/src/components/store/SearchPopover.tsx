@@ -38,6 +38,11 @@ function isTyping(el: Element | null): boolean {
   return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable
 }
 
+/** Bottom edge of the header row: the desktop panel hangs from it. */
+function headerBottom(): number {
+  return Math.max(0, document.querySelector('[data-header-row]')?.getBoundingClientRect().bottom ?? 0)
+}
+
 function readRecent(): string[] {
   try {
     return parseRecent(window.localStorage.getItem(RECENT_KEY))
@@ -76,9 +81,24 @@ export function SearchPopover({ categories }: { categories: CategoryHit[] }) {
     setQ(detail?.query ?? '')
     setActive(-1)
     setRecent(readRecent())
-    setTop(Math.max(0, document.querySelector('[data-header-row]')?.getBoundingClientRect().bottom ?? 0))
+    setTop(headerBottom())
     setOpen(true)
   }, [])
+
+  // The top strip scrolls away under an open panel: keep it attached to the header row.
+  useEffect(() => {
+    if (!open) return
+    let frame = 0
+    const onScroll = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => setTop(headerBottom()))
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(frame)
+    }
+  }, [open])
 
   useEffect(() => {
     const onOpen = (e: Event) => show((e as CustomEvent<OpenSearchDetail>).detail)

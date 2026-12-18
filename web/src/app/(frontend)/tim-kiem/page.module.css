@@ -1,12 +1,11 @@
 .page {
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: 16px 16px 96px;
+  padding-bottom: 72px;
 }
 
 .title {
   margin: 0 0 8px;
-  font-size: 26px;
+  font-size: 28px;
+  font-weight: 600;
   line-height: 1.2;
 }
 
@@ -18,7 +17,8 @@
 
 .skel {
   height: 320px;
-  background: var(--c-canvas);
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
   border-radius: var(--radius-card);
 }
 

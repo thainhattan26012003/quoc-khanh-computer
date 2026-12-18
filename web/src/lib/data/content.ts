@@ -112,14 +112,14 @@ export async function getCategoryCovers(groups: { id: string; ids: string[] }[])
     groups.map(async (g) => {
       const r = await payload.find({
         collection: 'products',
-        where: { category: { in: g.ids } },
+        where: { and: [{ category: { in: g.ids } }, { 'images.image': { exists: true } }] },
         sort: ['-soldCount', '-createdAt'],
-        limit: 40,
+        limit: 1,
         pagination: false,
         depth: 1,
         overrideAccess: false,
       })
-      const image = r.docs.map(toListingProduct).find((p) => p.image)?.image
+      const image = r.docs[0] ? toListingProduct(r.docs[0]).image : null
       return image ? ([g.id, image] as const) : null
     }),
   )
