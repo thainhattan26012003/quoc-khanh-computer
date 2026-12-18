@@ -25,6 +25,16 @@
   --c-out: #646b78;
   --c-error: #dc2626;
 
+  /* Sân khấu ảnh sản phẩm: nền tâm trắng loang ra các màu nhạt này, bóng sàn dưới vật. */
+  --c-stage: #eef1f5;
+  --c-tint-1: #eaf1fc;
+  --c-tint-2: #e6f4ef;
+  --c-tint-3: #fff0dc;
+  --c-tint-4: #e6f3fa;
+  --c-tint-5: #fbf2dc;
+  --c-tint-6: #eceff5;
+  --c-floor: rgb(39 52 73 / 22%);
+
   --shadow-1: 0 6px 18px rgb(39 52 73 / 8%);
   --shadow-2: 0 12px 32px rgb(39 52 73 / 16%);
   --c-scrim: rgb(39 52 73 / 40%);

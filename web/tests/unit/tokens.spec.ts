@@ -44,6 +44,10 @@ const PAIRS: [fg: string, bg: string, min: number][] = [
   ['--c-zalo', '--c-zalo-soft', 4.5],
   ['--c-control', '--c-bg', 3],
   ['--c-control', '--c-canvas', 3],
+  // Nền sân khấu ảnh và các nền màu nhạt: chữ đặt trên đó.
+  ...(['--c-stage', '--c-tint-1', '--c-tint-2', '--c-tint-3', '--c-tint-4', '--c-tint-5', '--c-tint-6'] as const).flatMap((bg) =>
+    ([['--c-ink', 7], ['--c-muted', 4.5], ['--c-accent-text', 4.5], ['--c-sale', 4.5]] as const).map((p): [string, string, number] => [p[0], bg, p[1]]),
+  ),
 ]
 
 describe('bảng màu sáng (tokens.css)', () => {

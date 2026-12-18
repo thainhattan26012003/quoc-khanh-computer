@@ -1,0 +1,81 @@
+.stage {
+  --stage-edge: var(--c-stage);
+
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: radial-gradient(ellipse 72% 62% at 50% 42%, var(--c-bg) 0%, var(--c-bg) 32%, var(--stage-edge) 100%);
+}
+
+.obj {
+  position: relative;
+  width: min(84cqw, 84cqh);
+  aspect-ratio: 1;
+}
+
+.img {
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  transition: transform 400ms var(--ease-out), opacity 400ms var(--ease-out);
+}
+
+.floor {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 1%;
+  z-index: 0;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--c-floor), transparent);
+  transition: transform 400ms var(--ease-out), opacity 400ms var(--ease-out);
+}
+
+.placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--c-faint);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/*
+ * Trạng thái nhấc, bật từ phần tử cha (class toàn cục, thẻ cha không cần biết tên class băm của module):
+ *   - .stageLift          : nhấc ngay (cha hoặc chính Stage thêm class này, ví dụ khi đang chọn bằng bàn phím).
+ *   - .stageLiftOnHover   : nhấc khi rê chuột lên phần tử có class này (thường là cả thẻ), chỉ với chuột thật.
+ */
+:global(.stageLift) .img {
+  transform: translateY(-6px) scale(1.04);
+}
+
+:global(.stageLift) .floor {
+  transform: scaleX(0.82);
+  opacity: 0.6;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(.stageLiftOnHover:hover) .img {
+    transform: translateY(-6px) scale(1.04);
+  }
+
+  :global(.stageLiftOnHover:hover) .floor {
+    transform: scaleX(0.82);
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .img,
+  .floor {
+    transition-duration: 0s;
+  }
+}
