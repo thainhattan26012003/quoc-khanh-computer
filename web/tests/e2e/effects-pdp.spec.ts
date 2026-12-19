@@ -76,7 +76,7 @@ test.describe('trang sản phẩm, chuột thật 1280×800', () => {
     await page.mouse.move(2, 2)
     await page.clock.runFor(500)
     await expect(t.nth(0)).toHaveAttribute('aria-current', 'true')
-    await expect(photo).toHaveAttribute('src', /e2e-gallery-1/)
+    await expect(photo).toHaveAttribute('src', /e2e-gallery-1-/)
 
     // Resting on it does, after 120ms.
     await t.nth(1).hover()
@@ -84,7 +84,7 @@ test.describe('trang sản phẩm, chuột thật 1280×800', () => {
     await expect(t.nth(0)).toHaveAttribute('aria-current', 'true')
     await page.clock.runFor(40)
     await expect(t.nth(1)).toHaveAttribute('aria-current', 'true')
-    await expect(photo).toHaveAttribute('src', /e2e-gallery-2/)
+    await expect(photo).toHaveAttribute('src', /e2e-gallery-2-/)
     // Crossfade: the old photo stays under the new one while it fades in, and is dropped once the fade is over.
     const layers = mainPhoto(page).locator('img')
     await expect(layers).toHaveCount(2)
@@ -97,7 +97,7 @@ test.describe('trang sản phẩm, chuột thật 1280×800', () => {
     await t.nth(2).focus()
     await page.keyboard.press('Enter')
     await expect(t.nth(2)).toHaveAttribute('aria-current', 'true')
-    await expect(photo).toHaveAttribute('src', /e2e-gallery-3/)
+    await expect(photo).toHaveAttribute('src', /e2e-gallery-3-/)
   })
 
   test('ảnh nhỏ: đổi liên tiếp khi ảnh mới chưa tải xong thì ảnh đang hiện vẫn ở đó', async ({ page }) => {
@@ -105,7 +105,7 @@ test.describe('trang sản phẩm, chuột thật 1280×800', () => {
     // From here on the full-size photos 2 and 3 do not arrive until the test lets them (their thumbnails already have).
     const held: Route[] = []
     let hold = true
-    await page.route(/e2e-gallery-[23]/, (route) => (hold ? void held.push(route) : route.continue()))
+    await page.route(/e2e-gallery-[23]-/, (route) => (hold ? void held.push(route) : route.continue()))
     const t = thumbs(page)
     for (const n of [1, 2]) {
       await t.nth(n).focus()
@@ -113,15 +113,15 @@ test.describe('trang sản phẩm, chuột thật 1280×800', () => {
     }
     await expect(t.nth(2)).toHaveAttribute('aria-current', 'true')
     const layers = mainPhoto(page).locator('img')
-    const first = layers.and(page.locator('img[src*="e2e-gallery-1"]'))
+    const first = layers.and(page.locator('img[src*="e2e-gallery-1-"]'))
     await expect(first).toHaveCount(1)
     expect(await first.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
-    await expect(layers.last()).toHaveAttribute('src', /e2e-gallery-3/)
+    await expect(layers.last()).toHaveAttribute('src', /e2e-gallery-3-/)
 
     hold = false
     for (const r of held) await r.continue()
     await expect(layers).toHaveCount(1)
-    await expect(layers).toHaveAttribute('src', /e2e-gallery-3/)
+    await expect(layers).toHaveAttribute('src', /e2e-gallery-3-/)
   })
 
   test('thanh mua máy tính: hiện khi nút mua đã cuộn khuất, ẩn khi về đầu trang, không che chân trang', async ({ page }) => {

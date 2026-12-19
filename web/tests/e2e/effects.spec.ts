@@ -44,7 +44,8 @@ test('so sánh: id rác cho trạng thái trống, id trùng cho đúng 2 cột'
 
 test('so sánh trên điện thoại 390px: 3 sản phẩm vừa màn hình, không phải cuộn ngang; tên thông số nằm trên giá trị', async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  const [a, b, c] = ((await (await request.get('/search-index.json')).json()) as { id: string }[]).map((i) => i.id)
+  // Seed products: they have a category and spec rows. Products other specs create (no category) come first in the index.
+  const [a, b, c] = ((await (await request.get('/search-index.json')).json()) as { id: string; categoryName: string }[]).filter((i) => i.categoryName).map((i) => i.id)
   await page.goto(`/so-sanh?ids=${a},${b},${c}`)
   const main = page.locator('main')
   const cols = main.getByTestId('compare-col')
@@ -248,13 +249,13 @@ test.describe('thẻ sản phẩm, chuột thật 1280×800', () => {
     await expect(card.locator('[data-dots] > span')).toHaveCount(3)
     const img = card.locator('[data-media] img')
     const first = (await img.getAttribute('src'))!
-    expect(first).toMatch(/e2e-gallery-1/)
+    expect(first).toMatch(/e2e-gallery-1-/)
     const box = (await card.locator('[data-media]').boundingBox())!
     const y = box.y + box.height / 2
     await page.mouse.move(box.x + box.width / 6, y)
     await expect(img).toHaveAttribute('src', first)
     await page.mouse.move(box.x + (box.width * 5) / 6, y, { steps: 5 })
-    await expect(img).toHaveAttribute('src', /e2e-gallery-3/)
+    await expect(img).toHaveAttribute('src', /e2e-gallery-3-/)
     await page.mouse.move(2, 2)
     await expect(img).toHaveAttribute('src', first)
   })
@@ -339,12 +340,12 @@ test.describe('trang chủ phần dưới, 1280×800', () => {
   /** Number of a "1.234.000₫" amount. */
   const amount = (t: string) => Number(t.replace(/\D/g, ''))
   /** The case photo of a tier (e2e-prepare gives the 10 and 20 million PCs one each) and its current opacity. */
-  const casePhoto = (build: Locator, tier: number) => build.locator(`img[src*="e2e-gallery-pc-${tier}"]`)
+  const casePhoto = (build: Locator, tier: number) => build.locator(`img[src*="e2e-gallery-pc-${tier}-"]`)
   const opacity = (l: Locator) => l.evaluate((el) => Number(getComputedStyle(el).opacity))
   /** Opacities of the 20 and 10 million photos on every frame for 2s from now (long enough for a slow click). */
   const recordFade = (page: Page) =>
     page.evaluate(() => {
-      const [a, b] = ['20', '10'].map((t) => document.querySelector(`#home-prebuilt img[src*="e2e-gallery-pc-${t}"]`)!)
+      const [a, b] = ['20', '10'].map((t) => document.querySelector(`#home-prebuilt img[src*="e2e-gallery-pc-${t}-"]`)!)
       const frames: [number, number][] = []
       Object.assign(window, { __fade: frames })
       const t0 = performance.now()

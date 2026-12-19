@@ -45,11 +45,13 @@ await runSeed(payload, { log: () => {}, skipImages: true })
 
 // Generated photos (plain colour squares, no network) for the GALLERY products: one card with a single photo, one with
 // three. Media from the previous run goes first; deleting the docs also removes their files.
+// Worktrees may share one media folder with different test DBs: the DB name in the file name keeps each DB's photos
+// apart (Payload would otherwise number a name another DB's file holds, e.g. -4, and the specs look for -1).
 await payload.delete({ collection: 'media', where: { filename: { like: 'e2e-gallery-' } }, overrideAccess: true, context: ctx })
 const photoIds: number[] = []
 for (const [i, background] of ['#dfe6ef', '#f6d2a8', '#c4e3d3'].entries()) {
   const data = await sharp({ create: { width: 400, height: 400, channels: 3, background } }).webp().toBuffer()
-  const name = `e2e-gallery-${i + 1}.webp`
+  const name = `e2e-gallery-${i + 1}-${dbName}.webp`
   const m = await payload.create({ collection: 'media', data: { alt: name }, file: { data, mimetype: 'image/webp', name, size: data.length }, overrideAccess: true, context: ctx })
   photoIds.push(m.id as number)
 }
@@ -62,7 +64,7 @@ for (const g of Object.values(GALLERY)) {
 // One case photo each for the PCs of these price tiers (same clean-up as above: the name starts with e2e-gallery-).
 for (const [i, tier] of PC_PHOTO_TIERS.entries()) {
   const data = await sharp({ create: { width: 400, height: 400, channels: 3, background: ['#d6e0ee', '#efd9c4'][i] } }).webp().toBuffer()
-  const name = `e2e-gallery-pc-${tier}.webp`
+  const name = `e2e-gallery-pc-${tier}-${dbName}.webp`
   const m = await payload.create({ collection: 'media', data: { alt: name }, file: { data, mimetype: 'image/webp', name, size: data.length }, overrideAccess: true, context: ctx })
   const pcs = await payload.find({ collection: 'products', where: { isPrebuiltPc: { equals: true }, priceTier: { equals: tier } }, limit: 0, pagination: false, depth: 0, overrideAccess: true })
   if (pcs.docs.length === 0) throw new Error(`e2e-prepare: seed không có PC dựng sẵn mức ${tier} triệu để gắn ảnh`)

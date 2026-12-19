@@ -34,7 +34,8 @@ test('accountant posts, cancels and copies a purchase voucher in the admin', asy
   await adminLogin(page)
 
   const supplier = await createDoc(page, 'suppliers', { name: `NCC e2e ${RUN}` })
-  const product = await createDoc(page, 'products', { name: `Hàng kho e2e ${RUN}`, sku: `KHO-E2E-${RUN}`, price: 1500000, status: 'published' })
+  // Draft products: the admin does not need published ones, and the storefront specs must not see them.
+  const product = await createDoc(page, 'products', { name: `Hàng kho e2e ${RUN}`, sku: `KHO-E2E-${RUN}`, price: 1500000, status: 'draft' })
   const voucher = await createDoc(page, 'inventory-vouchers', {
     type: 'purchase',
     supplier: supplier.id,
@@ -45,6 +46,8 @@ test('accountant posts, cancels and copies a purchase voucher in the admin', asy
   const post = page.getByRole('button', { name: 'Ghi sổ', exact: true })
   await expect(post).toBeVisible()
   await expect(post).toBeEnabled()
+  // A draft prints too (with the NHÁP mark): the preview before posting.
+  await expect(page.getByRole('link', { name: 'In phiếu' })).toHaveAttribute('href', `/nhanh/in/phieu/${voucher.id}`)
   // Unsaved edits would be left out of the posting: the button waits for Save.
   await page.locator('#field-lines__0__qty').fill('4')
   await expect(post).toBeDisabled()
@@ -107,7 +110,7 @@ test('accountant posts, cancels and copies a purchase voucher in the admin', asy
 test('a failed post shows the API error as-is', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 })
   await adminLogin(page)
-  const product = await createDoc(page, 'products', { name: `Hàng lỗi e2e ${RUN}`, sku: `KHO-ERR-${RUN}`, price: 1000, status: 'published' })
+  const product = await createDoc(page, 'products', { name: `Hàng lỗi e2e ${RUN}`, sku: `KHO-ERR-${RUN}`, price: 1000, status: 'draft' })
   const out = await createDoc(page, 'inventory-vouchers', {
     type: 'purchase',
     lines: [{ product: product.id, qty: 1, unitCost: 1000, vatRate: 10 }],

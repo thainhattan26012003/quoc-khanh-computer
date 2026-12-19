@@ -25,7 +25,8 @@ test('anonymous visitors are sent to the login page', async ({ page }) => {
 test('a posted purchase voucher prints with the seven required contents', async ({ page }) => {
   await adminLogin(page)
   const supplier = await createDoc(page, 'suppliers', { name: `NCC in ${RUN}`, address: `12 Lê Lợi, Quận 1 ${RUN}` })
-  const product = await createDoc(page, 'products', { name: `Hàng in e2e ${RUN}`, sku: `IN-E2E-${RUN}`, price: 1500000, status: 'published' })
+  // Draft products: staff APIs and print pages do not need published ones, and the storefront specs must not see them.
+  const product = await createDoc(page, 'products', { name: `Hàng in e2e ${RUN}`, sku: `IN-E2E-${RUN}`, price: 1500000, status: 'draft' })
   const voucher = await createDoc(page, 'inventory-vouchers', {
     type: 'purchase',
     supplier: supplier.id,
@@ -40,11 +41,7 @@ test('a posted purchase voucher prints with the seven required contents', async 
   await expect(page.getByText('NHÁP', { exact: true }).first()).toBeVisible()
 
   const post = await page.request.post(`/api/inventory-vouchers/${voucher.id}/post`)
-  if (!post.ok()) {
-    await page.goto(`/admin/collections/inventory-vouchers/${voucher.id}`)
-    await page.getByRole('button', { name: 'Ghi sổ', exact: true }).click()
-    await expect(page.getByText('Đã ghi sổ').first()).toBeVisible()
-  }
+  expect(post.ok(), await post.text()).toBe(true)
   const saved = (await (await page.request.get(`/api/inventory-vouchers/${voucher.id}?depth=0`)).json()) as { code: string; status: string }
   expect(saved.status).toBe('posted')
 
@@ -62,12 +59,12 @@ test('a posted purchase voucher prints with the seven required contents', async 
   await expect(main.getByText('Thủ kho')).toBeVisible()
   await expect(main.getByText('NHÁP', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'In', exact: true })).toBeVisible()
-  await expect(page.getByTestId('print-company')).not.toHaveText('')
+  await expect(main.getByTestId('print-company')).not.toHaveText('')
 })
 
 test('a confirmed order prints a stock-issue slip', async ({ page }) => {
   await adminLogin(page)
-  const product = await createDoc(page, 'products', { name: `Hàng đơn e2e ${RUN}`, sku: `IN-ORD-${RUN}`, price: 900000, status: 'published' })
+  const product = await createDoc(page, 'products', { name: `Hàng đơn e2e ${RUN}`, sku: `IN-ORD-${RUN}`, price: 900000, status: 'draft' })
   const order = await createDoc(page, 'orders', {
     source: 'store',
     status: 'confirmed',
@@ -75,6 +72,10 @@ test('a confirmed order prints a stock-issue slip', async ({ page }) => {
     payment: 'cod',
     lines: [{ product: product.id, nameSnapshot: `Hàng đơn e2e ${RUN}`, unitPrice: 900000, qty: 1 }],
   })
+  // The order's admin page links to its slip.
+  await page.goto(`/admin/collections/orders/${order.id}`)
+  await expect(page.getByRole('link', { name: 'In phiếu xuất kho' })).toHaveAttribute('href', `/nhanh/in/don/${order.code}`)
+
   await page.goto(`/nhanh/in/don/${order.code}`)
   const main = page.locator('#main')
   await expect(page.getByRole('heading', { name: 'PHIẾU XUẤT KHO' })).toBeVisible()
