@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Câu hỏi cho kế toán: kho, giá vốn, công nợ, hóa đơn</title>
+<style>
+  :root {
+    --ink: #273449;
+    --muted: #5b6478;
+    --canvas: #f6f7f9;
+    --bg: #ffffff;
+    --border: #e3e6eb;
+    --border-strong: #cfd5de;
+    --accent: #f7941d;
+    --accent-hover: #ff9f2e;
+    --accent-text: #a85400;
+    --soft: #fff4e6;
+    --ok: #0f7d45;
+    --ok-soft: #e7f5ee;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font: 16px/1.55 "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    padding-bottom: 88px;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 0 16px; }
+  header.top { background: var(--bg); border-bottom: 1px solid var(--border); }
+  header.top .wrap { padding-top: 20px; padding-bottom: 18px; }
+  .eyebrow { color: var(--accent-text); font-weight: 600; font-size: 14px; letter-spacing: .02em; margin: 0 0 4px; }
+  h1 { font-size: 26px; line-height: 1.25; margin: 0; }
+  h2 { font-size: 20px; line-height: 1.3; margin: 0; }
+  p { margin: 0 0 10px; }
+  .card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin: 16px 0; }
+  .intro ul { margin: 8px 0 0; padding-left: 20px; }
+  .intro li { margin: 4px 0; }
+  .warn { background: var(--soft); border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 15px; }
+  .who { display: grid; grid-template-columns: 1fr 200px; gap: 12px; }
+  .who label { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
+  input[type=text], input[type=number], input[type=date], textarea {
+    font: inherit; color: inherit; background: var(--bg);
+    border: 1px solid var(--border-strong); border-radius: 8px; padding: 10px 12px; min-height: 44px; width: 100%;
+  }
+  textarea { min-height: 84px; resize: vertical; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible {
+    outline: 3px solid var(--accent); outline-offset: 2px;
+  }
+  nav.toc ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  nav.toc a { display: flex; justify-content: space-between; gap: 12px; color: var(--ink); text-decoration: none; padding: 8px 10px; border-radius: 8px; }
+  nav.toc a:hover { background: var(--canvas); }
+  .count { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .count.done { color: var(--ok); font-weight: 600; }
+  section.part { scroll-margin-top: 12px; }
+  .part-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 32px 0 6px; }
+  .part-lead { color: var(--muted); margin: 0 0 4px; }
+  fieldset.q { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); padding: 18px 20px 14px; margin: 12px 0; min-width: 0; }
+  fieldset.q.answered { border-left: 4px solid var(--ok); }
+  legend.q-title { padding: 0; font-weight: 600; font-size: 17px; float: left; width: 100%; margin-bottom: 4px; }
+  legend.q-title + * { clear: both; }
+  .num { color: var(--accent-text); margin-right: 6px; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 700; color: var(--accent-text); background: var(--soft); border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; white-space: nowrap; }
+  .hint { color: var(--muted); font-size: 15px; margin: 0 0 10px; clear: both; }
+  .opts { display: grid; gap: 2px; margin: 6px 0 4px; clear: both; }
+  .opt { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer; min-height: 44px; }
+  .opt:hover { background: var(--canvas); }
+  .opt input[type=radio], .opt input[type=checkbox] { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--accent-text); }
+  .opt .other-text { margin-top: 6px; }
+  .opt-body { flex: 1; min-width: 0; }
+  .field { margin: 6px 0 4px; clear: both; }
+  .with-unit { display: flex; align-items: center; gap: 10px; max-width: 260px; }
+  .with-unit input { max-width: 160px; }
+  details.note { margin-top: 6px; }
+  details.note summary { cursor: pointer; color: var(--accent-text); font-size: 15px; padding: 6px 0; width: fit-content; }
+  details.note textarea { margin-top: 6px; min-height: 64px; }
+  .finish h2 { margin-bottom: 8px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 8px; }
+  button { font: inherit; font-weight: 600; border-radius: 8px; min-height: 44px; padding: 10px 18px; cursor: pointer; border: 1px solid var(--border-strong); background: var(--bg); color: var(--ink); }
+  button:hover { background: var(--canvas); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+  button.primary:hover { background: var(--accent-hover); }
+  button.quiet { border-color: transparent; color: var(--muted); font-weight: 500; }
+  .status { min-height: 24px; color: var(--ok); font-weight: 600; margin: 4px 0 0; }
+  pre.out { white-space: pre-wrap; word-break: break-word; background: var(--canvas); border: 1px solid var(--border); border-radius: 8px; padding: 14px; font: 14px/1.5 Consolas, "Courier New", monospace; max-height: 420px; overflow: auto; margin: 10px 0 0; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--border); box-shadow: 0 -4px 14px rgb(39 52 73 / 6%); }
+  .bar .wrap { display: flex; align-items: center; gap: 14px; padding-top: 10px; padding-bottom: 10px; }
+  .bar .track { flex: 1; height: 8px; background: var(--canvas); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+  .bar .fill { height: 100%; width: 0; background: var(--ok); transition: width .2s ease-out; }
+  .bar .label { font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bar a { white-space: nowrap; font-weight: 600; color: var(--accent-text); }
+  .saved { color: var(--muted); font-size: 14px; }
+  @media (max-width: 560px) {
+    h1 { font-size: 22px; }
+    .who { grid-template-columns: 1fr; }
+    .card, fieldset.q { padding-left: 14px; padding-right: 14px; }
+    .bar .label .long { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bar .fill { transition: none; } }
+  #print-summary { display: none; }
+  @media print {
+    body { background: #fff; padding: 0; font-size: 12pt; }
+    .bar, .actions, .status, nav.toc, details.note:not([open]) { display: none !important; }
+    .card, fieldset.q { break-inside: avoid; border-color: #bbb; }
+    body.print-summary > *:not(#print-summary) { display: none !important; }
+    body.print-summary #print-summary { display: block; white-space: pre-wrap; font: 11pt/1.5 Arial, sans-serif; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">Quốc Khánh Computer · Trang quản trị trên web</p>
+    <h1>Câu hỏi cho kế toán: kho, giá vốn, công nợ và hóa đơn điện tử</h1>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card intro" aria-labelledby="intro-title">
+    <h2 id="intro-title">Gửi anh/chị kế toán</h2>
+    <p>Công ty đang làm thêm phần quản trị trên web để quản lý nhập, xuất kho, giá vốn, công nợ và xuất hóa đơn điện tử. Để web làm đúng cách anh/chị đang làm sổ, nhờ anh/chị trả lời các câu dưới đây.</p>
+    <ul>
+      <li>Mất khoảng 20 phút. Câu nào chưa chắc thì chọn <b>Chưa rõ</b> hoặc bỏ trống, không cần tra cứu thêm.</li>
+      <li>Câu có nhãn <span class="badge">Cần trước</span> là câu đang chờ để bắt đầu làm.</li>
+      <li>Câu trả lời tự lưu trên máy này. Đóng trình duyệt rồi mở lại file vẫn còn.</li>
+      <li>Làm xong, kéo xuống cuối trang, bấm <b>Sao chép câu trả lời</b> rồi dán vào Zalo, hoặc bấm <b>Tải file câu trả lời</b> rồi gửi file đó.</li>
+    </ul>
+    <p class="warn">Không ghi mật khẩu, tên đăng nhập hay mã PIN chữ ký số vào đây.</p>
+  </section>
+
+  <section class="card" aria-label="Người trả lời">
+    <div class="who">
+      <label>Họ tên người trả lời
+        <input type="text" id="meta-name" autocomplete="name">
+      </label>
+      <label>Ngày trả lời
+        <input type="date" id="meta-date">
+      </label>
+    </div>
+  </section>
+
+  <nav class="card toc" aria-label="Các phần">
+    <h2 style="font-size:17px;margin-bottom:8px">Các phần</h2>
+    <ol id="toc"></ol>
+  </nav>
+
+  <form id="form" autocomplete="off" onsubmit="return false"></form>
+
+  <section class="card finish" id="finish" aria-labelledby="finish-title">
+    <h2 id="finish-title">Gửi lại câu trả lời</h2>
+    <p>Bấm một trong các nút dưới đây. Câu trả lời trên máy này không bị xóa.</p>
+    <div class="actions">
+      <button type="button" class="primary" id="btn-copy">Sao chép câu trả lời</button>
+      <button type="button" id="btn-download">Tải file câu trả lời</button>
+      <button type="button" id="btn-print">In câu trả lời</button>
+      <button type="button" class="quiet" id="btn-reset">Xóa hết, làm lại</button>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <p class="saved">Nội dung sẽ gửi đi:</p>
+    <pre class="out" id="out"></pre>
+  </section>
+</main>
+
+<div class="bar" aria-hidden="false">
+  <div class="wrap">
+    <span class="label"><span id="bar-count">0/0</span><span class="long"> câu đã trả lời</span></span>
+    <div class="track" aria-hidden="true"><div class="fill" id="bar-fill"></div></div>
+    <a href="#finish">Gửi câu trả lời</a>
+  </div>
+</div>
+
+<div id="print-summary"></div>
+
+<script>
+'use strict';
+
+const UNSURE = 'Chưa rõ';
+
+/* Mỗi câu: id (không đổi, dùng để lưu), q, hint, type (single | multi | text | textarea | number | date),
+   options, other (thêm lựa chọn "Khác" có ô ghi), unit, priority. */
+const SECTIONS = [
+  {
+    id: 'hoa-don',
+    title: 'Hóa đơn điện tử',
+    lead: 'Phần này cần trước nhất: chưa có câu trả lời thì chưa làm được chức năng xuất hóa đơn từ web.',
+    questions: [
+      { id: 'hd_ncc', priority: true, type: 'single', other: true,
+        q: 'Công ty đang xuất hóa đơn điện tử qua nhà cung cấp nào?',
+        options: ['MISA meInvoice', 'Viettel (S-Invoice)', 'VNPT Invoice', 'BKAV eHoaDon', 'EasyInvoice (SoftDreams)', UNSURE] },
+      { id: 'hd_loai', priority: true, type: 'single', other: true,
+        q: 'Loại hóa đơn công ty đang dùng?',
+        options: ['Hóa đơn có mã của cơ quan thuế', 'Hóa đơn không có mã', 'Hóa đơn khởi tạo từ máy tính tiền', UNSURE] },
+      { id: 'hd_ky_so', priority: true, type: 'single', other: true,
+        q: 'Hóa đơn được ký số bằng gì?',
+        hint: 'Nếu ký bằng USB token, máy chủ của web không tự ký được: mỗi hóa đơn phải ký trên máy tính có cắm token.',
+        options: ['USB token cắm vào máy tính', 'Ký số từ xa (HSM, CloudCA, SmartCA, ký trên điện thoại…)', UNSURE] },
+      { id: 'hd_api', priority: true, type: 'single',
+        q: 'Gói hóa đơn hiện tại có kết nối API với phần mềm khác không?',
+        hint: 'API cho phép web tự gửi dữ liệu đơn hàng sang phần mềm hóa đơn, kế toán không phải gõ lại.',
+        options: ['Có, gói đang dùng đã có API', 'Không có, nhưng có thể mua thêm', 'Không có', UNSURE] },
+      { id: 'hd_ky_hieu', type: 'text',
+        q: 'Ký hiệu hóa đơn đang dùng (ví dụ 1C26TAA)?', placeholder: 'Ví dụ: 1C26TAA' },
+      { id: 'hd_lien_he', type: 'text',
+        q: 'Người hỗ trợ kỹ thuật của nhà cung cấp hóa đơn (tên, số điện thoại), nếu có?',
+        hint: 'Chỉ ghi tên và số điện thoại. Không ghi tài khoản hay mật khẩu.' },
+      { id: 'hd_luc_quay', type: 'single', other: true,
+        q: 'Đơn bán tại cửa hàng: hiện lập hóa đơn lúc nào?',
+        hint: 'Câu này và hai câu sau giúp web nhắc lập hóa đơn đúng lúc cho từng loại đơn.',
+        options: ['Ngay khi khách thanh toán', 'Cuối ngày', UNSURE] },
+      { id: 'hd_luc_dn', type: 'single', other: true,
+        q: 'Đơn giao trong Đà Nẵng: hiện lập hóa đơn lúc nào?',
+        options: ['Khi giao hàng, lắp đặt xong', 'Khi khách trả tiền', 'Khi chốt đơn, trước khi giao', UNSURE] },
+      { id: 'hd_luc_tinh', type: 'single', other: true,
+        q: 'Đơn gửi đi tỉnh, thu tiền khi giao (COD): hiện lập hóa đơn lúc nào?',
+        options: ['Khi giao hàng cho đơn vị vận chuyển', 'Khi khách nhận hàng', 'Khi tiền COD về tài khoản công ty', UNSURE] },
+      { id: 'hd_khach_le', type: 'single', other: true,
+        q: 'Khách lẻ không cho thông tin: trên hóa đơn đang ghi tên người mua thế nào?',
+        options: ['Người mua không lấy hóa đơn', 'Khách lẻ', 'Bán cho người tiêu dùng', UNSURE] },
+      { id: 'hd_tt_khach', type: 'multi', other: true,
+        q: 'Khi khách cần hóa đơn đứng tên công ty hoặc cá nhân, cần lấy những thông tin gì?',
+        hint: 'Web sẽ thêm phần "Xuất hóa đơn" vào form đặt hàng với đúng các ô này.',
+        options: ['Mã số thuế', 'Tên đơn vị', 'Địa chỉ', 'Email nhận hóa đơn', 'Số điện thoại', 'Số CCCD hoặc mã định danh cá nhân'] },
+      { id: 'hd_tra_hang', type: 'single', other: true,
+        q: 'Khách trả hàng hoặc đơn bị hủy sau khi đã xuất hóa đơn: hiện anh/chị xử lý thế nào?',
+        options: ['Lập hóa đơn điều chỉnh giảm', 'Lập hóa đơn thay thế', 'Tùy trường hợp', 'Chưa gặp hoặc chưa rõ'] },
+      { id: 'hd_dich_vu', type: 'single', other: true,
+        q: 'Công ty có thu tiền dịch vụ (lắp đặt, sửa chữa, cài đặt) và xuất hóa đơn cho dịch vụ không?',
+        options: ['Có, xuất chung hóa đơn với hàng', 'Có, xuất hóa đơn riêng', 'Không thu tiền dịch vụ', UNSURE] },
+    ],
+  },
+  {
+    id: 'gia-von',
+    title: 'Chế độ kế toán và giá vốn',
+    lead: 'Web sẽ tự tính giá vốn và lãi gộp cho từng đơn. Các câu này để cách tính khớp với sổ của anh/chị.',
+    questions: [
+      { id: 'kt_che_do', priority: true, type: 'single', other: true,
+        q: 'Công ty đang áp dụng chế độ kế toán nào?',
+        options: ['Thông tư 133/2016 (doanh nghiệp nhỏ và vừa)', 'Thông tư 58/2026 (doanh nghiệp siêu nhỏ)', 'Thông tư 99/2025 (thay Thông tư 200)', UNSURE] },
+      { id: 'kt_sieu_nho', type: 'single',
+        q: 'Công ty có thuộc diện doanh nghiệp siêu nhỏ không?',
+        hint: 'Ngành thương mại, dịch vụ: không quá 10 lao động tham gia bảo hiểm xã hội bình quân năm, và doanh thu năm không quá 10 tỷ hoặc tổng nguồn vốn không quá 3 tỷ đồng.',
+        options: ['Có', 'Không', UNSURE] },
+      { id: 'gv_phuong_phap', priority: true, type: 'single', other: true,
+        q: 'Trên sổ sách, giá xuất kho đang tính theo phương pháp nào?',
+        hint: 'Web sẽ tính bình quân sau mỗi lần nhập để biết lãi của từng đơn ngay khi bán. Nếu sổ của anh/chị tính bình quân cả tháng, web làm thêm một báo cáo theo cách đó.',
+        options: ['Bình quân gia quyền cả kỳ (tính một lần cuối tháng)', 'Bình quân gia quyền sau mỗi lần nhập (liên hoàn)', 'Nhập trước, xuất trước (FIFO)', 'Thực tế đích danh', UNSURE] },
+      { id: 'gv_khach_tra', type: 'single', other: true,
+        q: 'Hàng khách trả lại: nhập lại kho theo giá vốn nào?',
+        options: ['Giá vốn lúc đã bán ra (web đang đề xuất cách này)', 'Giá bình quân tại lúc nhận hàng trả lại', UNSURE] },
+      { id: 'gv_tra_ncc', type: 'single', other: true,
+        q: 'Hàng trả lại nhà cung cấp: ghi giảm kho theo giá nào?',
+        options: ['Giá mua gốc trên hóa đơn mua (web đang đề xuất cách này)', 'Giá bình quân tại lúc trả', UNSURE] },
+      { id: 'gv_van_chuyen', type: 'single', other: true,
+        q: 'Chi phí vận chuyển khi mua hàng về: hạch toán thế nào?',
+        options: ['Cộng vào giá vốn từng mặt hàng', 'Ghi thẳng vào chi phí', 'Tùy trường hợp', 'Thường nhà cung cấp chịu phí', UNSURE] },
+      { id: 'gv_gia_excel', priority: true, type: 'single',
+        q: 'Giá nhập trong file Excel tồn kho hiện tại là giá đã gồm VAT hay chưa?',
+        hint: 'Giá vốn phải là giá chưa VAT, vì công ty được khấu trừ VAT đầu vào. Web sẽ lấy giá này làm giá vốn đầu kỳ.',
+        options: ['Chưa gồm VAT', 'Đã gồm VAT', 'Lẫn lộn, tùy dòng', UNSURE] },
+      { id: 'gv_ngay_dau_ky', type: 'date',
+        q: 'Muốn chốt số tồn đầu kỳ trên web tính đến ngày nào?',
+        hint: 'Thường là ngày cuối tháng ngay trước khi bắt đầu dùng web. Số lượng và giá trị tồn đến ngày này sẽ nhập vào web làm tồn đầu kỳ.' },
+    ],
+  },
+  {
+    id: 'thue',
+    title: 'Thuế GTGT',
+    lead: 'Giá trên web đã gồm VAT. Web cần biết thuế suất để tách doanh thu chưa thuế và lập hóa đơn.',
+    questions: [
+      { id: 'vat_dau_ra', priority: true, type: 'single', other: true,
+        q: 'Hiện công ty xuất hóa đơn hàng máy tính, linh kiện, màn hình, phụ kiện với thuế suất GTGT bao nhiêu?',
+        hint: 'Mức giảm 2% (còn 8%) theo Nghị định 174/2025 áp dụng đến hết 31/12/2026. Web lưu thuế suất theo ngày để tự đổi khi mức thuế thay đổi.',
+        options: ['8% (đang được giảm 2%)', '10%', 'Tùy mặt hàng', UNSURE] },
+      { id: 'vat_khac', type: 'textarea',
+        q: 'Có mặt hàng hoặc dịch vụ nào thuế suất khác câu trên không? Ghi tên và thuế suất.',
+        placeholder: 'Ví dụ: dịch vụ sửa chữa 8%' },
+      { id: 'vat_tien_mat', type: 'single',
+        q: 'Có khi nào công ty trả tiền mặt cho hóa đơn mua hàng từ 5 triệu đồng trở lên không?',
+        hint: 'Hóa đơn mua từ 5 triệu đồng mà trả tiền mặt thì không được khấu trừ VAT đầu vào. Web sẽ cảnh báo khi ghi khoản trả này.',
+        options: ['Không, luôn chuyển khoản', 'Có, thỉnh thoảng', UNSURE] },
+    ],
+  },
+  {
+    id: 'kho',
+    title: 'Kho và chứng từ',
+    lead: 'Web sẽ có phiếu nhập mua, trả nhà cung cấp, khách trả hàng, xuất hủy, kiểm kê. Đơn bán tự trừ kho khi chốt.',
+    questions: [
+      { id: 'kho_kiem_ke', type: 'single', other: true,
+        q: 'Bao lâu kiểm kê kho một lần?',
+        options: ['Hằng tháng', 'Hằng quý', 'Cuối năm', 'Không định kỳ', 'Chưa kiểm kê bao giờ'] },
+      { id: 'kho_chenh_lech', type: 'textarea',
+        q: 'Khi kiểm kê thấy thừa hoặc thiếu hàng, hiện xử lý thế nào?' },
+      { id: 'kho_khoa_so', type: 'single',
+        q: 'Có khóa sổ theo tháng không?',
+        hint: 'Sau khi khóa, không ai ghi hay hủy phiếu của tháng đó được nữa, số liệu đã chốt không đổi.',
+        options: ['Có', 'Không cần khóa', UNSURE] },
+      { id: 'kho_ngay_khoa', type: 'number', unit: 'của tháng sau',
+        q: 'Nếu có khóa sổ: khóa vào ngày mấy của tháng sau?', min: 1, max: 31 },
+      { id: 'kho_mo_khoa', type: 'single', other: true,
+        q: 'Ai được mở lại tháng đã khóa?',
+        options: ['Chỉ kế toán', 'Kế toán hoặc giám đốc', 'Ai cũng được, miễn có ghi lại ai mở', UNSURE] },
+      { id: 'kho_quyen', type: 'single', other: true,
+        q: 'Ai được ghi sổ và hủy phiếu kho?',
+        options: ['Cả 3 tài khoản (giám đốc, kế toán, người làm web) cùng quyền', 'Chỉ kế toán và giám đốc; người khác chỉ lập phiếu nháp', UNSURE] },
+      { id: 'kho_ky', type: 'multi',
+        q: 'Phiếu nhập kho, xuất kho in ra cần những ô ký nào?',
+        hint: 'Nếu công ty không có chức danh kế toán trưởng, ghi chú thêm người ký thay.',
+        options: ['Người lập phiếu', 'Người giao hàng hoặc người nhận hàng', 'Thủ kho', 'Kế toán trưởng', 'Giám đốc', 'Không cần in phiếu'] },
+    ],
+  },
+  {
+    id: 'cong-no',
+    title: 'Công nợ',
+    lead: 'Web sẽ theo dõi số còn nợ của từng khách, từng nhà cung cấp, các lần trả và khoản quá hạn.',
+    questions: [
+      { id: 'cn_khach_no', type: 'multi', other: true,
+        q: 'Những khách nào được mua nợ?',
+        options: ['Khách sỉ (tiệm net, cửa hàng)', 'Khách doanh nghiệp, cơ quan', 'Khách quen', 'Không cho ai nợ'] },
+      { id: 'cn_han_khach', type: 'number', unit: 'ngày',
+        q: 'Hạn trả nợ mặc định cho khách là bao nhiêu ngày?', min: 0 },
+      { id: 'cn_han_ncc', type: 'number', unit: 'ngày',
+        q: 'Hạn thanh toán mặc định cho nhà cung cấp là bao nhiêu ngày?', min: 0 },
+      { id: 'cn_thu_tien', type: 'multi', other: true,
+        q: 'Tiền khách trả hiện nhận qua những cách nào?',
+        options: ['Tiền mặt tại cửa hàng', 'Chuyển khoản', 'Tiền thu hộ COD của GHN, GHTK', 'Quẹt thẻ (máy POS)'] },
+      { id: 'cn_xac_nhan', type: 'single', other: true,
+        q: 'Ai xác nhận tiền đã về để đánh dấu đơn đã thu tiền?',
+        options: ['Kế toán', 'Giám đốc', 'Ai nhận tiền thì người đó xác nhận', UNSURE] },
+      { id: 'cn_doi_chieu', type: 'single',
+        q: 'Có cần làm biên bản đối chiếu công nợ định kỳ với khách hoặc nhà cung cấp không?',
+        options: ['Có, hằng tháng', 'Có, hằng quý', 'Có, cuối năm', 'Không', UNSURE] },
+    ],
+  },
+  {
+    id: 'bao-cao',
+    title: 'File Excel cho kế toán',
+    lead: 'Mỗi báo cáo xem được trên web và tải về bằng Excel.',
+    questions: [
+      { id: 'bc_file', type: 'multi', other: true,
+        q: 'Anh/chị cần web xuất những file Excel nào?',
+        options: ['Nhập, xuất, tồn theo kỳ (số lượng và giá trị)', 'Thẻ kho từng mặt hàng', 'Công nợ từng khách, từng nhà cung cấp', 'Bảng kê hóa đơn mua vào', 'Bảng kê hóa đơn bán ra', 'Sổ chi tiết bán hàng', 'Lãi gộp theo ngày, tháng, mặt hàng'] },
+      { id: 'bc_ky', type: 'multi',
+        q: 'Thường lấy báo cáo theo kỳ nào?',
+        options: ['Tháng', 'Quý', 'Năm', 'Khoảng ngày tùy chọn'] },
+      { id: 'bc_mau', type: 'single',
+        q: 'Anh/chị có file Excel mẫu đang dùng, muốn web xuất ra giống vậy không?',
+        hint: 'Nếu có, nhờ gửi file đó (đã xóa số liệu) qua Zalo hoặc email cùng với câu trả lời.',
+        options: ['Có, sẽ gửi kèm file mẫu', 'Không, web làm mẫu nào rõ ràng là được'] },
+    ],
+  },
+  {
+    id: 'khac',
+    title: 'Ý kiến thêm',
+    lead: '',
+    questions: [
+      { id: 'khac', type: 'textarea',
+        q: 'Còn điều gì anh/chị muốn web làm, hoặc cần lưu ý khi làm phần kho và kế toán?' },
+    ],
+  },
+];
+
+const STORE_KEY = 'qk-hoi-ke-toan-v1';
+const ALL = SECTIONS.flatMap((s) => s.questions);
+let state = load();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && typeof s === 'object') return { meta: s.meta || {}, a: s.a || {} };
+    }
+  } catch (e) { /* trình duyệt chặn lưu: vẫn điền được, chỉ không tự lưu */ }
+  return { meta: {}, a: {} };
+}
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* bỏ qua */ }
+}
+function ans(id) {
+  if (!state.a[id]) state.a[id] = { v: '', other: '', note: '' };
+  return state.a[id];
+}
+function isAnswered(q) {
+  const a = state.a[q.id];
+  if (!a) return false;
+  if (q.type === 'multi') return Array.isArray(a.v) && a.v.length > 0;
+  return typeof a.v === 'string' && a.v.trim() !== '';
+}
+
+const OTHER = '__khac';
+let qNo = 0;
+
+function el(tag, attrs, children) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'text') n.textContent = v;
+    else if (k === 'class') n.className = v;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of [].concat(children || [])) if (c) n.append(c);
+  return n;
+}
+
+function renderQuestion(q) {
+  qNo += 1;
+  q.no = qNo;
+  const a = ans(q.id);
+  const hintId = q.hint ? `hint-${q.id}` : undefined;
+  const fs = el('fieldset', { class: 'q', id: `q-${q.id}`, 'aria-describedby': hintId });
+  const legend = el('legend', { class: 'q-title' }, [el('span', { class: 'num', text: `${q.no}.` }), document.createTextNode(q.q)]);
+  if (q.priority) legend.append(el('span', { class: 'badge', text: 'Cần trước' }));
+  fs.append(legend);
+  if (q.hint) fs.append(el('p', { class: 'hint', id: hintId, text: q.hint }));
+
+  if (q.type === 'single' || q.type === 'multi') {
+    const box = el('div', { class: 'opts' });
+    const inputType = q.type === 'single' ? 'radio' : 'checkbox';
+    const chosen = q.type === 'multi' ? (Array.isArray(a.v) ? a.v : []) : a.v;
+    const isOn = (val) => (q.type === 'multi' ? chosen.includes(val) : chosen === val);
+    const opts = q.options.map((o) => ({ val: o, label: o }));
+    if (q.other) opts.push({ val: OTHER, label: 'Khác:' });
+    // "Chưa rõ" luôn đứng cuối, sau "Khác".
+    const unsureIdx = opts.findIndex((o) => o.val === UNSURE);
+    if (unsureIdx > -1 && q.other) opts.push(opts.splice(unsureIdx, 1)[0]);
+    for (const o of opts) {
+      const input = el('input', { type: inputType, name: q.id, value: o.val });
+      input.checked = isOn(o.val);
+      const body = el('span', { class: 'opt-body' }, [document.createTextNode(o.label)]);
+      if (o.val === OTHER) {
+        const t = el('input', { type: 'text', class: 'other-text', 'aria-label': `${q.q} — khác, ghi rõ` });
+        t.value = a.other || '';
+        t.addEventListener('input', () => {
+          a.other = t.value;
+          if (t.value.trim() && !input.checked) {
+            input.checked = true;
+            readChoice(q, box);
+          }
+          changed(q);
+        });
+        body.append(t);
+      }
+      input.addEventListener('change', () => { readChoice(q, box); changed(q); });
+      box.append(el('label', { class: 'opt' }, [input, body]));
+    }
+    fs.append(box);
+  } else {
+    const wrap = el('div', { class: 'field' });
+    let input;
+    if (q.type === 'textarea') {
+      input = el('textarea', { name: q.id, placeholder: q.placeholder, 'aria-label': q.q });
+    } else {
+      input = el('input', {
+        type: q.type, name: q.id, placeholder: q.placeholder, 'aria-label': q.q,
+        min: q.min, max: q.max, inputmode: q.type === 'number' ? 'numeric' : undefined,
+      });
+    }
+    input.value = typeof a.v === 'string' ? a.v : '';
+    input.addEventListener('input', () => { a.v = input.value; changed(q); });
+    if (q.unit) {
+      wrap.append(el('div', { class: 'with-unit' }, [input, el('span', { text: q.unit })]));
+    } else {
+      wrap.append(input);
+    }
+    fs.append(wrap);
+  }
+
+  if (q.type !== 'textarea') {
+    const note = el('textarea', { 'aria-label': `Ghi chú cho câu ${q.no}` });
+    note.value = a.note || '';
+    note.addEventListener('input', () => { a.note = note.value; changed(q); });
+    const det = el('details', { class: 'note' }, [el('summary', { text: 'Thêm ghi chú' }), note]);
+    if (a.note) det.open = true;
+    fs.append(det);
+  }
+  return fs;
+}
+
+function readChoice(q, box) {
+  const a = ans(q.id);
+  const checked = [...box.querySelectorAll('input[type=radio], input[type=checkbox]')].filter((i) => i.checked).map((i) => i.value);
+  a.v = q.type === 'multi' ? checked : (checked[0] || '');
+}
+
+function changed(q) {
+  const fs = document.getElementById(`q-${q.id}`);
+  if (fs) fs.classList.toggle('answered', isAnswered(q));
+  save();
+  refresh();
+}
+
+function render() {
+  const form = document.getElementById('form');
+  const toc = document.getElementById('toc');
+  qNo = 0;
+  SECTIONS.forEach((s, i) => {
+    const sec = el('section', { class: 'part', id: `phan-${s.id}`, 'aria-labelledby': `t-${s.id}` });
+    const head = el('div', { class: 'part-head' }, [
+      el('h2', { id: `t-${s.id}`, text: `Phần ${i + 1}. ${s.title}` }),
+      el('span', { class: 'count', id: `c-${s.id}` }),
+    ]);
+    sec.append(head);
+    if (s.lead) sec.append(el('p', { class: 'part-lead', text: s.lead }));
+    for (const q of s.questions) {
+      const fs = renderQuestion(q);
+      if (isAnswered(q)) fs.classList.add('answered');
+      sec.append(fs);
+    }
+    form.append(sec);
+    toc.append(el('li', {}, [el('a', { href: `#phan-${s.id}` }, [
+      el('span', { text: `Phần ${i + 1}. ${s.title}` }),
+      el('span', { class: 'count', id: `tc-${s.id}` }),
+    ])]));
+  });
+  document.getElementById('meta-name').value = state.meta.name || '';
+  if (!state.meta.date) state.meta.date = todayIso();
+  document.getElementById('meta-date').value = state.meta.date;
+}
+
+for (const [id, key] of [['meta-name', 'name'], ['meta-date', 'date']]) {
+  const input = document.getElementById(id);
+  input.addEventListener('input', () => { state.meta[key] = input.value; save(); refresh(); });
+}
+
+function todayIso() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function viDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+}
+
+function answerText(q) {
+  const a = state.a[q.id] || {};
+  if (!isAnswered(q)) return '(chưa trả lời)';
+  const show = (v) => (v === OTHER ? `Khác: ${(a.other || '').trim() || '(chưa ghi rõ)'}` : v);
+  if (q.type === 'multi') return a.v.map(show).join('; ');
+  if (q.type === 'single') return show(a.v);
+  if (q.type === 'date') return viDate(a.v) || a.v;
+  if (q.type === 'number') return q.unit ? `${a.v.trim()} ${q.unit}` : a.v.trim();
+  return a.v.trim();
+}
+
+function buildText() {
+  const done = ALL.filter(isAnswered).length;
+  const lines = [
+    'CÂU TRẢ LỜI CỦA KẾ TOÁN: KHO, GIÁ VỐN, CÔNG NỢ, HÓA ĐƠN ĐIỆN TỬ',
+    'Quốc Khánh Computer',
+    `Người trả lời: ${(state.meta.name || '').trim() || '(chưa ghi)'}`,
+    `Ngày: ${viDate(state.meta.date) || '(chưa ghi)'}`,
+    `Đã trả lời: ${done}/${ALL.length} câu`,
+  ];
+  SECTIONS.forEach((s, i) => {
+    lines.push('', `PHẦN ${i + 1}. ${s.title.toUpperCase()}`);
+    for (const q of s.questions) {
+      const a = state.a[q.id] || {};
+      lines.push(`${q.no}. ${q.q}`);
+      const text = answerText(q);
+      if (q.type === 'textarea' && isAnswered(q)) {
+        lines.push(...text.split('\n').map((l, j) => (j === 0 ? `   Trả lời: ${l}` : `   ${l}`)));
+      } else {
+        lines.push(`   Trả lời: ${text}`);
+      }
+      if ((a.note || '').trim()) lines.push(`   Ghi chú: ${a.note.trim().replace(/\n/g, '\n   ')}`);
+    }
+  });
+  return lines.join('\n');
+}
+
+function refresh() {
+  const done = ALL.filter(isAnswered).length;
+  document.getElementById('bar-count').textContent = `${done}/${ALL.length}`;
+  document.getElementById('bar-fill').style.width = `${Math.round((done / ALL.length) * 100)}%`;
+  for (const s of SECTIONS) {
+    const d = s.questions.filter(isAnswered).length;
+    for (const id of [`c-${s.id}`, `tc-${s.id}`]) {
+      const c = document.getElementById(id);
+      c.textContent = `${d}/${s.questions.length}`;
+      c.classList.toggle('done', d === s.questions.length);
+    }
+  }
+  document.getElementById('out').textContent = buildText();
+}
+
+function say(msg) {
+  const s = document.getElementById('status');
+  s.textContent = msg;
+  clearTimeout(say.t);
+  say.t = setTimeout(() => { s.textContent = ''; }, 6000);
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { /* thử cách dưới */ }
+  const ta = el('textarea', { style: 'position:fixed;top:-1000px;opacity:0', 'aria-hidden': 'true' });
+  ta.value = text;
+  document.body.append(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove();
+  return ok;
+}
+
+document.getElementById('btn-copy').addEventListener('click', async () => {
+  const ok = await copyText(buildText());
+  if (ok) {
+    say('Đã sao chép. Mở Zalo, dán vào tin nhắn rồi gửi.');
+  } else {
+    const range = document.createRange();
+    range.selectNodeContents(document.getElementById('out'));
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    say('Máy không cho tự sao chép. Phần nội dung bên dưới đã được bôi đen: bấm Ctrl+C để sao chép.');
+  }
+});
+
+document.getElementById('btn-download').addEventListener('click', () => {
+  const blob = new Blob(['\ufeff' + buildText().replace(/\n/g, '\r\n')], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = el('a', { href: url, download: `tra-loi-ke-toan-${state.meta.date || todayIso()}.txt` });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  say('Đã tải file. Gửi file đó qua Zalo hoặc email.');
+});
+
+document.getElementById('btn-print').addEventListener('click', () => {
+  document.getElementById('print-summary').textContent = buildText();
+  document.body.classList.add('print-summary');
+  window.print();
+});
+window.addEventListener('afterprint', () => document.body.classList.remove('print-summary'));
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (!window.confirm('Xóa hết câu trả lời trên máy này để làm lại?')) return;
+  state = { meta: {}, a: {} };
+  save();
+  document.getElementById('form').replaceChildren();
+  document.getElementById('toc').replaceChildren();
+  render();
+  refresh();
+  say('Đã xóa. Có thể trả lời lại từ đầu.');
+});
+
+render();
+refresh();
+</script>
+</body>
+</html>
