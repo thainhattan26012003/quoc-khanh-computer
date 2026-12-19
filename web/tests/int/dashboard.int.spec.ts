@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
 import { getDashboardData } from '@/lib/admin/dashboard'
+import { newProduct, postPurchase, type StaffUser } from '../helpers/inventory'
 
 let payload: Payload
 const run = Date.now().toString(36)
@@ -71,6 +72,17 @@ describe('getDashboardData', () => {
     expect(after.topSellers.length).toBeLessThanOrEqual(10)
     const top = after.topSellers.find((x) => x.id === p.id)
     expect(top?.qty).toBe(99)
+  })
+
+  it('inventoryValue grows by the value of a posted purchase', async () => {
+    const u = await payload.create({ collection: 'users', data: { email: `dash-${run}@test.local`, password: 'Passw0rd!x', name: 'Dash' } })
+    const staff: StaffUser = { id: u.id, collection: 'users' }
+    const p = await newProduct(payload)
+    const before = await getDashboardData(payload, new Date())
+    await postPurchase(payload, staff, [{ product: p.id, qty: 3, unitCost: 250000 }])
+    const after = await getDashboardData(payload, new Date())
+    expect(after.inventoryValue - before.inventoryValue).toBe(750000)
+    expect(typeof after.grossProfitMonth).toBe('number')
   })
 
   it('splits revenue exactly at Vietnam midnight and month boundaries', async () => {

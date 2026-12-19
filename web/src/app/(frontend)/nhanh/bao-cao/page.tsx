@@ -5,18 +5,20 @@ import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { getPayload } from 'payload'
 
-import { loadLedger } from '@/lib/inventory/reportData'
-import { missingCost, missingCostText, parsePeriod, stockCard, stockSummary, type StockCardLine, type StockSummaryRow } from '@/lib/inventory/reports'
+import { loadLedger, loadLosses, loadSaleLines, purchaseInvoices } from '@/lib/inventory/reportData'
+import { grossProfit, missingCost, PROFIT_GROUP_LABEL, PROFIT_GROUPS, profitGroupOf, missingCostText, parsePeriod, stockCard, stockSummary, type StockCardLine, type StockSummaryRow } from '@/lib/inventory/reports'
 
+import { Invoices, Profit } from './ProfitTables'
 import { ReportFilters } from './ReportFilters'
 import styles from './ReportPage.module.css'
 
 export const metadata = { title: 'Báo cáo kho', robots: { index: false, follow: false } }
 
-// Tab `lai-gop` (lãi gộp) và `mua-vao` (bảng kê mua vào) thêm ở Task 9: thêm vào TABS và nhánh render.
 const TABS = [
   { key: 'nxt', label: 'Nhập – xuất – tồn', file: 'nhap-xuat-ton' },
   { key: 'the-kho', label: 'Thẻ kho', file: 'the-kho' },
+  { key: 'lai-gop', label: 'Lãi gộp', file: 'lai-gop' },
+  { key: 'mua-vao', label: 'Mua vào (bảng kê)', file: 'bang-ke-mua-vao' },
 ] as const
 type TabKey = (typeof TABS)[number]['key']
 
@@ -132,7 +134,7 @@ async function ReportContent({ searchParams }: { searchParams: Promise<SearchPar
   if (!user) redirect('/admin/login')
   const sp = await searchParams
 
-  const tab: TabKey = one(sp.tab) === 'the-kho' ? 'the-kho' : 'nxt'
+  const tab: TabKey = TABS.find((t) => t.key === one(sp.tab))?.key ?? 'nxt'
   const spec = TABS.find((t) => t.key === tab)!
   const now = new Date()
   const parsed = parsePeriod(one(sp.from), one(sp.to), now)
@@ -142,7 +144,8 @@ async function ReportContent({ searchParams }: { searchParams: Promise<SearchPar
 
   const productRaw = one(sp.product)
   const productId = productRaw && /^\d{1,9}$/.test(productRaw) ? Number(productRaw) : undefined
-  const excelHref = (extra: Record<string, number | undefined> = {}) => `/api/stock-movements/reports/${spec.file}?${qs({ from, to, ...extra })}`
+  const group = profitGroupOf(one(sp.group)) ?? 'day'
+  const excelHref = (extra: Record<string, number | string | undefined> = {}) => `/api/stock-movements/reports/${spec.file}?${qs({ from, to, ...extra })}`
 
   let body: React.ReactNode = null
   let warning: string[] = []
@@ -155,6 +158,22 @@ async function ReportContent({ searchParams }: { searchParams: Promise<SearchPar
     const summary = stockSummary(opening, rows, products)
     warning = missingCost(summary, costMissingIds)
     body = <Nxt rows={summary} />
+    download = excelHref()
+  } else if (tab === 'lai-gop') {
+    const [lines, losses] = await Promise.all([loadSaleLines(payload, { from, to }), loadLosses(payload, { from, to })])
+    body = <Profit data={grossProfit(lines, losses, group)} groupLabel={PROFIT_GROUP_LABEL[group]} />
+    download = excelHref({ group })
+    picker = (
+      <nav aria-label="Gộp lãi gộp theo" className={styles.tabs}>
+        {PROFIT_GROUPS.map((g) => (
+          <Link key={g} href={`/nhanh/bao-cao?${qs({ tab, from, to, group: g })}`} className={`${styles.tab} ${g === group ? styles.tabOn : ''}`} aria-current={g === group ? 'true' : undefined}>
+            {PROFIT_GROUP_LABEL[g]}
+          </Link>
+        ))}
+      </nav>
+    )
+  } else if (tab === 'mua-vao') {
+    body = <Invoices rows={await purchaseInvoices(payload, { from, to })} />
     download = excelHref()
   } else {
     const q = (one(sp.q) ?? '').trim().slice(0, 60)
@@ -226,7 +245,7 @@ async function ReportContent({ searchParams }: { searchParams: Promise<SearchPar
           </Link>
         ))}
       </nav>
-      <ReportFilters tab={tab} from={from} to={to} product={tab === 'the-kho' ? productId : undefined} />
+      <ReportFilters tab={tab} from={from} to={to} product={tab === 'the-kho' ? productId : undefined} group={tab === 'lai-gop' ? group : undefined} />
       {bad && <p className={styles.warn}>Ngày không hợp lệ: đang hiển thị tháng hiện tại.</p>}
       {picker}
       {heading && <h2 style={{ fontSize: 18, margin: 0 }}>{heading}</h2>}

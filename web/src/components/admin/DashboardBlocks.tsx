@@ -32,6 +32,16 @@ export async function DashboardBlocks({ payload }: ServerProps) {
           <p className={s.sub}>hôm nay · tháng này {formatVnd(d.revenueMonth)}</p>
         </div>
         <div className={s.card}>
+          <h3>Giá trị tồn kho</h3>
+          <p className={s.big}>{formatVnd(d.inventoryValue)}</p>
+          <p className={s.sub}>theo giá vốn bình quân</p>
+        </div>
+        <div className={s.card}>
+          <h3>Lãi gộp tháng này</h3>
+          <p className={s.big}>{formatVnd(d.grossProfitMonth)}</p>
+          <p className={s.sub}>doanh thu chưa VAT trừ giá vốn</p>
+        </div>
+        <div className={s.card}>
           <h3>Sắp hết hàng</h3>
           {d.lowStock.length === 0 ? (
             <p className={s.empty}>Chưa có sản phẩm nào sắp hết.</p>

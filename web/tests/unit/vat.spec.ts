@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { vatRateOn, type VatRow } from '@/lib/inventory/vat'
+import { exVat, vatRateOn, type VatRow } from '@/lib/inventory/vat'
 import { vnDay } from '@/lib/inventory/voucherTypes'
 
 // The table the kho_gia_von migration seeds (NĐ 174/2025).
@@ -39,5 +39,14 @@ describe('vnDay', () => {
   })
   it('keeps a bare YYYY-MM-DD as that day', () => {
     expect(vnDay('2025-07-01')).toBe('2025-07-01')
+  })
+})
+
+describe('exVat', () => {
+  it('takes the VAT out of a gross price, rounded to whole dong', () => {
+    expect(exVat(11_000_000, 10)).toBe(10_000_000)
+    expect(exVat(999, 10)).toBe(908)
+    expect(exVat(1_000_000, 8)).toBe(925_926)
+    expect(exVat(500_000, 0)).toBe(500_000)
   })
 })

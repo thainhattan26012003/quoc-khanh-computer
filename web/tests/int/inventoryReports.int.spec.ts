@@ -4,8 +4,8 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
 import { reportEndpoint } from '@/endpoints/reports'
-import { loadLedger } from '@/lib/inventory/reportData'
-import { missingCost, stockCard, stockSummary } from '@/lib/inventory/reports'
+import { loadLedger, loadLosses, loadSaleLines, purchaseInvoices } from '@/lib/inventory/reportData'
+import { grossProfit, missingCost, stockCard, stockSummary } from '@/lib/inventory/reports'
 import { cancelVoucher, postVoucher } from '@/lib/inventory/vouchers'
 import type { User } from '@/payload-types'
 import { dayOnly, newProduct, postPurchase, vnDayAgo, type StaffUser } from '../helpers/inventory'
@@ -148,9 +148,170 @@ describe('inventory reports', () => {
     expect(ws.rowCount).toBeGreaterThanOrEqual(8)
   })
 
+  describe('gross profit and purchase invoices', () => {
+    const range = { from: vnDayAgo(3), to: vnDayAgo(0) }
+    const setStatus = (id: number, status: string) => payload.update({ collection: 'orders', id, data: { status } as never, overrideAccess: true })
+    const pricedOrder = (productId: number, qty: number, unitPrice: number) =>
+      payload.create({
+        collection: 'orders',
+        data: { source: 'store', customerName: 'Khách', payment: 'cod', lines: [{ product: productId, nameSnapshot: 'x', unitPrice, qty, vatRate: 10 }] } as never,
+        overrideAccess: true,
+      })
+    const mine = async (id: number, group: 'product' | 'day' = 'product') => {
+      const lines = (await loadSaleLines(payload, { ...range, productId: id }))
+      return grossProfit(lines, { writeOff: 0, stocktakeDiff: 0 }, group)
+    }
+
+    it('takes revenue ex-VAT and cost from the ledger; a customer return takes both back', async () => {
+      const p = await newProduct(payload, { price: 11_000_000, vatRate: 10 })
+      await postPurchase(payload, user, [{ product: p.id, qty: 3, unitCost: 8_000_000 }], vnDayAgo(2))
+      const o = await pricedOrder(p.id, 2, 11_000_000)
+      await setStatus(o.id, 'confirmed')
+      expect((await mine(p.id)).rows).toEqual([{ key: String(p.id), label: p.name, revenue: 20_000_000, cogs: 16_000_000, profit: 4_000_000, margin: 0.2 }])
+
+      await setStatus(o.id, 'shipping')
+      await setStatus(o.id, 'completed')
+      const kt = await payload.create({
+        collection: 'inventory-vouchers',
+        data: { type: 'customer_return', status: 'draft', order: o.id, docDate: dayOnly(vnDayAgo(0)), lines: [{ product: p.id, qty: 1 }] } as never,
+        user,
+        overrideAccess: false,
+      })
+      await postVoucher(await staffReq(), kt.id)
+      const row = (await mine(p.id)).rows[0]
+      expect(row).toMatchObject({ revenue: 10_000_000, cogs: 8_000_000, profit: 2_000_000 })
+      const lines = await loadSaleLines(payload, { ...range, productId: p.id })
+      expect(lines.map((l) => [l.kind, l.qty, l.revenue, l.cogs])).toEqual([
+        ['sale', 2, 20_000_000, 16_000_000],
+        ['customer_return', -1, -10_000_000, -8_000_000],
+      ])
+    })
+
+    it('a cancelled order restores revenue and cost to zero, and the by-day view sums the same', async () => {
+      const p = await newProduct(payload, { price: 1_100_000, vatRate: 10 })
+      await postPurchase(payload, user, [{ product: p.id, qty: 5, unitCost: 500_000 }], vnDayAgo(2))
+      const o = await pricedOrder(p.id, 2, 1_100_000)
+      await setStatus(o.id, 'confirmed')
+      await setStatus(o.id, 'cancelled')
+      expect((await loadSaleLines(payload, { ...range, productId: p.id })).map((l) => l.kind)).toEqual(['sale', 'cancel_restore'])
+      expect((await mine(p.id, 'day')).total).toMatchObject({ revenue: 0, cogs: 0, profit: 0, margin: null })
+    })
+
+    it('uses the quantity-weighted unit price of the order lines of one product', async () => {
+      const p = await newProduct(payload, { price: 1_000_000, vatRate: 10 })
+      await postPurchase(payload, user, [{ product: p.id, qty: 5, unitCost: 500_000 }], vnDayAgo(2))
+      const o = await payload.create({
+        collection: 'orders',
+        data: {
+          source: 'store',
+          customerName: 'Khách',
+          payment: 'cod',
+          lines: [
+            { product: p.id, nameSnapshot: 'x', unitPrice: 1_000_000, qty: 1, vatRate: 10 },
+            { product: p.id, nameSnapshot: 'x', unitPrice: 1_200_000, qty: 3, vatRate: 10 },
+          ],
+        } as never,
+        overrideAccess: true,
+      })
+      await setStatus(o.id, 'confirmed')
+      // (1 × 1.000.000 + 3 × 1.200.000) / 4 = 1.150.000 a unit; × 4 = 4.600.000 gross → 4.181.818 ex-VAT.
+      expect((await mine(p.id)).total).toMatchObject({ revenue: 4_181_818, cogs: 2_000_000 })
+    })
+
+    it('a purchase after a sale from zero stock settles the cost as a cogs_adjust line', async () => {
+      const p = await newProduct(payload, { allowPreorder: true, price: 1_100_000, vatRate: 10 })
+      const o = await pricedOrder(p.id, 2, 1_100_000)
+      await setStatus(o.id, 'confirmed')
+      await postPurchase(payload, user, [{ product: p.id, qty: 5, unitCost: 100_000 }])
+      const lines = await loadSaleLines(payload, { ...range, productId: p.id })
+      expect(lines.map((l) => [l.kind, l.revenue, l.cogs])).toEqual([
+        ['sale', 2_000_000, 0],
+        ['cogs_adjust', 0, 200_000],
+      ])
+      expect((await mine(p.id)).total).toMatchObject({ revenue: 2_000_000, cogs: 200_000, profit: 1_800_000 })
+    })
+
+    it('write-off and stocktake losses are summed per period', async () => {
+      const p = await newProduct(payload)
+      await postPurchase(payload, user, [{ product: p.id, qty: 10, unitCost: 100_000 }], vnDayAgo(2))
+      await writeOff(p.id, 2)
+      const st = await payload.create({
+        collection: 'inventory-vouchers',
+        data: { type: 'stocktake', status: 'draft', docDate: dayOnly(vnDayAgo(0)), lines: [{ product: p.id, qty: 9 }] } as never,
+        user,
+        overrideAccess: false,
+      })
+      await postVoucher(await staffReq(), st.id)
+      // 10 − 2 = 8 on hand; counted 9: a surplus of 1 unit at 100.000 is negative.
+      expect(await loadLosses(payload, { ...range, productId: p.id })).toEqual({ writeOff: 200_000, stocktakeDiff: -100_000 })
+    })
+
+    it('lists a purchase per VAT rate, a supplier return as negative, and leaves cancelled vouchers out', async () => {
+      const p = await newProduct(payload)
+      const p2 = await newProduct(payload)
+      const nm = await postPurchase(
+        payload,
+        user,
+        [
+          { product: p.id, qty: 2, unitCost: 1_000_000, vatRate: 10 },
+          { product: p2.id, qty: 1, unitCost: 500_000, vatRate: 8 },
+        ],
+        vnDayAgo(0),
+        { invoiceSymbol: 'AA/26E', invoiceNo: '123', invoiceDate: dayOnly(vnDayAgo(1)) },
+      )
+      const gone = await postPurchase(payload, user, [{ product: p.id, qty: 1, unitCost: 100_000, vatRate: 10 }])
+      await cancelVoucher(await staffReq(), gone.id, 'nhầm')
+      const supplier = typeof nm.supplier === 'object' && nm.supplier ? nm.supplier.id : nm.supplier
+      const tl = await payload.create({
+        collection: 'inventory-vouchers',
+        data: { type: 'purchase_return', status: 'draft', supplier, sourceVoucher: nm.id, docDate: dayOnly(vnDayAgo(0)), lines: [{ product: p.id, qty: 1, vatRate: 10 }] } as never,
+        user,
+        overrideAccess: false,
+      })
+      await postVoucher(await staffReq(), tl.id)
+
+      const all = await purchaseInvoices(payload, range)
+      const of = (code: string | null | undefined) => all.filter((r) => r.docCode === code)
+      expect(of(nm.code)).toEqual([
+        { docCode: nm.code, invoiceSymbol: 'AA/26E', invoiceNo: '123', invoiceDate: vnDayAgo(1).split('-').reverse().join('/'), supplier: expect.stringContaining('NCC kiểm thử'), taxCode: '0312345678', amount: 500_000, vatRate: 8, vatAmount: 40_000 },
+        { docCode: nm.code, invoiceSymbol: 'AA/26E', invoiceNo: '123', invoiceDate: vnDayAgo(1).split('-').reverse().join('/'), supplier: expect.stringContaining('NCC kiểm thử'), taxCode: '0312345678', amount: 2_000_000, vatRate: 10, vatAmount: 200_000 },
+      ])
+      expect(of(gone.code)).toEqual([])
+      expect(of(tl.code ?? (await payload.findByID({ collection: 'inventory-vouchers', id: tl.id, depth: 0, overrideAccess: true })).code)).toMatchObject([{ amount: -1_000_000, vatRate: 10, vatAmount: -100_000 }])
+      // A period that ends before the voucher date does not list it.
+      expect((await purchaseInvoices(payload, { from: vnDayAgo(30), to: vnDayAgo(20) })).filter((r) => r.docCode === nm.code)).toEqual([])
+    })
+
+    it('lai-gop and bang-ke-mua-vao answer xlsx files; lai-gop validates the group', async () => {
+      const p = await newProduct(payload, { price: 1_100_000, vatRate: 10 })
+      await postPurchase(payload, user, [{ product: p.id, qty: 2, unitCost: 500_000 }], vnDayAgo(2))
+      await setStatus((await pricedOrder(p.id, 1, 1_100_000)).id, 'confirmed')
+      const res = await call('lai-gop', { ...range, group: 'product' })
+      expect(res.status).toBe(200)
+      expect(res.headers.get('Content-Disposition')).toContain(`lai-gop_product_${range.from}_${range.to}.xlsx`)
+      const wb = new ExcelJS.Workbook()
+      await wb.xlsx.load((await res.arrayBuffer()) as ArrayBuffer)
+      const ws = wb.worksheets[0]
+      expect(ws.getRow(4).getCell(1).value).toBe('Mặt hàng')
+      let found: ExcelJS.Row | undefined
+      ws.eachRow((r) => { if (r.getCell(1).value === p.name) found = r })
+      expect(found!.values).toEqual(expect.arrayContaining([1_000_000, 500_000, 500_000, 0.5]))
+      expect((await call('lai-gop', { ...range, group: 'sai' })).status).toBe(400)
+      expect((await call('lai-gop', range)).status).toBe(200)
+
+      const bk = await call('bang-ke-mua-vao', range)
+      expect(bk.status).toBe(200)
+      expect(bk.headers.get('Content-Disposition')).toContain(`bang-ke-mua-vao_${range.from}_${range.to}.xlsx`)
+      const wb2 = new ExcelJS.Workbook()
+      await wb2.xlsx.load((await bk.arrayBuffer()) as ArrayBuffer)
+      expect(wb2.worksheets[0].getRow(4).getCell(1).value).toBe('STT')
+      expect((await call('lai-gop', range, null)).status).toBe(401)
+    })
+  })
+
   it('refuses anonymous callers, unknown reports and bad dates', async () => {
     expect((await call('nhap-xuat-ton', period, null)).status).toBe(401)
-    expect((await call('lai-gop', period)).status).toBe(404)
+    expect((await call('khong-co', period)).status).toBe(404)
     expect((await call('nhap-xuat-ton', { from: '2026-02-31', to: '2026-03-01' })).status).toBe(400)
   })
 })

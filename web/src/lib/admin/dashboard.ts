@@ -1,10 +1,18 @@
 import type { Payload } from 'payload'
 
+import { loadSaleLines } from '@/lib/inventory/reportData'
+import { grossProfit } from '@/lib/inventory/reports'
+import { vnDay } from '@/lib/inventory/voucherTypes'
+
 export type DashboardData = {
   newOrders: number
   notifyFailed: number
   revenueToday: number
   revenueMonth: number
+  /** Tổng giá trị tồn kho (tổng `stockValue` các sản phẩm). */
+  inventoryValue: number
+  /** Lãi gộp từ đầu tháng (giờ VN) đến nay: doanh thu chưa VAT − giá vốn. */
+  grossProfitMonth: number
   lowStock: { id: number | string; name: string; stockQty: number }[]
   topSellers: { id: number | string; name: string; qty: number }[]
 }
@@ -31,7 +39,7 @@ export async function getDashboardData(payload: Payload, now: Date): Promise<Das
   const { dayStart, monthStart } = vnBoundaries(now)
   const weekAgo = new Date(now.getTime() - 7 * 86400_000)
 
-  const [newOrders, notifyFailed, monthOrders, stock] = await Promise.all([
+  const [newOrders, notifyFailed, monthOrders, stock, saleLines] = await Promise.all([
     payload.count({ collection: 'orders', where: { status: { equals: 'new' } }, overrideAccess: true }),
     payload.count({
       collection: 'orders',
@@ -52,7 +60,8 @@ export async function getDashboardData(payload: Payload, now: Date): Promise<Das
       overrideAccess: true,
     }),
     // stockQty <= lowStockThreshold compares two columns, which where clauses cannot express: filter in JS.
-    payload.find({ collection: 'products', pagination: false, depth: 0, overrideAccess: true, select: { name: true, stockQty: true, lowStockThreshold: true } }),
+    payload.find({ collection: 'products', pagination: false, depth: 0, overrideAccess: true, select: { name: true, stockQty: true, lowStockThreshold: true, stockValue: true } }),
+    loadSaleLines(payload, { from: vnDay(monthStart), to: vnDay(now) }),
   ])
 
   let revenueToday = 0
@@ -84,6 +93,8 @@ export async function getDashboardData(payload: Payload, now: Date): Promise<Das
     notifyFailed: notifyFailed.totalDocs,
     revenueToday,
     revenueMonth,
+    inventoryValue: stock.docs.reduce((sum, p) => sum + (p.stockValue ?? 0), 0),
+    grossProfitMonth: grossProfit(saleLines, { writeOff: 0, stocktakeDiff: 0 }, 'month').total.profit,
     lowStock,
     topSellers,
   }

@@ -32,7 +32,7 @@ const suppliers = new WeakMap<Payload, number>()
 async function testSupplier(payload: Payload): Promise<number> {
   const known = suppliers.get(payload)
   if (known) return known
-  const s = await payload.create({ collection: 'suppliers', data: { name: `NCC kiểm thử ${run}` }, overrideAccess: true })
+  const s = await payload.create({ collection: 'suppliers', data: { name: `NCC kiểm thử ${run}`, taxCode: '0312345678' }, overrideAccess: true })
   suppliers.set(payload, s.id)
   return s.id
 }
@@ -44,12 +44,13 @@ async function testSupplier(payload: Payload): Promise<number> {
 export async function postPurchase(
   payload: Payload,
   user: StaffUser,
-  lines: { product: number; qty: number; unitCost: number }[],
+  lines: { product: number; qty: number; unitCost: number; vatRate?: number }[],
   docDate: string = vnDayAgo(0),
+  extra: Record<string, unknown> = {},
 ): Promise<InventoryVoucher> {
   const draft = await payload.create({
     collection: 'inventory-vouchers',
-    data: { type: 'purchase', status: 'draft', supplier: await testSupplier(payload), docDate: dayOnly(docDate), lines },
+    data: { type: 'purchase', status: 'draft', supplier: await testSupplier(payload), docDate: dayOnly(docDate), lines, ...extra } as never,
     user,
     overrideAccess: false,
   })

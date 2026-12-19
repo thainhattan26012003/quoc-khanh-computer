@@ -1,7 +1,7 @@
 import ExcelJS from 'exceljs'
 
 import { escapeCell } from './rowToProduct'
-import type { StockCardLine, StockSummaryRow } from '@/lib/inventory/reports'
+import { PROFIT_GROUP_LABEL, type InvoiceRow, type ProfitGroup, type ProfitRow, type StockCardLine, type StockSummaryRow } from '@/lib/inventory/reports'
 
 type Cell = string | number | null
 type Column = { header: string; width: number; money?: boolean }
@@ -107,4 +107,63 @@ export function theKhoWorkbook(
   })
   wb.worksheets[0].getColumn(6).numFmt = '#,##0.##'
   return wb
+}
+
+export function laiGopWorkbook(
+  company: string,
+  from: string,
+  to: string,
+  group: ProfitGroup,
+  result: { rows: ProfitRow[]; total: ProfitRow; writeOff: number; stocktakeDiff: number; afterLosses: number },
+): ExcelJS.Workbook {
+  const row = (r: ProfitRow): Cell[] => [escapeCell(r.label), r.revenue, r.cogs, r.profit, r.margin]
+  const wb = buildSheet({
+    sheet: 'Lãi gộp',
+    company,
+    title: `BÁO CÁO LÃI GỘP THEO ${PROFIT_GROUP_LABEL[group].toUpperCase()} (doanh thu chưa VAT). ${periodLabel(from, to)}`,
+    columns: [
+      { header: PROFIT_GROUP_LABEL[group], width: 44 },
+      { header: 'Doanh thu chưa VAT', width: 20, money: true },
+      { header: 'Giá vốn', width: 20, money: true },
+      { header: 'Lãi gộp', width: 20, money: true },
+      { header: 'Tỷ suất lãi gộp', width: 14 },
+    ],
+    rows: result.rows.map(row),
+    totals: row(result.total),
+  })
+  const ws = wb.worksheets[0]
+  ws.getColumn(5).numFmt = '0.0%'
+  ws.addRow([])
+  for (const [label, value] of [
+    ['Trừ: xuất hủy', result.writeOff],
+    ['Trừ: thiếu hụt kiểm kê (thừa ghi âm)', result.stocktakeDiff],
+    ['Lãi gộp sau hao hụt', result.afterLosses],
+  ] as const) {
+    const r = ws.addRow([label, null, null, value])
+    r.getCell(4).numFmt = '#,##0'
+  }
+  ws.getRow(ws.rowCount).font = { bold: true }
+  return wb
+}
+
+export function bangKeMuaVaoWorkbook(company: string, from: string, to: string, rows: InvoiceRow[]): ExcelJS.Workbook {
+  return buildSheet({
+    sheet: 'Bảng kê mua vào',
+    company,
+    title: `BẢNG KÊ HÓA ĐƠN, CHỨNG TỪ HÀNG HÓA, DỊCH VỤ MUA VÀO. ${periodLabel(from, to)}`,
+    columns: [
+      { header: 'STT', width: 6 },
+      { header: 'Phiếu kho', width: 16 },
+      { header: 'Ký hiệu hóa đơn', width: 14 },
+      { header: 'Số hóa đơn', width: 14 },
+      { header: 'Ngày hóa đơn', width: 14 },
+      { header: 'Tên người bán', width: 36 },
+      { header: 'Mã số thuế', width: 16 },
+      { header: 'Giá trị chưa thuế', width: 18, money: true },
+      { header: 'Thuế suất (%)', width: 10 },
+      { header: 'Thuế GTGT', width: 16, money: true },
+    ],
+    rows: rows.map((r, i) => [i + 1, escapeCell(r.docCode), escapeCell(r.invoiceSymbol), escapeCell(r.invoiceNo), r.invoiceDate, escapeCell(r.supplier), escapeCell(r.taxCode), r.amount, r.vatRate, r.vatAmount]),
+    totals: ['Tổng cộng', null, null, null, null, null, null, sum(rows.map((r) => r.amount)), null, sum(rows.map((r) => r.vatAmount))],
+  })
 }

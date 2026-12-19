@@ -1,5 +1,6 @@
 import type { PayloadRequest } from 'payload'
 
+import { roundVnd } from './valuation'
 import { vnDay } from './voucherTypes'
 
 /** One row of the default VAT table in site settings: `rate` applies from Vietnam day `from` (`YYYY-MM-DD`). */
@@ -35,3 +36,6 @@ export async function readVatRows(req: PayloadRequest): Promise<VatRow[]> {
 
 export const validateVatRate = (v: number | null | undefined): true | string =>
   v == null || (VAT_RATES as readonly number[]).includes(v) ? true : 'Chỉ nhận 0, 5, 8 hoặc 10'
+
+/** Giá chưa VAT từ giá đã gồm VAT. Hóa đơn bán (phần 3) phải làm tròn đúng cách này. */
+export const exVat = (gross: number, rate: number): number => roundVnd((gross * 100) / (100 + rate))

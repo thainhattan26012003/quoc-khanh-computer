@@ -183,3 +183,81 @@ export function parsePeriod(from: unknown, to: unknown, now: Date): { from: stri
   if (f > t) return { error: 'Từ ngày phải trước hoặc bằng đến ngày' }
   return { from: f, to: t }
 }
+
+export type SaleLine = {
+  occurredAt: string
+  productId: number
+  productName: string
+  category: string | null
+  kind: 'sale' | 'cancel_restore' | 'customer_return' | 'cogs_adjust'
+  qty: number
+  /** Doanh thu chưa VAT, có dấu: bán dương, hoàn và trả âm. */
+  revenue: number
+  /** Giá vốn có dấu tương ứng; `cogs_adjust` mang `-cogsAdjust`. */
+  cogs: number
+}
+
+export type ProfitRow = { key: string; label: string; revenue: number; cogs: number; profit: number; margin: number | null }
+export type ProfitGroup = 'day' | 'month' | 'product' | 'category'
+
+export const PROFIT_GROUPS: readonly ProfitGroup[] = ['day', 'month', 'product', 'category']
+/** Tham số `group` (thiếu thì theo ngày); null khi sai. */
+export const profitGroupOf = (v: unknown): ProfitGroup | null => (v === undefined || v === '' ? 'day' : PROFIT_GROUPS.find((g) => g === v) ?? null)
+
+export const PROFIT_GROUP_LABEL: Record<ProfitGroup, string> = { day: 'Ngày', month: 'Tháng', product: 'Mặt hàng', category: 'Danh mục' }
+
+export const UNCATEGORISED = 'Chưa phân loại'
+
+const marginOf = (revenue: number, profit: number) => (revenue === 0 ? null : profit / revenue)
+
+/** Lãi gộp = doanh thu chưa VAT − giá vốn, gộp theo ngày/tháng (giờ VN), sản phẩm hoặc danh mục. */
+export function grossProfit(
+  lines: SaleLine[],
+  extra: { writeOff: number; stocktakeDiff: number },
+  group: ProfitGroup,
+): { rows: ProfitRow[]; total: ProfitRow; writeOff: number; stocktakeDiff: number; afterLosses: number } {
+  const by = new Map<string, ProfitRow>()
+  for (const l of lines) {
+    const day = vnDay(l.occurredAt)
+    const [y, m, d] = day.split('-')
+    const [key, label] =
+      group === 'day' ? [day, `${d}/${m}/${y}`]
+      : group === 'month' ? [`${y}-${m}`, `${m}/${y}`]
+      : group === 'product' ? [String(l.productId), l.productName]
+      : [l.category ?? '', l.category ?? UNCATEGORISED]
+    let r = by.get(key)
+    if (!r) {
+      r = { key, label, revenue: 0, cogs: 0, profit: 0, margin: null }
+      by.set(key, r)
+    }
+    r.revenue += l.revenue
+    r.cogs += l.cogs
+  }
+  const rows = [...by.values()]
+  for (const r of rows) {
+    r.revenue = z(r.revenue)
+    r.cogs = z(r.cogs)
+    r.profit = z(r.revenue - r.cogs)
+    r.margin = marginOf(r.revenue, r.profit)
+  }
+  rows.sort(group === 'day' || group === 'month' ? (a, b) => a.key.localeCompare(b.key) : (a, b) => a.label.localeCompare(b.label, 'vi'))
+  const revenue = z(rows.reduce((a, r) => a + r.revenue, 0))
+  const cogs = z(rows.reduce((a, r) => a + r.cogs, 0))
+  const profit = z(revenue - cogs)
+  const total: ProfitRow = { key: 'total', label: 'Tổng cộng', revenue, cogs, profit, margin: marginOf(revenue, profit) }
+  return { rows, total, writeOff: extra.writeOff, stocktakeDiff: extra.stocktakeDiff, afterLosses: z(profit - extra.writeOff - extra.stocktakeDiff) }
+}
+
+export type InvoiceRow = {
+  docCode: string
+  invoiceSymbol: string
+  invoiceNo: string
+  /** dd/mm/yyyy hoặc rỗng. */
+  invoiceDate: string
+  supplier: string
+  taxCode: string
+  /** Tiền hàng chưa VAT; phiếu trả hàng NCC (TL) mang số âm. */
+  amount: number
+  vatRate: number
+  vatAmount: number
+}

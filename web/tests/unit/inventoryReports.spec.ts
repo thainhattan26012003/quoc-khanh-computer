@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { missingCost, missingCostText, parsePeriod, stockCard, stockSummary, type LedgerRow, type Opening } from '@/lib/inventory/reports'
+import { grossProfit, missingCost, missingCostText, parsePeriod, stockCard, stockSummary, type LedgerRow, type Opening, type SaleLine } from '@/lib/inventory/reports'
 
 const P = { id: 1, sku: 'A1', name: 'Hàng A' }
 const row = (over: Partial<LedgerRow>): LedgerRow => ({
@@ -125,5 +125,57 @@ describe('missingCost and parsePeriod', () => {
     expect(parsePeriod('2026-12-05', '2026-12-06', now)).toEqual({ from: '2026-12-05', to: '2026-12-06' })
     expect(parsePeriod('2026-13-05', undefined, now)).toHaveProperty('error')
     expect(parsePeriod('2026-12-09', '2026-12-08', now)).toHaveProperty('error')
+  })
+})
+
+describe('grossProfit', () => {
+  const line = (over: Partial<SaleLine>): SaleLine => ({
+    occurredAt: '2026-12-10T03:00:00.000Z',
+    productId: 1,
+    productName: 'Hàng A',
+    category: 'Chuột',
+    kind: 'sale',
+    qty: 1,
+    revenue: 1_000_000,
+    cogs: 800_000,
+    ...over,
+  })
+  const none = { writeOff: 0, stocktakeDiff: 0 }
+
+  it('merges two lines of the same day, and sorts days ascending', () => {
+    const r = grossProfit([line({ occurredAt: '2026-12-11T03:00:00.000Z' }), line({}), line({ revenue: 500_000, cogs: 300_000 })], none, 'day')
+    expect(r.rows.map((x) => [x.key, x.label, x.revenue, x.cogs, x.profit])).toEqual([
+      ['2026-12-10', '10/12/2026', 1_500_000, 1_100_000, 400_000],
+      ['2026-12-11', '11/12/2026', 1_000_000, 800_000, 200_000],
+    ])
+    expect(r.total).toMatchObject({ revenue: 2_500_000, cogs: 1_900_000, profit: 600_000 })
+    expect(r.total.margin).toBeCloseTo(0.24)
+  })
+
+  it('groups by Vietnam month, using the Vietnam day near midnight', () => {
+    const r = grossProfit([line({ occurredAt: '2026-11-30T17:30:00.000Z' }), line({})], none, 'month')
+    expect(r.rows.map((x) => [x.key, x.label])).toEqual([['2026-12', '12/2026']])
+  })
+
+  it('merges two products of one category, and keeps uncategorised apart', () => {
+    const r = grossProfit([line({}), line({ productId: 2, productName: 'Hàng B' }), line({ productId: 3, productName: 'Hàng C', category: null })], none, 'category')
+    expect(r.rows.map((x) => [x.label, x.revenue])).toEqual([
+      ['Chuột', 2_000_000],
+      ['Chưa phân loại', 1_000_000],
+    ])
+    expect(grossProfit([line({}), line({ productId: 2, productName: 'Hàng B' })], none, 'product').rows).toHaveLength(2)
+  })
+
+  it('a cogs_adjust line lowers profit without revenue', () => {
+    const r = grossProfit([line({}), line({ kind: 'cogs_adjust', qty: 0, revenue: 0, cogs: 50_000 })], none, 'day')
+    expect(r.total).toMatchObject({ revenue: 1_000_000, cogs: 850_000, profit: 150_000 })
+  })
+
+  it('margin is null with no revenue; afterLosses takes off write-off and stocktake shortage', () => {
+    const r = grossProfit([line({ kind: 'cogs_adjust', qty: 0, revenue: 0, cogs: 50_000 })], { writeOff: 10_000, stocktakeDiff: -4_000 }, 'day')
+    expect(r.rows[0].margin).toBeNull()
+    expect(r.total.margin).toBeNull()
+    expect(r.afterLosses).toBe(-50_000 - 10_000 + 4_000)
+    expect(grossProfit([], none, 'day')).toMatchObject({ rows: [], afterLosses: 0 })
   })
 })
