@@ -204,13 +204,44 @@ export async function voucherPrint(payload: Payload, id: number): Promise<PrintD
   })
 }
 
+type SlipLine = { product?: unknown; nameSnapshot?: string | null; qty?: number | null }
+
+/**
+ * Order slip lines at cost. The amounts come from the ledger: a product's sale value is split over its lines by
+ * quantity, the last line taking the rounding, so the slip total is the ledger's (3 units costing 1.000.000 print
+ * 1.000.000, not 3 × 333.333). The unit price is that amount over the quantity, rounded for display.
+ */
+export function orderSlipLines(oLines: SlipLine[], cost: Map<number, { qty: number; value: number }>, products: Map<number, ProductLite>): PrintDoc['lines'] {
+  const left = new Map([...cost].map(([pid, c]) => [pid, { ...c }]))
+  const remaining = new Map<number, number>()
+  for (const l of oLines) {
+    const pid = idOf(l.product)
+    if (pid !== null) remaining.set(pid, (remaining.get(pid) ?? 0) + (l.qty ?? 0))
+  }
+  return oLines.map((l) => {
+    const pid = idOf(l.product)
+    const p = pid === null ? undefined : products.get(pid)
+    const qty = l.qty ?? 0
+    const c = pid === null ? undefined : left.get(pid)
+    let amount = 0
+    if (pid !== null && c && c.qty > 0) {
+      const rest = remaining.get(pid) ?? 0
+      // The last line of a product whose lines add up to what was sold takes what is left of the value.
+      amount = rest === qty && c.qty === qty ? c.value : rounded((qty * c.value) / c.qty)
+      left.set(pid, { qty: c.qty - qty, value: c.value - amount })
+      remaining.set(pid, rest - qty)
+    }
+    return { sku: text(p?.sku), name: text(l.nameSnapshot) || text(p?.name), unit: 'Cái' as const, qty, unitPrice: qty ? rounded(amount / qty) : 0, amount }
+  })
+}
+
 /** The stock-issue slip of an order, priced at cost, or null when there is no such order. */
 export async function orderPrint(payload: Payload, code: string): Promise<PrintDoc | null> {
   const { docs } = await payload.find({ collection: 'orders', where: { code: { equals: code } }, limit: 1, depth: 0, overrideAccess: true })
   const order = docs[0]
   if (!order) return null
 
-  const oLines = (order.lines ?? []) as { product?: unknown; nameSnapshot?: string | null; qty?: number | null }[]
+  const oLines = (order.lines ?? []) as SlipLine[]
   const { docs: sales } = await payload.find({
     collection: 'stock-movements',
     where: { and: [{ order: { equals: order.id } }, { reason: { equals: 'sale' } }] },
@@ -230,20 +261,14 @@ export async function orderPrint(payload: Payload, code: string): Promise<PrintD
   const products = await productsById(payload, oLines.map((l) => idOf(l.product)).filter((x): x is number => x !== null))
 
   const meta = printMeta('order')
-  const lines: PrintDoc['lines'] = oLines.map((l) => {
-    const pid = idOf(l.product)
-    const p = pid === null ? undefined : products.get(pid)
-    const c = pid === null ? undefined : cost.get(pid)
-    const unitPrice = c && c.qty > 0 ? rounded(c.value / c.qty) : 0
-    const qty = l.qty ?? 0
-    return { sku: text(p?.sku), name: text(l.nameSnapshot) || text(p?.name), unit: 'Cái', qty, unitPrice, amount: rounded(qty * unitPrice) }
-  })
+  const lines = orderSlipLines(oLines, cost, products)
 
   const status: PrintDoc['status'] = order.status === 'new' ? 'draft' : order.status === 'cancelled' ? 'cancelled' : 'posted'
   return docOf({
     title: meta.title,
     code: order.code,
-    date: dmy(order.createdAt),
+    // Stock left when the order was confirmed (the sale's ledger instant), not when it was keyed in.
+    date: dmy(order.confirmedAt ?? order.createdAt),
     status,
     company: await company(payload),
     party: { label: 'Khách hàng', name: order.customerName, address: text(order.address) || null },

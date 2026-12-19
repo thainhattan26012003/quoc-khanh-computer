@@ -24,6 +24,8 @@ export function OrderStatusAction() {
   const { id } = useDocumentInfo()
   const status = useFormFields(([f]) => f.status?.initialValue) as string | undefined
   const address = useFormFields(([f]) => f.address?.initialValue) as string | undefined
+  const code = useFormFields(([f]) => f.code?.initialValue) as string | undefined
+  const confirmedAt = useFormFields(([f]) => f.confirmedAt?.initialValue) as string | undefined
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -33,7 +35,9 @@ export function OrderStatusAction() {
 
   if (!id || !status || !ORDER_STATUSES.includes(status)) return null
   const next = nextStatus(status as OrderStatus)
-  if (!next) return null
+  // The stock-issue slip exists once the order took stock: confirmed onwards, and a cancel after that (marked ĐÃ HỦY).
+  const printable = Boolean(code) && (['confirmed', 'shipping', 'completed'].includes(status) || (status === 'cancelled' && Boolean(confirmedAt)))
+  if (!next && !printable) return null
 
   async function patch(data: Record<string, unknown>) {
     setBusy(true)
@@ -74,21 +78,31 @@ export function OrderStatusAction() {
   }
 
   const btn = { padding: '10px 18px', borderRadius: 6, border: 0, fontWeight: 600, fontSize: 15, cursor: busy ? 'wait' : 'pointer', minHeight: 44 } as const
+  const link = { ...btn, cursor: 'pointer', background: 'transparent', color: 'inherit', border: '1px solid var(--theme-elevation-250)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', boxSizing: 'border-box' } as const
 
   return (
     <div style={{ margin: '0 0 24px', display: 'grid', gap: 12 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
-        <button type="button" disabled={busy} onClick={onNext} style={{ ...btn, background: 'var(--theme-success-500, #16a34a)', color: '#fff' }}>
-          Chuyển sang {ORDER_STATUS_LABEL[next]}
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => cancelDialog.current?.showModal()}
-          style={{ ...btn, background: 'transparent', color: '#b91c1c', border: '1px solid #b91c1c', marginLeft: 'auto' }}
-        >
-          Hủy đơn
-        </button>
+        {next && (
+          <button type="button" disabled={busy} onClick={onNext} style={{ ...btn, background: 'var(--theme-success-500, #16a34a)', color: '#fff' }}>
+            Chuyển sang {ORDER_STATUS_LABEL[next]}
+          </button>
+        )}
+        {printable && (
+          <a href={`/nhanh/in/don/${encodeURIComponent(code as string)}`} target="_blank" rel="noopener noreferrer" style={link}>
+            In phiếu xuất kho
+          </a>
+        )}
+        {next && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => cancelDialog.current?.showModal()}
+            style={{ ...btn, background: 'transparent', color: '#b91c1c', border: '1px solid #b91c1c', marginLeft: 'auto' }}
+          >
+            Hủy đơn
+          </button>
+        )}
       </div>
 
       {askTracking && (

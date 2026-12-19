@@ -77,7 +77,8 @@ export function PrintSheet({ doc }: { doc: PrintDoc }) {
                 <>
                   <th>Tồn sổ sách</th>
                   <th>Thực đếm</th>
-                  <th>Chênh lệch</th>
+                  <th>Thừa</th>
+                  <th>Thiếu</th>
                 </>
               ) : (
                 <>
@@ -99,7 +100,8 @@ export function PrintSheet({ doc }: { doc: PrintDoc }) {
                   <>
                     <td className={styles.n}>{l.systemQty ?? 0}</td>
                     <td className={styles.n}>{l.qty}</td>
-                    <td className={styles.n}>{(l.diff ?? 0) > 0 ? `+${l.diff}` : (l.diff ?? 0)}</td>
+                    <td className={styles.n}>{(l.diff ?? 0) > 0 ? l.diff : ''}</td>
+                    <td className={styles.n}>{(l.diff ?? 0) < 0 ? -(l.diff ?? 0) : ''}</td>
                   </>
                 ) : (
                   <>
