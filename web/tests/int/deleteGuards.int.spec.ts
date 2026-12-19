@@ -83,6 +83,19 @@ describe('delete guards', () => {
     expect((await payload.count({ collection: 'products', where: { id: { equals: clean.id } }, overrideAccess: true })).totalDocs).toBe(0)
   })
 
+  it('refuses to delete a product that is on an inventory voucher, even a draft one', async () => {
+    const p = await product({ stockQty: 0 })
+    const v = await payload.create({ collection: 'inventory-vouchers', data: { type: 'stocktake', lines: [{ product: p.id, qty: 1 }] } as never, overrideAccess: true })
+    await expect(payload.delete({ collection: 'products', id: p.id, overrideAccess: true, context: { skipRevalidate: true } })).rejects.toThrow(
+      'Sản phẩm đang có trong phiếu kho, không xóa được.',
+    )
+    expect((await payload.count({ collection: 'products', where: { id: { equals: p.id } }, overrideAccess: true })).totalDocs).toBe(1)
+    // Once the draft is gone the product is clean again.
+    await payload.delete({ collection: 'inventory-vouchers', id: v.id, overrideAccess: true })
+    await payload.delete({ collection: 'products', id: p.id, overrideAccess: true, context: { skipRevalidate: true } })
+    expect((await payload.count({ collection: 'products', where: { id: { equals: p.id } }, overrideAccess: true })).totalDocs).toBe(0)
+  })
+
   it('a stockQty change through a product update is refused with the voucher message', async () => {
     const p = await product()
     const err = await payload.update({ collection: 'products', id: p.id, data: { stockQty: 9 }, overrideAccess: true }).catch((e) => e)

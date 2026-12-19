@@ -31,4 +31,7 @@ export const productBeforeDelete: CollectionBeforeDeleteHook = async ({ id, req 
   if (moves.totalDocs > 0 || lines.totalDocs > 0) {
     throw refuse('Sản phẩm đã có lịch sử kho/đơn hàng, hãy chuyển sang Nháp thay vì xóa.')
   }
+  // A voucher line names its product (NOT NULL), drafts included: deleting it would break the voucher.
+  const vouchers = await req.payload.count({ collection: 'inventory-vouchers', where: { 'lines.product': { equals: id } }, req, overrideAccess: true })
+  if (vouchers.totalDocs > 0) throw refuse('Sản phẩm đang có trong phiếu kho, không xóa được.')
 }
