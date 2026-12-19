@@ -176,6 +176,25 @@ describe('kho schema: suppliers, vouchers, product and order fields, lock date',
       overrideAccess: true,
     })
     expect(resent.lines.map((l) => l.vatRate)).toEqual([5, expected])
+
+    // A line whose product changes takes the new product's rate, not the old one Payload fills in from the saved row.
+    const zero = await product({ vatRate: 0 })
+    const swapped = await payload.update({
+      collection: 'orders',
+      id: o.id,
+      data: { lines: resent.lines.map((l, i) => ({ id: l.id, product: i === 0 ? zero.id : l.product, nameSnapshot: l.nameSnapshot, unitPrice: l.unitPrice, qty: l.qty })) } as never,
+      overrideAccess: true,
+    })
+    expect(swapped.lines.map((l) => l.vatRate)).toEqual([0, expected])
+
+    // A rate sent by server code must still be one of the legal rates.
+    await expect(
+      payload.create({
+        collection: 'orders',
+        data: { source: 'store', customerName: 'Khách', payment: 'cod', lines: [{ ...line(plain.id), vatRate: 7 }] } as never,
+        overrideAccess: true,
+      }),
+    ).rejects.toThrow()
   })
 
   it('lockedThrough only accepts yesterday or earlier, and the public never reads it or the VAT table', async () => {

@@ -5,8 +5,11 @@ import { canTransition } from '@/lib/domain/orderStatus'
 import { normalizePhoneVN } from '@/lib/domain/phone'
 import { computeTotals } from '@/lib/domain/totals'
 import type { OrderStatus } from '@/lib/domain/types'
-import { recordMovements, type NewMovement } from '@/lib/inventory/ledger'
+import { sql } from '@payloadcms/db-postgres/drizzle'
+
+import { dbOf, readLockedDay, recordMovements, type NewMovement } from '@/lib/inventory/ledger'
 import { readVatRows, vatRateOn } from '@/lib/inventory/vat'
+import { vnDay } from '@/lib/inventory/voucherTypes'
 
 const fail = (path: string, message: string) => new ValidationError({ errors: [{ message, path }] })
 
@@ -38,21 +41,30 @@ export const orderBeforeValidate: CollectionBeforeValidateHook = async ({ data, 
   return data
 }
 
-type OrderLine = { id?: string | null; product?: number | { id: number } | null; vatRate?: number | null }
+type OrderLine = {
+  id?: string | null
+  product?: number | { id: number } | null
+  qty?: number | null
+  unitPrice?: number | null
+  vatRate?: number | null
+}
 const productIdOf = (ref: OrderLine['product']) => (ref && typeof ref === 'object' ? ref.id : ref)
 
 /**
  * Each line keeps the VAT rate it got when it was made: the product's rate, else the default table now.
- * A line sent without its rate (an API edit) keeps the saved one when it is the same line for the same product.
+ * On update Payload fills a field the request left out from the saved row with the same id, so a line whose
+ * product changed arrives with the old product's rate: that line takes the rate again.
  */
 async function snapshotVatRates(lines: OrderLine[], saved: OrderLine[] | undefined, req: PayloadRequest) {
   const savedById = new Map((saved ?? []).filter((l) => l.id).map((l) => [l.id, l]))
   const blank: OrderLine[] = []
   for (const l of lines) {
-    if (l.vatRate != null) continue
     const prior = l.id ? savedById.get(l.id) : undefined
-    if (prior?.vatRate != null && productIdOf(prior.product) === productIdOf(l.product)) l.vatRate = prior.vatRate
-    else blank.push(l)
+    if (prior && productIdOf(prior.product) !== productIdOf(l.product)) blank.push(l)
+    else if (l.vatRate == null) {
+      if (prior?.vatRate != null) l.vatRate = prior.vatRate
+      else blank.push(l)
+    }
   }
   if (!blank.length) return
   const ids = [...new Set(blank.map((l) => productIdOf(l.product)).filter((id): id is number => id != null))]
@@ -60,6 +72,34 @@ async function snapshotVatRates(lines: OrderLine[], saved: OrderLine[] | undefin
   const productRate = new Map(found.docs.map((p) => [p.id, p.vatRate]))
   const fallback = vatRateOn(await readVatRows(req), new Date())
   for (const l of blank) l.vatRate = productRate.get(productIdOf(l.product) as number) ?? fallback
+}
+
+export const COMPLETED_LINES_LOCKED = 'Đơn đã hoàn thành: không sửa dòng hàng. Khách trả hàng thì lập phiếu Khách trả hàng.'
+export const PERIOD_LINES_LOCKED = 'Đơn thuộc kỳ đã khóa sổ, không sửa dòng hàng.'
+
+/** What a line sells: product, quantity, price and rate. Lines in another order or with new ids sell the same. */
+const lineKey = (l: OrderLine) => [productIdOf(l.product), Number(l.qty), Number(l.unitPrice), l.vatRate ?? ''].join('|')
+function linesDiffer(next: OrderLine[], saved: OrderLine[]): boolean {
+  if (next.length !== saved.length) return true
+  const a = next.map(lineKey).sort()
+  const b = saved.map(lineKey).sort()
+  return a.some((k, i) => k !== b[i])
+}
+
+/**
+ * Lines of a completed order are final: a later edit would reconcile stock against them again, on top of any
+ * customer return (phantom stock); the return voucher is the correction. Lines of an order with a ledger row on a
+ * locked day are final too: lãi gộp prices those rows from the order lines, so an edit would change a filed month.
+ */
+async function assertLinesEditable(req: PayloadRequest, orderId: number | string, status: OrderStatus) {
+  if (status === 'completed') throw fail('lines', COMPLETED_LINES_LOCKED)
+  const locked = await readLockedDay(req)
+  if (!locked) return
+  const { rows } = await (await dbOf(req)).execute(sql`
+    SELECT to_char(MIN(occurred_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS first FROM stock_movements
+    WHERE order_id = ${Number(orderId)} AND cancelled IS NOT TRUE`)
+  const first = rows[0]?.first
+  if (first != null && vnDay(String(first)) <= locked) throw fail('lines', PERIOD_LINES_LOCKED)
 }
 
 /** Status machine, totals, timestamps and the VAT snapshot. Stock moves in afterChange (needs the order id). */
@@ -70,6 +110,9 @@ export const orderBeforeChange: CollectionBeforeChangeHook = async ({ data, orig
 
   if (Array.isArray(data.lines)) {
     await snapshotVatRates(data.lines, operation === 'update' ? originalDoc?.lines : undefined, req)
+    if (operation === 'update' && originalDoc && linesDiffer(data.lines, originalDoc.lines ?? [])) {
+      await assertLinesEditable(req, originalDoc.id, from)
+    }
     const { subtotal, total } = computeTotals(data.lines)
     data.subtotal = subtotal
     data.total = total

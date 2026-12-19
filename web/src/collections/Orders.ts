@@ -7,6 +7,7 @@ import { orderLookupEndpoint } from '@/endpoints/orderLookup'
 import { orderBeforeDelete } from '@/hooks/deleteGuards'
 import { lockRowsBeforeWrite } from '@/hooks/lockRows'
 import { ORDER_STATUS_OPTIONS } from '@/lib/domain/orderStatus'
+import { validateVatRate } from '@/lib/inventory/vat'
 import { loggedIn } from './access'
 
 export const Orders: CollectionConfig = {
@@ -79,8 +80,8 @@ export const Orders: CollectionConfig = {
         { name: 'nameSnapshot', type: 'text', required: true },
         { name: 'unitPrice', type: 'number', required: true, min: 0 },
         { name: 'qty', type: 'number', required: true, min: 1 },
-        // Snapshot when the line is made (product rate, else the default table); never recomputed.
-        { name: 'vatRate', label: 'Thuế suất GTGT (%)', type: 'number', admin: { readOnly: true } },
+        // Snapshot when the line is made or its product changes (product rate, else the default table); never recomputed otherwise.
+        { name: 'vatRate', label: 'Thuế suất GTGT (%)', type: 'number', validate: validateVatRate, admin: { readOnly: true } },
       ],
     },
     { name: 'subtotal', type: 'number', admin: { readOnly: true } },

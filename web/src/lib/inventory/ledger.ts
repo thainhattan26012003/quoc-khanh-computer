@@ -78,7 +78,7 @@ async function lockProducts(req: PayloadRequest, ids: number[]) {
  * The lock date as a Vietnam day (`YYYY-MM-DD`), or null. FOR SHARE: saving a new lock date waits for the
  * ledger writes in flight, and a write that starts after the save reads the new date.
  */
-async function readLockedDay(req: PayloadRequest): Promise<string | null> {
+export async function readLockedDay(req: PayloadRequest): Promise<string | null> {
   const res = await (await dbOf(req)).execute(
     sql`SELECT ${isoOf('locked_through')} AS locked_through FROM site_settings ORDER BY id LIMIT 1 FOR SHARE`,
   )

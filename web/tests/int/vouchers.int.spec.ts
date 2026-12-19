@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 
 import config from '@/payload.config'
 import { voucherCancelEndpoint, voucherCopyEndpoint, voucherPostEndpoint } from '@/endpoints/vouchers'
+import { COMPLETED_LINES_LOCKED, PERIOD_LINES_LOCKED } from '@/hooks/orderStock'
 import { POSTED_LOCKED } from '@/hooks/voucherGuards'
 import type { StockMovement } from '@/payload-types'
 import { dayOnly, newProduct, postPurchase, vnDayAgo, type StaffUser } from '../helpers/inventory'
@@ -284,6 +285,56 @@ describe('inventory vouchers: post, cancel, copy', () => {
     expect((await cancel(one.id, 'Khách đổi ý')).status).toBe(200)
     expect((await post(two.id)).status).toBe(200)
     expect(await productOf(p.id)).toMatchObject({ stockQty: before.stockQty + 2, stockValue: (before.stockValue ?? 0) + 200000, soldCount: 0 })
+  })
+
+  it('a completed order keeps its lines: an edit after a customer return is refused, stock stays put', async () => {
+    const p = await product()
+    await postPurchase(payload, user, [{ product: p.id, qty: 5, unitCost: 100000 }])
+    const o = await newOrder(p.id, 2)
+    await setStatus(o.id, 'confirmed')
+    await setStatus(o.id, 'shipping')
+    await setStatus(o.id, 'completed')
+    const kt = await draft({ type: 'customer_return', order: o.id, lines: [{ product: p.id, qty: 1 }] })
+    expect((await post(kt.id)).status).toBe(200)
+    expect((await productOf(p.id)).stockQty).toBe(4)
+
+    const saved = (await payload.findByID({ collection: 'orders', id: o.id, depth: 0, overrideAccess: true })).lines
+    const edit = (lines: unknown[]) => payload.update({ collection: 'orders', id: o.id, data: { lines } as never, overrideAccess: true })
+    const refused = { data: { errors: [{ message: COMPLETED_LINES_LOCKED }] } }
+    await expect(edit(saved.map((l) => ({ ...l, qty: 1 })))).rejects.toMatchObject(refused)
+    await expect(edit(saved.map((l) => ({ ...l, unitPrice: 1 })))).rejects.toMatchObject(refused)
+    await expect(edit([])).rejects.toMatchObject(refused)
+    await expect(edit([...saved, { product: p.id, nameSnapshot: 'x', unitPrice: 300000, qty: 1 }])).rejects.toMatchObject(refused)
+    expect((await productOf(p.id)).stockQty).toBe(4)
+
+    // Saving the same lines (an admin save of the note) still works.
+    await payload.update({ collection: 'orders', id: o.id, data: { lines: saved, note: 'Khách hẹn đổi' } as never, overrideAccess: true })
+    expect((await productOf(p.id)).stockQty).toBe(4)
+  })
+
+  it('an order with a ledger row on a locked day keeps its lines; its status still moves', async () => {
+    const p = await product()
+    await postPurchase(payload, user, [{ product: p.id, qty: 5, unitCost: 100000 }], vnDayAgo(3))
+    const o = await newOrder(p.id, 2)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date(`${vnDayAgo(2)}T14:00:00.000+07:00`))
+      await setStatus(o.id, 'confirmed')
+    } finally {
+      vi.useRealTimers()
+    }
+    try {
+      await payload.updateGlobal({ slug: 'site-settings', data: { lockedThrough: dayOnly(vnDayAgo(2)) }, overrideAccess: true })
+      const saved = (await payload.findByID({ collection: 'orders', id: o.id, depth: 0, overrideAccess: true })).lines
+      await expect(
+        payload.update({ collection: 'orders', id: o.id, data: { lines: saved.map((l) => ({ ...l, unitPrice: 1 })) } as never, overrideAccess: true }),
+      ).rejects.toMatchObject({ data: { errors: [{ message: PERIOD_LINES_LOCKED }] } })
+      await setStatus(o.id, 'shipping')
+      expect((await payload.findByID({ collection: 'orders', id: o.id, depth: 0, overrideAccess: true })).lines[0].unitPrice).toBe(300000)
+      expect((await productOf(p.id)).stockQty).toBe(3)
+    } finally {
+      await payload.updateGlobal({ slug: 'site-settings', data: { lockedThrough: null }, overrideAccess: true })
+    }
   })
 
   it('a backdated customer return lands after the sale it returns, and never on a day before it', async () => {
