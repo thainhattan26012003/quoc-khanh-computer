@@ -49,7 +49,10 @@ const WRITE_BATCH = 1000
 type Key = { at: string; id: number }
 const compareKeys = (a: Key, b: Key) => Date.parse(a.at) - Date.parse(b.at) || a.id - b.id
 
-/** A timestamptz column as an exact ISO instant, whatever type parser the driver applies. */
+/**
+ * A timestamptz column as an exact ISO instant, whatever type parser the driver applies. Selected under another name
+ * (`occurred_iso`): an alias named like the column would make ORDER BY sort the text instead of using the chain index.
+ */
 const isoOf = (column: string) => sql.raw(`to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`)
 
 /** Raw SQL returns numeric as a string: only finite numbers go into the cost chain. */
@@ -172,12 +175,12 @@ export async function reverseVoucherMovements(req: PayloadRequest, voucherId: nu
   await lockProducts(req, touched.rows.map((r) => num(r.product_id, 'product_id')).sort((a, b) => a - b))
   // Read the rows under the locks: a sale committed in between may have re-costed them.
   const { rows } = await db.execute(sql`
-    SELECT id, product_id, reason, order_id, ${isoOf('occurred_at')} AS occurred_at, qty_change, value_change, cogs_adjust
+    SELECT id, product_id, reason, order_id, ${isoOf('occurred_at')} AS occurred_iso, qty_change, value_change, cogs_adjust
     FROM stock_movements WHERE ${ofVoucher}
     ORDER BY occurred_at, id`)
   if (!rows.length) throw new InventoryError(409, 'Phiếu không còn dòng sổ kho nào để hủy')
   const locked = await readLockedDay(req)
-  checkOpen(locked, String(rows[0].occurred_at))
+  checkOpen(locked, String(rows[0].occurred_iso))
 
   await db.execute(sql`UPDATE stock_movements SET cancelled = true, updated_at = now() WHERE id IN ${rows.map((r) => num(r.id, 'id'))}`)
 
@@ -188,7 +191,7 @@ export async function reverseVoucherMovements(req: PayloadRequest, voucherId: nu
     const id = num(r.id, 'id')
     const product = num(r.product_id, `product dòng ${id}`)
     const kind = String(r.reason) as MovementKind
-    const occurredAt = String(r.occurred_at)
+    const occurredAt = String(r.occurred_iso)
     const qtyChange = neg(num(r.qty_change, `qtyChange dòng ${id}`))
     await req.payload.create({
       collection: 'stock-movements',
@@ -225,7 +228,7 @@ function chainRowOf(r: Row): ChainRow {
   return {
     id,
     kind,
-    occurredAt: String(r.occurred_at),
+    occurredAt: String(r.occurred_iso),
     qtyChange: num(r.qty_change, `qtyChange dòng ${id}`),
     targetQty: numOrNull(r.target_qty, `targetQty dòng ${id}`),
     // Only a typed price is input. The chain computes every other unit cost, so a stored one must not feed back in.
@@ -291,7 +294,7 @@ async function revalue(req: PayloadRequest, productId: number, from: Key, locked
     : { qty: 0, value: 0, avg: 0 }
 
   const { rows: stored } = await db.execute(sql`
-    SELECT id, reason, ${isoOf('occurred_at')} AS occurred_at, order_id, qty_change, target_qty, unit_cost,
+    SELECT id, reason, ${isoOf('occurred_at')} AS occurred_iso, order_id, qty_change, target_qty, unit_cost,
            value_change, cogs_adjust, qty_after, value_after, avg_after, cost_missing
     FROM stock_movements
     WHERE ${live} AND (occurred_at, id) >= ${startKey}
@@ -314,7 +317,7 @@ async function revalue(req: PayloadRequest, productId: number, from: Key, locked
   const { rows: costed, end } = replayChain(start, orderCost, chain)
   const storedById = new Map(stored.map((r) => [num(r.id, 'id'), r]))
   const changed = costed.filter((c) => differs(c, storedById.get(c.id) as Row))
-  if (locked && changed.some((c) => vnDay(String(storedById.get(c.id)?.occurred_at)) <= locked)) {
+  if (locked && changed.some((c) => vnDay(String(storedById.get(c.id)?.occurred_iso)) <= locked)) {
     throw new InventoryError(400, lockMessage(locked))
   }
   for (let i = 0; i < changed.length; i += WRITE_BATCH) await writeCosted(db, changed.slice(i, i + WRITE_BATCH))

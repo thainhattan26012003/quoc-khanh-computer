@@ -12,6 +12,9 @@ export const StockMovements: CollectionConfig = {
   access: { create: () => false, read: loggedIn, update: () => false, delete: () => false },
   endpoints: [reportEndpoint],
   hooks: { beforeChange: [ledgerBeforeChange], beforeDelete: [ledgerBeforeDelete] },
+  // A product's chain order: re-costing and the reports read rows by (product, occurredAt, id). `id` is not a Payload
+  // field and cannot join a compound index; ties within one instant are few and Postgres sorts them on top.
+  indexes: [{ fields: ['product', 'occurredAt'] }],
   fields: [
     { name: 'product', type: 'relationship', relationTo: 'products', required: true, index: true },
     { name: 'qtyChange', type: 'number', required: true, admin: { description: 'Âm là xuất kho' } },
