@@ -148,8 +148,9 @@ export function stockCard(open: { qty: number; value: number }, rows: LedgerRow[
         inQty: 0,
         outQty: 0,
         unitCost: 0,
-        inValue: z(Math.max(r.cogsAdjust, 0)),
-        outValue: z(Math.max(-r.cogsAdjust, 0)),
+        inValue: 0,
+        // Same column as stockSummary: the adjustment is outgoing value of -cogsAdjust (negative when cogsAdjust is positive).
+        outValue: z(-r.cogsAdjust),
         balanceQty: qty,
         balanceValue: z(value),
       })

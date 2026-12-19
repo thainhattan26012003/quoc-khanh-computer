@@ -85,6 +85,27 @@ describe('stockCard', () => {
   })
 })
 
+describe('stock card and summary agree on in/out', () => {
+  it.each([-200_000, 40_000])('cogsAdjust %i lands in the same column on both reports', (cogsAdjust) => {
+    const rows = [
+      row({ qtyChange: 5, valueChange: 500_000, cogsAdjust, unitCost: 100_000 }),
+      row({ kind: 'sale', qtyChange: -2, valueChange: -240_000, unitCost: 120_000 }),
+    ]
+    const o = { qty: 1, value: 120_000 }
+    const [s] = stockSummary(new Map([[1, o]]), rows, [P])
+    const lines = stockCard(o, rows)
+    const sum = (f: (l: (typeof lines)[number]) => number) => lines.reduce((a, l) => a + f(l), 0)
+    expect(sum((l) => l.inValue)).toBe(s.inValue)
+    expect(sum((l) => l.outValue)).toBe(s.outValue)
+    expect(lines.at(-1)!.balanceValue).toBe(s.closeValue)
+  })
+
+  it('a positive cogsAdjust is a negative outgoing value on its own line', () => {
+    const [, adj] = stockCard({ qty: 0, value: 0 }, [row({ qtyChange: 5, valueChange: 500_000, cogsAdjust: 40_000 })])
+    expect(adj).toMatchObject({ inValue: 0, outValue: -40_000, balanceValue: 540_000 })
+  })
+})
+
 describe('missingCost and parsePeriod', () => {
   it('lists the SKUs flagged as missing cost', () => {
     const s = stockSummary(opening, [row({ qtyChange: 1, valueChange: 1 })], [P])
