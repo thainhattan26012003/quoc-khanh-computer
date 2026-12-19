@@ -49,7 +49,7 @@ export const SiteSettings: GlobalConfig = {
       },
       admin: {
         date: { pickerAppearance: 'dayOnly', displayFormat: 'dd/MM/yyyy' },
-        description: 'Không ghi, hủy phiếu hay tính lại giá vốn cho ngày từ ngày này trở về trước',
+        description: 'Không ghi, hủy phiếu, sửa dòng hàng của đơn hay tính lại giá vốn cho ngày từ ngày này trở về trước',
       },
     },
     {

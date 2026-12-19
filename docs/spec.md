@@ -34,7 +34,7 @@ Chốt ngày 13/12/2026, qua phỏng vấn từng vòng (Q1–Q46).
   - Chân trang ghi tên công ty, MST, địa chỉ, SĐT.
   - Có các trang chính sách bảo hành, đổi trả, giao hàng, bảo mật.
   - Thủ tục thông báo Bộ Công Thương (online.gov.vn) làm sau khi web chạy thật, trước khi chạy quảng cáo. Kiểm tra lại quy định hiện hành khi làm.
-- **Trang tra cứu bảo hành:** khách tự tra bằng serial hoặc SĐT. Làm ở đợt 2.
+- **Trang tra cứu bảo hành:** khách tự tra bằng serial hoặc SĐT. Để sau đợt 2, cùng với serial (chủ chốt 19/12/2026).
 
 ## 3. Đặt hàng và liên lạc
 
@@ -99,7 +99,7 @@ Chốt ngày 13/12/2026, qua phỏng vấn từng vòng (Q1–Q46).
 |---|---|---|
 | 0 | Dựng thử Zalo Bot, xác minh 2 điểm chưa rõ. Nếu không đạt thì dùng Telegram. | 1 buổi |
 | Đợt 1 | Web bán hàng, đặt đơn, Zalo Bot, quản lý sản phẩm và đơn, tồn kho đơn giản | khoảng 5–6 tuần |
-| Đợt 2 | Kho đầy đủ: phiếu, giá vốn, serial/bảo hành, công nợ, lãi gộp | thêm khoảng 4–5 tuần |
+| Đợt 2 | Kho đầy đủ: phiếu, giá vốn, lãi gộp, công nợ, hóa đơn điện tử (serial và tra bảo hành để sau, chốt 19/12/2026) | thêm khoảng 4–5 tuần |
 | Sau | Bot AI tư vấn trên web (chuyển sang Zalo để chốt), Zalo OA + ZBS xác nhận đơn cho khách, build PC có kiểm tra tương thích, cổng thanh toán | — |
 
 ## 7. Dữ liệu

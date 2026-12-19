@@ -1047,7 +1047,7 @@ export interface SiteSetting {
   installmentEnabled?: boolean | null;
   notifyEmail?: string | null;
   /**
-   * Không ghi, hủy phiếu hay tính lại giá vốn cho ngày từ ngày này trở về trước
+   * Không ghi, hủy phiếu, sửa dòng hàng của đơn hay tính lại giá vốn cho ngày từ ngày này trở về trước
    */
   lockedThrough?: string | null;
   /**

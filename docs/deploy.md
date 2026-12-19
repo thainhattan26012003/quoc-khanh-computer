@@ -99,25 +99,65 @@ Ghi chú:
 
 ### Chuyển sang kho có giá vốn (phiếu kho, tồn chỉ đổi qua phiếu)
 
-Bản này thêm sổ kho có giá vốn bình quân, phiếu kho (nhập mua, xuất hủy, trả nhà cung cấp, khách trả hàng, tồn đầu kỳ, kiểm kê) và migration `20261219_163329_kho_gia_von`. Từ bản này **số tồn chỉ đổi qua phiếu**: cột Tồn trong Excel sản phẩm và ô Tồn kho trên trang sản phẩm chỉ để xem.
+Bản này thêm sổ kho có giá vốn bình quân, phiếu kho (nhập mua, xuất hủy, trả nhà cung cấp, khách trả hàng, tồn đầu kỳ, kiểm kê) và hai migration: `20261219_163329_kho_gia_von` (sổ kho, phiếu, nhà cung cấp, thuế suất, khóa sổ, điền dữ liệu cũ) và `20261219_205015_stock_movements_chain_idx` (chỉ mục đọc sổ kho theo sản phẩm và thời điểm). Từ bản này **số tồn chỉ đổi qua phiếu**: cột Tồn trong Excel sản phẩm và ô Tồn kho trên trang sản phẩm chỉ để xem.
 
 Điều kiện và thứ tự:
 
 1. **Chạy `pnpm payload migrate` trước `pnpm dev` kế tiếp** trên mọi DB đã có dòng trong sổ kho (`stock_movements`), gồm cả DB dev. Chế độ push của `pnpm dev` không thêm được cột `occurred_at` (NOT NULL) vào bảng đã có dữ liệu; chỉ migration điền giá trị cho các dòng cũ.
 2. Migration cần **Postgres 12 trở lên** (Supabase đạt yêu cầu).
-3. Sao lưu DB production trước khi migrate, rồi `pnpm payload migrate:status` và `pnpm payload migrate` với `DATABASE_URL` là chuỗi kết nối trực tiếp (như mục 4).
+3. **Tập dượt migration trên bản sao DB production trước ngày triển khai.** `pnpm check:migrations` chỉ chứng minh migration chạy trên DB rỗng; phần điền dữ liệu cũ (dòng sổ kho, dòng "Đối chiếu khi chuyển đổi", thuế suất dòng đơn) không có test tự động. Khôi phục bản sao lưu production vào một DB tạm, chạy `pnpm payload migrate` với `DATABASE_URL` của DB tạm (ghi lại thời gian chạy), rồi kiểm bằng SQL; hai câu dưới đây phải trả **0 dòng**:
+   ```sql
+   -- Sổ kho của từng sản phẩm cộng lại bằng tồn.
+   SELECT p.id, p.sku, p.stock_qty, SUM(m.qty_change) AS so_kho
+   FROM products p LEFT JOIN stock_movements m ON m.product_id = p.id
+   GROUP BY p.id HAVING p.stock_qty <> COALESCE(SUM(m.qty_change), 0);
+   -- Dòng "Đối chiếu khi chuyển đổi" đứng đầu chuỗi của sản phẩm.
+   SELECT d.id, d.product_id FROM stock_movements d
+   WHERE d.note = 'Đối chiếu khi chuyển đổi'
+     AND EXISTS (SELECT 1 FROM stock_movements m WHERE m.product_id = d.product_id AND (m.occurred_at, m.id) < (d.occurred_at, d.id));
+   ```
+   `pnpm payload migrate:status` trên DB tạm không còn dòng chờ. Xong thì xóa DB tạm.
+4. Sao lưu DB production trước khi migrate, rồi `pnpm payload migrate:status` và `pnpm payload migrate` với `DATABASE_URL` là chuỗi kết nối trực tiếp (như mục 4).
+5. **Từ lúc migrate đến lúc bản mới chạy: không chốt, không hủy đơn, không nhập Excel sản phẩm.** Code cũ không ghi được dòng sổ kho vào bảng đã migrate (cột `occurred_at` bắt buộc, không có giá trị mặc định): chốt hoặc hủy đơn báo lỗi 500 và không lưu gì (an toàn, nhưng nhân viên sẽ tưởng web hỏng). Khách vẫn đặt đơn mới được (đơn mới chưa trừ kho). Báo trước cho nhân viên; chạy migrate ngay trước khi deploy và deploy ngay sau đó để cửa sổ này chỉ vài phút (thời gian migrate đo ở bước 3).
 
-Nhập tồn đầu kỳ (làm một lần):
+Thử phiếu tồn đầu kỳ cỡ thật trên staging (cổng ra mắt, làm trước ngày ra mắt):
+
+Phiếu tồn đầu kỳ đầu tiên có khoảng 1.100 dòng và chưa được thử ở cỡ đó. Ghi sổ chạy trong **một transaction**, khóa mọi sản phẩm trên phiếu (khách chốt đơn trong lúc đó phải chờ), và tính lại giá vốn từng sản phẩm (khoảng 6–7 truy vấn mỗi dòng). Trên DB staging, với bản build production (không phải `pnpm dev`):
+
+1. Tạo khoảng 1.100 sản phẩm (nhập file Excel sản phẩm thật vào staging).
+2. Tải mẫu Tồn đầu kỳ ở `/nhanh/excel`, điền giá nhập cho mọi dòng, tải lên (`POST /api/inventory-vouchers/import`). Ghi thời gian.
+3. Mở phiếu nháp `/admin/collections/inventory-vouchers/<id>`: đo thời gian hiện trang lần đầu; sửa một dòng, Lưu, đo thời gian.
+4. Bấm **Ghi sổ** (`POST /api/inventory-vouchers/<id>/post`): đo thời gian, so với giới hạn thời gian chạy hàm của gói Vercel đang dùng.
+5. Đặt **Function Region** của Vercel cùng vùng với Supabase (Singapore, `sin1`; Project Settings, Functions). Hàm ở vùng khác thì mỗi truy vấn thêm một lượt đi về xa, 7.000 truy vấn sẽ rất chậm.
+
+Ghi kết quả đo vào đây. Nếu trang admin không dùng được hoặc ghi sổ gần giới hạn thời gian: chia file tồn đầu kỳ thành nhiều file, **mỗi file tối đa 200 dòng**, tải lên và ghi sổ lần lượt từng phiếu.
+
+Ngày chứng từ của phiếu tồn đầu kỳ (DK):
+
+- Phiếu DK là phiếu "đặt bằng": số trên phiếu là tồn đúng **tại thời điểm của phiếu**, mọi dòng sổ sau thời điểm đó được tính tiếp lên trên.
+- **Để ngày chứng từ là ngày ghi sổ** (mặc định hôm nay) khi số lượng là tồn hiện tại (mẫu điền sẵn tồn hiện tại).
+- Chỉ ghi lùi ngày (ví dụ mùng 1) khi số lượng điền vào là tồn **lúc đầu ngày đó**. Điền tồn hôm nay mà ghi ngày mùng 1 thì hàng bán từ mùng 1 đến nay bị trừ hai lần.
+- Đơn chốt trước khi có phiếu DK tính giá vốn 0 (lãi gộp và dashboard báo "dòng bán chưa có giá vốn"); phiếu DK ghi sau không tính lại các đơn đó. Vì vậy ghi sổ phiếu DK ngay sau khi nhập sản phẩm, trước đơn đầu tiên.
+
+Nhập tồn đầu kỳ (làm một lần, xem thêm bước 4 của mục 8):
 
 1. Nhập sản phẩm vào hệ thống (Excel sản phẩm, mục 8). Sản phẩm tạo bằng Excel luôn có tồn 0.
 2. Mở `/nhanh/excel`, khối **Tồn đầu kỳ**, bấm tải mẫu.
 3. Điền **Giá nhập (chưa VAT)** cho mọi dòng có số lượng (mẫu điền sẵn Số lượng bằng tồn hiện tại; mã tồn 0 để trống). Số lượng lấy từ file Excel của kế toán. Dòng không cần thì để trống ô Số lượng. Dòng có số lượng mà thiếu giá nhập là lỗi và cả file bị từ chối.
 4. Tải file lên. Hệ thống tạo **phiếu Tồn đầu kỳ (DK) ở trạng thái nháp**, không ghi sổ. Có lỗi (SKU lạ, thiếu giá, số âm) thì không tạo gì và báo từng dòng.
-5. Mở phiếu DK nháp trong admin, kiểm lại số lượng và giá nhập.
+5. Mở phiếu DK nháp trong admin, kiểm lại số lượng, giá nhập và ngày chứng từ (xem trên). Nút **In phiếu** in bản nháp để soát.
 6. Bấm **Ghi sổ**.
-7. Mở báo cáo nhập–xuất–tồn: không còn cảnh báo "chưa có giá vốn".
+7. Mở báo cáo nhập–xuất–tồn: không còn cảnh báo "chưa có giá vốn đầu kỳ". Mã nào còn trong cảnh báo là mã chưa có trên phiếu DK có giá.
 
-Kiểm kê hằng kỳ làm tương tự với khối **Kiểm kê** (mẫu có cột Tồn hệ thống và Số đếm); phiếu kiểm kê nháp cũng phải kiểm rồi Ghi sổ.
+Kiểm kê hằng kỳ làm tương tự với khối **Kiểm kê** (mẫu có cột Tồn hệ thống và Số đếm; ô Số lượng là **số đếm được**, không phải số chênh); phiếu kiểm kê nháp cũng phải kiểm rồi Ghi sổ.
+
+Khóa sổ tháng (kế toán làm sau khi đã nộp số liệu một tháng):
+
+1. Admin, Globals, **Site settings**, ô **"Khóa sổ đến hết ngày"**: chọn ngày cuối tháng đã nộp, Lưu. Chỉ khóa được đến hôm qua.
+2. Từ đó không ghi sổ, không hủy phiếu có ngày chứng từ đến hết ngày khóa, không sửa dòng hàng của đơn có dòng sổ kho trong những ngày đó, và giá vốn những ngày đó không bị tính lại: báo cáo tháng đã khóa không đổi.
+3. Cần sửa số của tháng đã khóa: lùi ngày khóa, sửa bằng phiếu (hủy rồi chép thành phiếu mới), tải lại báo cáo, rồi khóa lại. Mọi lần lưu Site settings có trong nhật ký.
+
+Bảng thuế suất GTGT mặc định (Site settings): migration điền sẵn 8 % từ 01/07/2025 (NĐ 174/2025) và **10 % từ 01/01/2027**. Dòng 2027 là suy ra (giảm thuế hết hạn 31/12/2026), chưa có văn bản: nếu có văn bản gia hạn, sửa dòng này **trước 01/01/2027**. Thuế suất của dòng đơn chụp lúc tạo dòng và không tính lại, nên sửa muộn thì các đơn đã tạo giữ thuế suất cũ.
 
 ## 5. Vercel
 
@@ -164,18 +204,19 @@ Kiểm kê hằng kỳ làm tương tự với khối **Kiểm kê** (mẫu có 
 Chỉ làm khi đã có **file Excel sản phẩm thật**. Chưa đạt toàn bộ thì **không trỏ tên miền** vào site.
 
 1. Làm trên môi trường production (DB production đã `migrate`, mục 4). Xác nhận `DATABASE_URL` trỏ đúng DB cần dọn.
-2. `pnpm purge:sample`: xóa sản phẩm, bài viết, trang mẫu (script không push schema vào DB đã migrate).
+2. `pnpm purge:sample`: xóa sản phẩm, bài viết, trang mẫu (script không push schema vào DB đã migrate). **Chạy trước khi lập bất kỳ phiếu kho nào**: phiếu kho là chứng từ kế toán, nên purge từ chối (và không xóa gì) khi có phiếu, kể cả phiếu nháp, nhắc tới sản phẩm mẫu; nó cũng từ chối khi đơn hàng dùng sản phẩm mẫu.
 3. Nhập Excel thật: đăng nhập, mở `/nhanh/excel`, chọn file `.xlsx`, **tick "Tạo mới nếu chưa có"** (lần nhập đầu DB chưa có sản phẩm nào) rồi bấm "Tải lên và nhập". Không có bước xem trước hay xác nhận: file được nhập ngay và trang hiện kết quả (đã cập nhật, tạo mới, danh sách dòng lỗi và cảnh báo theo số dòng; dòng lỗi bị bỏ qua, dòng đúng vẫn được nhập, sửa file rồi nhập lại an toàn). Lưu ý khi chuẩn bị file:
    - Cột bắt buộc có tiêu đề đúng: `SKU` (khóa, dòng đầu). Sản phẩm mới cần thêm `Tên`. Các cột khác: `Danh mục`, `Hãng` (phải trùng tên đã có), `Giá bán` (số hoặc chữ `Liên hệ`), `Giá gốc`, `Tồn`, `Bảo hành (tháng)`, `Thông số ngắn`.
    - **Phải có cột `Trạng thái` với giá trị `Đang bán` (hoặc `Đã đăng`)**; thiếu cột này thì sản phẩm mới mặc định là **Nháp** và không hiện trên website.
    - **Cột `Tồn` chỉ để xem.** Khi nhập, cột này bị bỏ qua: dòng có `Tồn` khác tồn hiện tại thêm cảnh báo "Cột Tồn chỉ để xem. Đổi tồn bằng phiếu kiểm kê.", và sản phẩm **tạo mới** luôn có tồn 0 dù file ghi số nào. Đổi tồn bằng phiếu kho (nhập mua, xuất hủy, kiểm kê...) hoặc nhập tồn đầu kỳ từ file Excel qua khối "Tồn đầu kỳ" (mục "Chuyển sang kho có giá vốn" ở mục 4). File xuất từ bản cũ còn cột `Tồn lúc xuất` vẫn nhập được (cột này bị bỏ qua).
    - `Giá bán` ghi `Liên hệ` bật chế độ "Liên hệ báo giá" và giữ nguyên giá đã lưu; ghi số thì đặt giá và tắt chế độ này.
-4. Thay **trang chính sách** và **bài viết** mẫu bằng nội dung thật. `purge:sample` xóa luôn các trang mẫu, nên phải tạo lại trong `/admin`, mục Pages, với đúng slug để liên kết ở chân trang không bị 404: `bao-hanh`, `doi-tra`, `giao-hang`, `bao-mat` (hiển thị tại `/chinh-sach/<slug>`). Bài viết tư vấn tạo ở mục Posts (hiển thị tại `/tu-van/<slug>`). Nội dung thật do chủ cửa hàng/luật sư duyệt; không để nội dung mẫu.
-5. Điền site-settings đủ (mục 7).
-6. Bỏ biến `SHOW_SAMPLE` khỏi môi trường production (xóa hẳn), deploy lại.
-7. `pnpm check:launch` với `DATABASE_URL` production: phải **exit code 0** ("Sẵn sàng ra mắt"). Script cũng kiểm tra site-settings (kể cả `bank.bankId`, `bank.accountName`, `notifyEmail`) và biến môi trường `ZALO_BOT_TOKEN`, `ZALO_BOT_CHAT_ID`, `NEXT_PUBLIC_SITE_URL` (địa chỉ http/https tuyệt đối) có trong môi trường chạy lệnh (chỉ kiểm tra có hay không, không in giá trị): đặt chúng trong shell trước khi chạy. Nếu in danh sách vấn đề thì sửa từng mục rồi chạy lại. (`pnpm verify` với `DATABASE_URL` production gom luôn test và bước này.)
-8. Đặt một đơn thử thật trên bản preview trước đó: chủ cửa hàng phải nhận tin Zalo Bot và email dự phòng phải đến (cả hai kênh).
-9. Chỉ khi các bước trên đều đạt mới trỏ tên miền vào Vercel, đổi `NEXT_PUBLIC_SITE_URL` sang tên miền thật và deploy lại.
+4. **Nhập tồn đầu kỳ và ghi sổ phiếu DK** (mục 4, "Nhập tồn đầu kỳ"). Sau bước 3 mọi sản phẩm có tồn 0 và website hiện tất cả là hết hàng cho đến khi phiếu DK được ghi sổ: làm bước này ngay sau bước 3. Kiểm báo cáo nhập–xuất–tồn không còn cảnh báo "chưa có giá vốn đầu kỳ" và tồn trên vài sản phẩm khớp file của kế toán.
+5. Thay **trang chính sách** và **bài viết** mẫu bằng nội dung thật. `purge:sample` xóa luôn các trang mẫu, nên phải tạo lại trong `/admin`, mục Pages, với đúng slug để liên kết ở chân trang không bị 404: `bao-hanh`, `doi-tra`, `giao-hang`, `bao-mat` (hiển thị tại `/chinh-sach/<slug>`). Bài viết tư vấn tạo ở mục Posts (hiển thị tại `/tu-van/<slug>`). Nội dung thật do chủ cửa hàng/luật sư duyệt; không để nội dung mẫu.
+6. Điền site-settings đủ (mục 7).
+7. Bỏ biến `SHOW_SAMPLE` khỏi môi trường production (xóa hẳn), deploy lại.
+8. `pnpm check:launch` với `DATABASE_URL` production: phải **exit code 0** ("Sẵn sàng ra mắt"). Script cũng kiểm tra site-settings (kể cả `bank.bankId`, `bank.accountName`, `notifyEmail`) và biến môi trường `ZALO_BOT_TOKEN`, `ZALO_BOT_CHAT_ID`, `NEXT_PUBLIC_SITE_URL` (địa chỉ http/https tuyệt đối) có trong môi trường chạy lệnh (chỉ kiểm tra có hay không, không in giá trị): đặt chúng trong shell trước khi chạy. Nếu in danh sách vấn đề thì sửa từng mục rồi chạy lại. (`pnpm verify` với `DATABASE_URL` production gom luôn test và bước này.)
+9. Đặt một đơn thử thật trên bản preview trước đó: chủ cửa hàng phải nhận tin Zalo Bot và email dự phòng phải đến (cả hai kênh).
+10. Chỉ khi các bước trên đều đạt mới trỏ tên miền vào Vercel, đổi `NEXT_PUBLIC_SITE_URL` sang tên miền thật và deploy lại.
 
 ## 9. Sau ra mắt
 
