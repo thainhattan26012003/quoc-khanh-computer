@@ -6,8 +6,12 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 
 import styles from './Gallery.module.css'
 
-// The main photo zooms 1.9× under the mouse: ask for enough pixels that it stays sharp (real photos are 1000px).
-const MAIN_SIZES = '(min-width: 1024px) 1064px, 100vw'
+// At rest the main photo asks for its shown size: it is the page's LCP image, and asking for the magnifier's size up
+// front added about 1s of LCP on a heavy photo (measured on 4G with CPU ×4). The magnifier (1.9×) needs about twice
+// the pixels (real photos are 1000px): the first mouse hover switches to that candidate, and the small one stays on
+// screen until it has loaded.
+const MAIN_SIZES = '(min-width: 1024px) 560px, 100vw'
+const ZOOM_SIZES = '(min-width: 1024px) 1064px, 100vw'
 // Resting this long on a thumbnail switches the photo; passing over it on the way elsewhere does not.
 const HOVER_DELAY = 120
 // Crossfade length, as in Gallery.module.css (.layer opacity): the old photo is dropped once it is over.
@@ -24,6 +28,8 @@ type View = Layer & { prev: Layer | null; ready: boolean }
 export function Gallery({ images, name }: { images: string[]; name: string }) {
   const [view, setView] = useState<View>({ i: 0, gen: 0, prev: null, ready: true })
   const [zoom, setZoom] = useState(false)
+  // Set by the first mouse hover and kept: from then on the photos load at magnifier resolution.
+  const [sharp, setSharp] = useState(false)
   const box = useRef<HTMLDialogElement>(null)
   const hover = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(hover.current), [])
@@ -69,6 +75,7 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
           if (e.pointerType !== 'mouse') return
           aim(e)
           setZoom(true)
+          setSharp(true)
         }}
         onPointerMove={aim}
         onPointerLeave={() => setZoom(false)}
@@ -84,7 +91,7 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
               src={src(l.i)}
               alt={top ? name : ''}
               fill
-              sizes={MAIN_SIZES}
+              sizes={sharp ? ZOOM_SIZES : MAIN_SIZES}
               priority={l.gen === 0}
               onLoad={top ? loaded : undefined}
               onError={top ? loaded : undefined}

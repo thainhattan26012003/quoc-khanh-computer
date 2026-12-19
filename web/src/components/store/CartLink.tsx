@@ -1,27 +1,60 @@
 'use client'
 
 import { ShoppingCartSimple } from '@phosphor-icons/react/dist/ssr'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { openCart } from './cartEvent'
 import { useCart } from './CartProvider'
 import styles from './CartLink.module.css'
+import { flightsInAir, onCartLanded } from './flyToCart'
 
-/** Cart icon with a count badge. The badge slot is always reserved, so updating after mount never shifts layout. */
+const BUMP_MS = 250
+
+/**
+ * Cart icon with a count badge. The badge slot is always reserved, so updating after mount never shifts layout. The
+ * number bounces when it changes after the cart has loaded (the first item too): when the product image flying to the
+ * cart lands, or straight away when nothing is flying (reduced motion, adds without a photo, other pages).
+ */
 export function CartBadge({ className }: { className?: string }) {
   const { count, hydrated } = useCart()
   const shown = hydrated && count > 0
   const [bump, setBump] = useState(false)
-  const prev = useRef(0)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // null until the cart has loaded: the stored count appearing is not a change.
+  const prev = useRef<number | null>(null)
+  const waiting = useRef(false)
+
+  const bounce = useCallback(() => {
+    setBump(true)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setBump(false), BUMP_MS)
+  }, [])
+  useEffect(() => () => clearTimeout(timer.current), [])
+
   useEffect(() => {
-    if (hydrated && count !== prev.current && prev.current !== 0 && count > 0) {
-      setBump(true)
-      const t = setTimeout(() => setBump(false), 250)
-      prev.current = count
-      return () => clearTimeout(t)
-    }
+    if (!hydrated) return
+    const before = prev.current
     prev.current = count
-  }, [count, hydrated])
+    if (before === null || count === before || count === 0) return
+    // The add and its flight start in the same click, before this effect runs: wait for the landing.
+    if (flightsInAir() > 0) {
+      waiting.current = true
+      return
+    }
+    // Deferred like the landing: the count is already on screen, the bounce follows in the next frame.
+    const raf = requestAnimationFrame(bounce)
+    return () => cancelAnimationFrame(raf)
+  }, [count, hydrated, bounce])
+
+  useEffect(
+    () =>
+      onCartLanded(() => {
+        if (!waiting.current) return
+        waiting.current = false
+        bounce()
+      }),
+    [bounce],
+  )
   return (
     <span className={`${styles.iconWrap} ${className ?? ''}`}>
       <ShoppingCartSimple size={24} aria-hidden="true" />

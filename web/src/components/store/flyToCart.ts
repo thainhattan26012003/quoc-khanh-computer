@@ -1,12 +1,25 @@
 /** Cart icons a product image can fly to: the header button, and the bottom bar item on phones. */
 const TARGET = '[data-cart-target]'
+const LANDED = 'qk-cart-landed'
+
+let inAir = 0
+
+/** Product images flying to the cart icon right now. */
+export const flightsInAir = (): number => inAir
+
+/** Calls `cb` every time a flying image reaches the cart icon (or is cut short); returns the unsubscribe. */
+export function onCartLanded(cb: () => void): () => void {
+  window.addEventListener(LANDED, cb)
+  return () => window.removeEventListener(LANDED, cb)
+}
 
 /** Rendered and not visibility:hidden. Unlike `offsetParent !== null`, this also holds for position:fixed elements. */
 const isShown = (el: HTMLElement) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'
 
 /**
  * Flies a copy of `from` (a product image) into the first visible cart icon. Purely decorative: call it after the
- * item is already in the cart. Does nothing under reduced motion or when no cart icon is on screen.
+ * item is already in the cart (the badge waits for the landing to bounce). Does nothing under reduced motion or when
+ * no cart icon is on screen.
  */
 export function flyToCart(from: HTMLElement): void {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -49,6 +62,11 @@ export function flyToCart(from: HTMLElement): void {
     ],
     { duration: 420, easing: 'cubic-bezier(.55,0,.45,1)' },
   )
-  const done = () => ghost.remove()
+  inAir++
+  const done = () => {
+    ghost.remove()
+    inAir--
+    window.dispatchEvent(new Event(LANDED))
+  }
   anim.finished.then(done, done)
 }

@@ -9,13 +9,6 @@
   line-height: 1.2;
 }
 
-.skel {
-  height: 320px;
-  background: var(--c-bg);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-card);
-}
-
 .empty {
   display: grid;
   justify-items: start;
@@ -99,6 +92,34 @@
   color: var(--c-sale);
 }
 
+.stock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.inStock {
+  color: var(--c-stock);
+}
+
+.preorder {
+  color: var(--c-preorder);
+}
+
+.out {
+  color: var(--c-out);
+}
+
 .add {
   display: inline-flex;
   align-items: center;
@@ -139,8 +160,60 @@
   vertical-align: top;
 }
 
+/* The label line above each spec's values: phones only (wide screens use the row header on the left). */
+.labelRow {
+  display: none;
+}
+
+.labelRow th {
+  padding: 10px 8px 2px;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--c-muted);
+  border-top: 1px solid var(--c-border);
+}
+
 @media (min-width: 768px) {
   .page {
     padding-bottom: 48px;
+  }
+}
+
+/* Phones: no label column, so two or three products share the width without sideways scrolling. */
+@media (max-width: 767.98px) {
+  .table {
+    min-width: 0;
+  }
+  .corner,
+  .label {
+    display: none;
+  }
+  .labelRow {
+    display: table-row;
+  }
+  .col {
+    padding: 12px 8px;
+  }
+  .name {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .price {
+    font-size: 15px;
+  }
+  .stock {
+    font-size: 13px;
+  }
+  .add {
+    width: 100%;
+    padding: 6px 8px;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  .cell {
+    padding: 2px 8px 10px;
+    border-top: 0;
+    overflow-wrap: anywhere;
   }
 }

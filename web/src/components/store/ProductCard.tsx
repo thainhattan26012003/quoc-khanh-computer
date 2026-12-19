@@ -10,6 +10,7 @@ import { savingOf } from '@/lib/domain/effects'
 import { cardBadges } from '@/lib/domain/listingUi'
 import { toggleCapped } from '@/lib/domain/localList'
 import { formatVnd } from '@/lib/domain/money'
+import { buyLabel, STOCK_LABEL } from '@/lib/domain/stock'
 import type { CardProduct, StockStatus } from '@/lib/domain/types'
 import { buildZaloProductText } from '@/lib/domain/zaloText'
 
@@ -24,9 +25,9 @@ import { useOrigin } from './useOrigin'
 import { ZaloButton } from './ZaloButton'
 
 const STOCK: Record<StockStatus, { label: string; cls: string }> = {
-  in_stock: { label: 'Còn hàng', cls: styles.inStock },
-  preorder: { label: 'Đặt trước', cls: styles.preorder },
-  out_of_stock: { label: 'Hết hàng', cls: styles.out },
+  in_stock: { label: STOCK_LABEL.in_stock, cls: styles.inStock },
+  preorder: { label: STOCK_LABEL.preorder, cls: styles.preorder },
+  out_of_stock: { label: STOCK_LABEL.out_of_stock, cls: styles.out },
 }
 
 const SIZES = '(min-width: 1024px) 240px, 50vw'
@@ -108,7 +109,7 @@ function BigExtras({ p, saving, stock, canAdd, done, onAdd }: { p: CardProduct; 
       <div className={styles.bigActions}>
         <button type="button" className={styles.buy} data-done={done ? 'true' : undefined} disabled={!canAdd} onClick={onAdd}>
           {done ? <Check size={20} weight="bold" aria-hidden="true" /> : <ShoppingCartSimple size={20} aria-hidden="true" />}
-          {p.stockStatus === 'preorder' ? 'Đặt trước' : 'Thêm vào giỏ'}
+          {buyLabel(p.stockStatus)}
           <span className="sr-only"> {p.name}</span>
         </button>
         <ZaloButton variant="secondary" text={zaloText} />
@@ -117,7 +118,18 @@ function BigExtras({ p, saving, stock, canAdd, done, onAdd }: { p: CardProduct; 
   )
 }
 
-export function ProductCard({ p, priority = false, variant = 'grid' }: { p: CardProduct; priority?: boolean; variant?: 'grid' | 'big' }) {
+/** `compare={false}` drops the "So sánh" tick: on pages without the compare tray (product pages) it would do nothing visible. */
+export function ProductCard({
+  p,
+  priority = false,
+  variant = 'grid',
+  compare = true,
+}: {
+  p: CardProduct
+  priority?: boolean
+  variant?: 'grid' | 'big'
+  compare?: boolean
+}) {
   const big = variant === 'big'
   const sizes = big ? BIG_SIZES : SIZES
   const cart = useCart()
@@ -181,7 +193,7 @@ export function ProductCard({ p, priority = false, variant = 'grid' }: { p: Card
               ))}
             </span>
           ) : null}
-          <CompareToggle id={p.id} name={p.name} />
+          {compare ? <CompareToggle id={p.id} name={p.name} /> : null}
           {!big && peek.length > 0 ? (
             <p className={styles.peek} data-peek>
               {peek.map((t, i) => (

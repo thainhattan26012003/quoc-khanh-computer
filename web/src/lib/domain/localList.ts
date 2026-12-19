@@ -6,7 +6,10 @@ export function toggleCapped(list: string[], id: string, cap: number): { list: s
   return { list: [...list, id], refused: false }
 }
 
-export function pushRecent(list: string[], id: string, cap = 8): string[] {
+/** How many recently viewed products are kept (qk-recent). */
+export const RECENT_CAP = 8
+
+export function pushRecent(list: string[], id: string, cap = RECENT_CAP): string[] {
   return [id, ...list.filter((x) => x !== id)].slice(0, cap)
 }
 

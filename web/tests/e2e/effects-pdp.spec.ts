@@ -37,12 +37,15 @@ test.describe('trang sản phẩm, chuột thật 1280×800', () => {
     const hint = main.getByText('Rê chuột để phóng to')
     await expect(hint).toBeVisible()
     expect(await img.evaluate((el) => getComputedStyle(el).transform)).toBe('none')
+    // At rest the photo asks for its shown size (the LCP image stays small); the zoom's large candidate only on hover.
+    await expect(img).toHaveAttribute('sizes', '(min-width: 1024px) 560px, 100vw')
 
     const box = (await main.boundingBox())!
     await page.mouse.move(box.x + box.width / 4, box.y + box.height / 4)
     await page.mouse.move(box.x + box.width / 4 + 1, box.y + box.height / 4 + 1)
     // Really magnified (the drawn box grows), not just a transform on paper.
     await expect.poll(async () => (await img.boundingBox())!.width).toBeGreaterThan(box.width * 1.8)
+    await expect(img).toHaveAttribute('sizes', '(min-width: 1024px) 1064px, 100vw')
     expect(await img.evaluate((el) => getComputedStyle(el).transform)).not.toBe('none')
     // The zoom follows the pointer: the origin sits about a quarter of the way in on both axes.
     const [ox, oy] = (await img.evaluate((el) => getComputedStyle(el).transformOrigin)).split(' ').map(parseFloat)

@@ -4,10 +4,25 @@ import { formatVnd } from '../../src/lib/domain/money'
 import { GALLERY } from './gallery'
 
 test('so sánh: id rác cho trạng thái trống, id trùng cho đúng 2 cột', async ({ page, request }) => {
+  // Exactly one copy of the page in the DOM at every moment (no streamed copy waiting hidden in `div#S:…`), counted
+  // from the first parsed byte: a MutationObserver records the most copies of the heading ever present.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __copies: number }
+    w.__copies = 0
+    new MutationObserver(() => {
+      const n = [...document.querySelectorAll('h1')].filter((h) => h.textContent === 'So sánh sản phẩm').length
+      w.__copies = Math.max(w.__copies, n)
+    }).observe(document, { childList: true, subtree: true })
+  })
+  const copies = () => page.evaluate(() => (window as unknown as { __copies: number }).__copies)
+  const main = page.locator('main')
+
   const empty = await page.goto('/so-sanh?ids=abc,0,,999999')
   expect(empty?.status()).toBe(200)
-  await expect(page.getByText('Chưa có sản phẩm để so sánh')).toBeVisible()
-  await expect(page.locator('main').getByRole('link', { name: 'Về trang chủ' })).toBeVisible()
+  await expect(main.getByText('Chưa có sản phẩm để so sánh')).toBeVisible()
+  await expect(main.getByRole('link', { name: 'Về trang chủ' })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  expect(await copies()).toBe(1)
 
   const items = (await (await request.get('/search-index.json')).json()) as { id: string; slug: string }[]
   expect(items.length).toBeGreaterThanOrEqual(2)
@@ -15,13 +30,63 @@ test('so sánh: id rác cho trạng thái trống, id trùng cho đúng 2 cột'
   const res = await page.goto(`/so-sanh?ids=${a},${a},${b}`)
   expect(res?.status()).toBe(200)
   await expect(page.getByRole('heading', { name: 'So sánh sản phẩm' })).toBeVisible()
-  await expect(page.getByTestId('compare-col')).toHaveCount(2)
+  await expect(main.getByTestId('compare-col')).toHaveCount(2)
+  await page.waitForLoadState('networkidle')
+  expect(await copies()).toBe(1)
 
   // Column order follows the URL, even against the database's (ascending id) order.
   const [lo, hi] = [...items].sort((x, y) => Number(x.id) - Number(y.id)).slice(0, 2) as { id: string; slug: string }[]
   await page.goto(`/so-sanh?ids=${hi.id},${lo.id}`)
-  const hrefs = await page.getByTestId('compare-col').locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
+  await expect(main.getByTestId('compare-col')).toHaveCount(2)
+  const hrefs = await main.getByTestId('compare-col').locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
   expect(hrefs).toEqual([`/san-pham/${hi.slug}`, `/san-pham/${lo.slug}`])
+})
+
+test('so sánh trên điện thoại 390px: 3 sản phẩm vừa màn hình, không phải cuộn ngang; tên thông số nằm trên giá trị', async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const [a, b, c] = ((await (await request.get('/search-index.json')).json()) as { id: string }[]).map((i) => i.id)
+  await page.goto(`/so-sanh?ids=${a},${b},${c}`)
+  const main = page.locator('main')
+  const cols = main.getByTestId('compare-col')
+  await expect(cols).toHaveCount(3)
+  const table = main.getByTestId('compare-table')
+  const scroller = table.locator('..')
+  expect(await scroller.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+  for (let i = 0; i < 3; i++) {
+    const box = (await cols.nth(i).boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(390)
+  }
+  // Each spec's name is a visible line above its values (the left label column is gone).
+  const firstValue = table.locator('tbody td').first()
+  const label = table.locator('tbody').first().locator('tr').first()
+  await expect(label).toBeVisible()
+  expect((await label.boundingBox())!.y).toBeLessThan((await firstValue.boundingBox())!.y)
+  await expect(table.locator('tbody th[scope="row"]').first()).toBeHidden()
+})
+
+test('so sánh: đặt trước có nút "Đặt trước", hết hàng thì nút tắt "Hết hàng"; mỗi cột có dòng tình trạng', async ({ page, request }) => {
+  const ids = ((await (await request.get('/search-index.json')).json()) as { id: string }[]).map((i) => i.id)
+  const byStatus: Record<string, string> = {}
+  // cart-items.json takes 100 ids at a time.
+  for (let i = 0; i < ids.length && Object.keys(byStatus).length < 3; i += 100) {
+    const { items } = (await (await request.get(`/cart-items.json?ids=${ids.slice(i, i + 100).join(',')}`)).json()) as { items: { id: string; stockStatus: string }[] }
+    for (const it of items) byStatus[it.stockStatus] ??= it.id
+  }
+  expect(Object.keys(byStatus).sort()).toEqual(['in_stock', 'out_of_stock', 'preorder'])
+  await page.goto(`/so-sanh?ids=${byStatus.preorder},${byStatus.out_of_stock},${byStatus.in_stock}`)
+  const cols = page.locator('main').getByTestId('compare-col')
+  await expect(cols).toHaveCount(3)
+  const cases = [
+    ['Đặt trước', 'Đặt trước', true],
+    ['Hết hàng', 'Hết hàng', false],
+    ['Thêm vào giỏ', 'Còn hàng', true],
+  ] as const
+  for (const [i, [button, stock, enabled]] of cases.entries()) {
+    const btn = cols.nth(i).getByRole('button', { name: button, exact: true })
+    await (enabled ? expect(btn).toBeEnabled() : expect(btn).toBeDisabled())
+    await expect(cols.nth(i).locator('[data-stock]')).toHaveText(stock)
+  }
 })
 
 const featured = (page: Page) => page.locator('#home-featured [data-testid="product-card"]')
@@ -71,6 +136,45 @@ test.describe('thẻ sản phẩm, chuột thật 1280×800', () => {
     expect(await btn.getAttribute('data-done')).toBeNull()
   })
 
+  for (const reduced of [false, true]) {
+    test(`số trên giỏ nảy cả với món đầu tiên, ${reduced ? 'giảm chuyển động: ngay khi bấm (không có ảnh bay)' : 'lúc ảnh bay tới giỏ'}`, async ({ page }) => {
+      if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' })
+      // Times (performance.now) of: the click, the end of the flying image, every start of the badge's bump animation.
+      await page.addInitScript(() => {
+        const w = window as unknown as { __t: { click?: number; land?: number; bumps: number[] } }
+        w.__t = { bumps: [] }
+        document.addEventListener('click', () => (w.__t.click ??= performance.now()), true)
+        const animate = Element.prototype.animate
+        Element.prototype.animate = function (this: Element, keyframes, options) {
+          const a = animate.call(this, keyframes, options)
+          if (this.parentElement === document.body && this.getAttribute('aria-hidden') === 'true') {
+            void a.finished.then(() => (w.__t.land = performance.now()))
+          }
+          return a
+        }
+        document.addEventListener('animationstart', (e) => {
+          if (e.animationName.includes('bump') && (e.target as Element).closest('header')) w.__t.bumps.push(performance.now())
+        })
+      })
+      const card = await galleryCard(page, 'three')
+      await page.waitForLoadState('networkidle') // let React hydrate before clicking
+      await card.getByRole('button', { name: /^Thêm .* vào giỏ$/ }).click()
+      await expect(page.locator('header').getByRole('button', { name: /Giỏ hàng\s*,?\s*1 sản phẩm/ })).toBeVisible()
+      const times = () => page.evaluate(() => (window as unknown as { __t: { click?: number; land?: number; bumps: number[] } }).__t)
+      await expect.poll(async () => (await times()).bumps.length, { message: 'món đầu tiên cũng nảy' }).toBe(1)
+      const t = await times()
+      if (reduced) {
+        expect(t.land, 'giảm chuyển động: không có ảnh bay').toBeUndefined()
+        expect(t.bumps[0] - t.click!).toBeLessThan(300)
+      } else {
+        // Not at click time (the image is still in the air for 420ms): when it lands.
+        expect(t.land).toBeDefined()
+        expect(t.bumps[0]).toBeGreaterThanOrEqual(t.land! - 20)
+        expect(t.bumps[0] - t.click!).toBeGreaterThan(380)
+      }
+    })
+  }
+
   test('khay so sánh', async ({ page }) => {
     await page.goto('/')
     await page.waitForLoadState('networkidle')
@@ -94,6 +198,20 @@ test.describe('thẻ sản phẩm, chuột thật 1280×800', () => {
     await expect(page.getByText('Chỉ so sánh được tối đa 3 sản phẩm một lúc.')).toBeVisible()
     await expect(tick(3)).not.toBeChecked()
     await expect(page.getByRole('link', { name: 'So sánh (3)' })).toBeVisible()
+
+    // "Bỏ hết" from the keyboard: the tray goes away and focus lands on the main content, not on <body>.
+    await page.getByRole('button', { name: 'Bỏ hết sản phẩm khỏi khay so sánh' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('compare-tray')).toHaveAttribute('aria-hidden', 'true')
+    await expect(page.locator('#main')).toBeFocused()
+    await expect(tick(0)).not.toBeChecked()
+  })
+
+  test('trang sản phẩm không có khay so sánh, nên thẻ liên quan cũng không có ô "So sánh"', async ({ page }) => {
+    const [a] = await searchItems(page)
+    await page.goto(`/san-pham/${a.slug}`)
+    await expect(page.locator('main [data-testid="product-card"]').first()).toBeVisible()
+    await expect(page.locator('main').getByRole('checkbox', { name: /^So sánh/ })).toHaveCount(0)
   })
 
   test('thẻ không ảnh', async ({ page }) => {
@@ -132,13 +250,22 @@ test.describe('thẻ sản phẩm, chuột thật 1280×800', () => {
     await expect(img).toHaveAttribute('src', first)
   })
 
-  test('khay so sánh: 4 id sửa tay còn 3, id được mã hóa, khay không che chân trang', async ({ page }) => {
-    const [a, b, c] = (await searchItems(page)).map((i) => i.id)
-    await page.addInitScript((v) => window.localStorage.setItem('qk-compare', v), JSON.stringify([a, b, 'x&y', c]))
+  test('khay so sánh: id hỏng bị bỏ khỏi danh sách đã lưu, tối đa 3, khay không che chân trang', async ({ page }) => {
+    const [a, b, c, d] = (await searchItems(page)).map((i) => i.id)
+    // A hand-edited id and an id no product has (unpublished or deleted) are dropped; then the cap of 3 applies.
+    await page.addInitScript((v) => {
+      if (!sessionStorage.getItem('seeded')) window.localStorage.setItem('qk-compare', v)
+      sessionStorage.setItem('seeded', '1')
+    }, JSON.stringify([a, 'x&y', b, '999999999', c, d]))
     await page.goto('/')
     const go = page.getByRole('link', { name: 'So sánh (3)' })
     await expect(go).toBeVisible()
-    await expect(go).toHaveAttribute('href', `/so-sanh?ids=${a},${b},x%26y`)
+    await expect(go).toHaveAttribute('href', `/so-sanh?ids=${a},${b},${c}`)
+    await expect.poll(() => page.evaluate(() => window.localStorage.getItem('qk-compare'))).toBe(JSON.stringify([a, b, c, d]))
+    // Only real products fill the slots: three names, no blank one.
+    const names = page.getByTestId('compare-tray').locator('li:not([data-empty])')
+    await expect(names).toHaveCount(3)
+    for (const n of await names.allInnerTexts()) expect(n.trim()).not.toBe('')
 
     const tray = page.getByTestId('compare-tray')
     // Gap between the bottom of `l` and the top of the tray, with the page scrolled to the very end.
@@ -338,9 +465,24 @@ test.describe('trang chủ phần dưới, 1280×800', () => {
     const order = await page.locator('main section[id^="home-"]').evaluateAll((els) => els.map((e) => e.id))
     expect(order.slice(order.indexOf('home-gaming'))).toEqual(['home-gaming', 'home-brands', 'home-recent', 'home-people', 'home-store', 'home-posts'])
 
-    await recent.getByRole('button', { name: 'Xóa danh sách' }).click()
+    // From the keyboard: the section goes away and focus moves to the heading of the section that takes its place.
+    await recent.getByRole('button', { name: 'Xóa danh sách' }).focus()
+    await page.keyboard.press('Enter')
     await expect(page.locator('#home-recent')).toHaveCount(0)
     expect(await page.evaluate(() => window.localStorage.getItem('qk-recent'))).toBe('[]')
+    await expect(page.locator('#home-people h2')).toBeFocused()
+  })
+
+  test('đã xem: id không còn sản phẩm bị bỏ khỏi danh sách đã lưu, không thành ô trống', async ({ page }) => {
+    const [a, b] = await searchItems(page)
+    await page.addInitScript((v) => {
+      if (!sessionStorage.getItem('seeded')) window.localStorage.setItem('qk-recent', v)
+      sessionStorage.setItem('seeded', '1')
+    }, JSON.stringify([a.id, '999999999', b.id]))
+    await page.goto('/')
+    const links = page.locator('#home-recent a[href^="/san-pham/"]')
+    await expect(links).toHaveCount(2)
+    await expect.poll(() => page.evaluate(() => window.localStorage.getItem('qk-recent'))).toBe(JSON.stringify([a.id, b.id]))
   })
 
   test('đã xem: localStorage bị chặn thì trang sản phẩm và trang chủ vẫn chạy, không có khu', async ({ page }) => {
