@@ -6,10 +6,12 @@ import styles from './Header.module.css'
 import { HeaderCart, HeaderZalo, SearchButton } from './HeaderActions'
 import { LogoMark } from './LogoMark'
 import { MegaNav } from './MegaNav'
+import { ScrollShadow } from './ScrollShadow'
 
 export function Header({ tree }: { tree: CategoryNode[] }) {
   return (
     <header className={styles.header}>
+      <ScrollShadow />
       <div className={styles.row} data-header-row>
         <Link href="/" className={styles.logo} aria-label="Quốc Khánh Computer, về trang chủ">
           <LogoMark className={styles.logoMark} />

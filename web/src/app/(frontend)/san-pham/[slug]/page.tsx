@@ -8,14 +8,17 @@ import { safeDecode } from '@/lib/domain/text'
 import { BuyBox } from '@/components/store/BuyBox'
 import { Gallery } from '@/components/store/Gallery'
 import { ProductCard } from '@/components/store/ProductCard'
+import { RecordView } from '@/components/store/RecordView'
+import { SaleEndsNote } from '@/components/store/SaleEndsNote'
 import { SpecTable } from '@/components/store/SpecTable'
 import { categoryHref } from '@/lib/categoryPath'
 import { getCategoryTree, type CategoryNode } from '@/lib/data/categories'
 import { getListingProducts, getProductBySlug, getSearchItems, productImageUrls } from '@/lib/data/products'
 import { getSettings } from '@/lib/data/settings'
+import { savingOf } from '@/lib/domain/effects'
 import { formatVnd } from '@/lib/domain/money'
 import { buildProductJsonLd, serializeJsonLd } from '@/lib/domain/productJsonLd'
-import { getStockStatus } from '@/lib/domain/stock'
+import { getStockStatus, STOCK_LABEL } from '@/lib/domain/stock'
 import { toCard, type StockStatus } from '@/lib/domain/types'
 import type { Product } from '@/payload-types'
 
@@ -57,9 +60,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 const STOCK: Record<StockStatus, { label: string; cls: string }> = {
-  in_stock: { label: 'Còn hàng', cls: styles.inStock },
-  preorder: { label: 'Đặt trước', cls: styles.preorder },
-  out_of_stock: { label: 'Hết hàng', cls: styles.out },
+  in_stock: { label: STOCK_LABEL.in_stock, cls: styles.inStock },
+  preorder: { label: STOCK_LABEL.preorder, cls: styles.preorder },
+  out_of_stock: { label: STOCK_LABEL.out_of_stock, cls: styles.out },
 }
 
 function crumbsFor(tree: CategoryNode[], id: string): CategoryNode[] {
@@ -88,6 +91,7 @@ export default async function ProductPage({ params }: { params: Params }) {
   const stockStatus = getStockStatus({ stockQty: p.stockQty ?? 0, allowPreorder: Boolean(p.allowPreorder) })
   const price = p.contactForPrice ? null : (p.price ?? null)
   const compare = price !== null && p.compareAtPrice != null && p.compareAtPrice > price ? p.compareAtPrice : null
+  const saving = savingOf({ price, compareAtPrice: compare })
   const images = productImageUrls(p)
   const brand = obj<{ name?: string }>(p.brand)?.name ?? null
   const rows = p.specTable ?? []
@@ -138,7 +142,7 @@ export default async function ProductPage({ params }: { params: Params }) {
             </span>
             {brand ? <span>Hãng: {brand}</span> : null}
           </p>
-          <div className={styles.priceBox}>
+          <div className={styles.priceBox} data-testid="price-box">
             <div className={styles.priceRow}>
               {price === null ? (
                 <span className={styles.contact}>Liên hệ báo giá</span>
@@ -149,11 +153,16 @@ export default async function ProductPage({ params }: { params: Params }) {
                 </>
               )}
             </div>
-            <p className={`${styles.stock} ${stock.cls}`}>
-              <span className={styles.dot} aria-hidden="true" />
-              {stock.label}
-              {stockStatus === 'preorder' && p.preorderDays ? ` · giao sau khoảng ${p.preorderDays} ngày` : ''}
-            </p>
+            <div className={styles.facts}>
+              {saving > 0 ? <span className={styles.save}>Tiết kiệm {formatVnd(saving)}</span> : null}
+              <p className={`${styles.stock} ${stock.cls}`}>
+                <span className={styles.dot} aria-hidden="true" />
+                {stock.label}
+                {stockStatus === 'preorder' && p.preorderDays ? ` · giao sau khoảng ${p.preorderDays} ngày` : ''}
+              </p>
+            </div>
+            {/* Worked out in the browser (this page is cached): only for a real discount. */}
+            {saving > 0 ? <SaleEndsNote iso={p.saleEndsAt ?? null} /> : null}
           </div>
           {rows.length > 0 ? (
             <ul className={styles.keySpecs} aria-label="Thông số chính">
@@ -165,7 +174,16 @@ export default async function ProductPage({ params }: { params: Params }) {
               ))}
             </ul>
           ) : null}
-          <BuyBox id={String(p.id)} name={p.name} price={price} stockStatus={stockStatus} path={path} siteUrl={siteUrl} />
+          <BuyBox
+            id={String(p.id)}
+            name={p.name}
+            price={price}
+            onSale={compare !== null}
+            stockStatus={stockStatus}
+            image={images[0] ?? null}
+            path={path}
+            siteUrl={siteUrl}
+          />
           <ul className={styles.service} aria-label="Dịch vụ">
             <li>
               <Truck size={20} aria-hidden="true" /> Giao và lắp đặt tận nơi trong nội thành Đà Nẵng
@@ -220,12 +238,14 @@ export default async function ProductPage({ params }: { params: Params }) {
           <ul className={styles.grid}>
             {others.map((r) => (
               <li key={r.id}>
-                <ProductCard p={toCard(r)} />
+                {/* No compare tray on product pages (CompareTray), so no compare tick either. */}
+                <ProductCard p={toCard(r)} compare={false} />
               </li>
             ))}
           </ul>
         </section>
       ) : null}
+      <RecordView id={String(p.id)} />
     </div>
   )
 }

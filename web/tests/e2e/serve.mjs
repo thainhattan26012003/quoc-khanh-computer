@@ -31,7 +31,12 @@ function waitForPort(p, timeoutMs) {
 }
 
 // Never let the dev DB leak in: both children only ever see the test URL.
-const env = { ...process.env, DATABASE_URL: testUrl, SHOW_SAMPLE: '1', NODE_OPTIONS: '--no-deprecation' }
+// Same for media: e2e-prepare creates and deletes uploads, so the S3 bucket settings (if any) are blanked, not just
+// left out. An empty value also stops .env.local from filling them back in (dotenv and Next keep a variable that is
+// already set), and Payload stores files on local disk when S3_BUCKET is empty.
+const S3_KEYS = ['S3_BUCKET', 'S3_ENDPOINT', 'S3_REGION', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] // payload.config.ts
+const noBucket = Object.fromEntries([...S3_KEYS, ...Object.keys(process.env).filter((k) => k.startsWith('S3_'))].map((k) => [k, '']))
+const env = { ...process.env, ...noBucket, DATABASE_URL: testUrl, SHOW_SAMPLE: '1', NODE_OPTIONS: '--no-deprecation' }
 
 execFileSync('docker', ['compose', '-f', 'docker-compose.test.yml', 'up', '-d', 'postgres-test'], { stdio: 'inherit' })
 await waitForPort(Number(new URL(testUrl).port || 5432), 60_000)

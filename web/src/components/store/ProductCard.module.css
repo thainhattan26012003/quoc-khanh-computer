@@ -2,61 +2,74 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  height: 100%;
   background: var(--c-bg);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-card);
-  overflow: hidden;
-  transition:
-    transform 200ms var(--ease-out),
-    box-shadow 200ms ease;
+  transition: transform 200ms var(--ease-out);
+}
+
+/* Hover shadow: fades in by opacity instead of animating box-shadow. */
+.card::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: var(--shadow-2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-out);
 }
 
 .card:active {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 
 .media {
-  position: relative;
-  aspect-ratio: 1 / 1;
-  background: var(--c-bg);
-  border-bottom: 1px solid var(--c-border);
-  overflow: hidden;
+  padding: 8px 8px 0;
 }
 
-.img {
-  padding: 12px;
-  object-fit: contain;
-  transition: transform 250ms var(--ease-out);
-}
-
-.placeholder {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: var(--c-bg);
-  color: var(--c-faint);
-}
+/* ---- on the photo: badges, image dots, compare toggle, extra specs ---- */
 
 .badges {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: 10px;
+  left: 10px;
   display: flex;
-  gap: 4px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .badge {
-  padding: 2px 8px;
+  position: relative;
+  overflow: hidden;
+  padding: 5px 7px;
   border-radius: 6px;
-  background: var(--c-accent);
-  color: var(--c-on-accent);
   font-size: 12px;
   font-weight: 600;
-  line-height: 20px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.sale {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+/* A white sheen crosses the discount badge once when the card is hovered. */
+.sale::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    color-mix(in srgb, var(--c-bg) 65%, transparent) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
 }
 
 .hot {
@@ -69,11 +82,117 @@
   color: var(--c-accent-text);
 }
 
+.dots {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  display: flex;
+  gap: 5px;
+  transform: translateX(-50%);
+}
+
+.dots > span {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c-border-strong);
+}
+
+.dots > .dotOn {
+  background: var(--c-ink);
+}
+
+.cmp {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 999px;
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+
+.cmp input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--c-accent-text);
+  cursor: pointer;
+}
+
+/* Keyboard focus anywhere in the card shows the toggle and the specs; :focus-visible, so a tap on the add button does not. */
+.cmp:has(input:checked),
+.card:has(:focus-visible) .cmp {
+  opacity: 1;
+  transform: none;
+}
+
+.cmp:has(input:checked) {
+  border-color: var(--c-accent-text);
+  background: var(--c-soft);
+}
+
+.peek {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 25px;
+  margin: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+
+.peek > span {
+  padding: 3px 7px;
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--c-bg) 94%, transparent);
+  color: var(--c-ink);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.peek > .warranty {
+  border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-bg));
+  color: var(--c-accent-text);
+}
+
+.card:has(:focus-visible) .peek {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---- text ---- */
+
 .body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   padding: 12px 14px 14px;
   color: var(--c-ink);
 }
@@ -91,17 +210,30 @@
   overflow: hidden;
 }
 
+/* The underline is drawn from the left on hover (background-size 0 -> 100%), on every line of the name. */
 .link {
   color: inherit;
   text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 220ms var(--ease-out);
 }
 
-/* Stretched link: the whole card is the target; the add button sits above it. */
+/* Stretched link: the whole card is the target; the compare toggle and the add button sit above it. */
 .link::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 1;
+  border-radius: var(--radius-card);
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.link:focus-visible::after {
+  outline: 2px solid var(--c-ink);
+  outline-offset: 2px;
 }
 
 .specs {
@@ -126,7 +258,7 @@
 }
 
 .price {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 600;
   color: var(--c-ink);
   font-variant-numeric: tabular-nums;
@@ -145,6 +277,15 @@
 .compare {
   font-size: 13px;
   color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.save {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-accent-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .foot {
@@ -152,6 +293,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  /* Prices line up under the fixed-height name; the stock line and button line up at the bottom of the row. */
   margin-top: auto;
   padding-top: 4px;
 }
@@ -164,8 +306,8 @@
 }
 
 .dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: currentColor;
 }
@@ -189,15 +331,12 @@
   width: 44px;
   height: 44px;
   margin: -4px -6px -4px 0;
-  border: 1px solid var(--c-border-strong);
+  border: 1px solid var(--c-control);
   border-radius: var(--radius-btn);
   background: var(--c-bg);
   color: var(--c-ink);
   cursor: pointer;
-  transition:
-    transform 160ms var(--ease-out),
-    background-color 160ms ease,
-    border-color 160ms ease;
+  transition: transform 160ms var(--ease-out);
 }
 
 .add:focus-visible {
@@ -210,22 +349,242 @@
   transform: scale(0.97);
 }
 
+/* Just added: green with a tick for 1.4s. */
+.add[data-done],
+.add[data-done]:focus-visible {
+  border-color: var(--c-stock);
+  background: var(--c-stock);
+  color: var(--c-bg);
+}
+
 .add:disabled {
+  border-color: var(--c-border-strong);
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* ---- big deal card (DealGrid): tall photo on the orange stage, then saving, sale end, buy and Zalo ---- */
+
+.big .media {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.big .bigStage {
+  flex: 1;
+  aspect-ratio: auto;
+  min-height: 300px;
+}
+
+.big .body {
+  flex: none;
+  gap: 8px;
+  padding: 16px 20px 20px;
+}
+
+.big .name {
+  height: auto;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.big .price {
+  font-size: 28px;
+}
+
+.big .compare {
+  font-size: 15px;
+}
+
+.bigMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.saveChip {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--c-soft);
+  color: var(--c-accent-text);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.bigActions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.buy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--c-accent);
+  border-radius: var(--radius-btn);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+
+.buy:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.buy[data-done] {
+  border-color: var(--c-stock);
+  background: var(--c-stock);
+  color: var(--c-bg);
+}
+
+.buy:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Fewer than five deals: DealGrid puts the big card in one row with the others, photo left and text right. */
+@media (min-width: 1100px) {
+  :global(.dealRow) .big {
+    flex-direction: row;
+  }
+  :global(.dealRow) .big .media {
+    flex: 1 1 0;
+    padding: 8px 0 8px 8px;
+  }
+  :global(.dealRow) .big .bigStage {
+    min-height: 260px;
+  }
+  :global(.dealRow) .big .body {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 20px 24px;
+  }
+}
+
+/* Two or four deals on two columns: DealGrid makes the big card one cell wide, so its buttons stack and may wrap. */
+@media (max-width: 1099.98px) {
+  :global(.dealCell) .bigActions {
+    flex-direction: column;
+  }
+  :global(.dealCell) .bigActions > *,
+  :global(.dealCell) .bigActions button {
+    width: 100%;
+    white-space: normal;
+  }
+  :global(.dealCell) .bigActions button {
+    padding: 8px 12px;
+    line-height: 1.3;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .card:hover {
     transform: translateY(-2px);
-    box-shadow: var(--shadow-1);
   }
-  .card:hover .img {
-    transform: scale(1.03);
+  .card:hover:active {
+    transform: translateY(-2px) scale(0.985);
   }
-  .add:hover:not(:disabled) {
+  .card:hover::after {
+    opacity: 1;
+  }
+  .card:hover .link {
+    background-size: 100% 1px;
+  }
+  .card:hover .peek,
+  .card:hover .cmp {
+    opacity: 1;
+    transform: none;
+  }
+  .card:hover .sale::after {
+    transform: translateX(120%);
+    transition: transform 600ms var(--ease-out);
+  }
+  .card:hover .add:not([data-done]):not(:disabled) {
+    border-color: var(--c-accent);
+  }
+  .add:not([data-done]):not(:disabled):hover {
     border-color: var(--c-accent);
     background: var(--c-accent);
     color: var(--c-on-accent);
+  }
+  .buy:not([data-done]):not(:disabled):hover {
+    border-color: var(--c-accent-hover);
+    background: var(--c-accent-hover);
+  }
+}
+
+/* Compare and image dots need a real mouse: on touch screens they would be invisible tap targets. */
+@media not all and (hover: hover) and (pointer: fine) {
+  .cmp,
+  .dots {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .body {
+    padding: 10px 10px 12px;
+  }
+  .big .bigStage {
+    min-height: 230px;
+  }
+  .big .body {
+    padding: 12px 14px 14px;
+  }
+  .big .name {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  .big .price {
+    font-size: 24px;
+  }
+  .bigActions > * {
+    flex: 1 1 auto;
+  }
+  .bigActions > span > button {
+    width: 100%;
+  }
+  .name {
+    font-size: 14px;
+  }
+  .specs {
+    font-size: 12px;
+  }
+  .price {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card::after,
+  .cmp,
+  .peek,
+  .link,
+  .add,
+  .buy {
+    transition: none;
+  }
+  .sale::after {
+    display: none;
   }
 }

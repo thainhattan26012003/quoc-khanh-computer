@@ -50,7 +50,7 @@ describe('categoryPath', () => {
 })
 
 const p = (o: Partial<ListingProduct>): ListingProduct => ({
-  id: '1', slug: 's', name: 'n', brand: 'b', image: null, shortSpecs: '', price: 1000, compareAtPrice: null,
+  id: '1', slug: 's', name: 'n', brand: 'b', image: null, images: [], warrantyMonths: null, peek: [], saleEndsAt: null, shortSpecs: '', price: 1000, compareAtPrice: null,
   badges: [], stockStatus: 'in_stock', attrs: {}, soldCount: 0, createdAt: '', ...o,
 })
 

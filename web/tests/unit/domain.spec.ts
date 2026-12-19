@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { formatVnd } from '@/lib/domain/money'
 import { normalizePhoneVN } from '@/lib/domain/phone'
 import { stripVietnamese, slugifyVi } from '@/lib/domain/text'
-import { getStockStatus } from '@/lib/domain/stock'
+import { buyLabel, getStockStatus, STOCK_LABEL } from '@/lib/domain/stock'
 import { generateOrderCode } from '@/lib/domain/orderCode'
 import { canTransition, nextStatus, stockEffect } from '@/lib/domain/orderStatus'
 import { computeTotals } from '@/lib/domain/totals'
@@ -41,6 +41,12 @@ describe('stock', () => {
     expect(getStockStatus({ stockQty: 2, allowPreorder: false })).toBe('in_stock')
     expect(getStockStatus({ stockQty: 0, allowPreorder: true })).toBe('preorder')
     expect(getStockStatus({ stockQty: -1, allowPreorder: false })).toBe('out_of_stock')
+  })
+  it('labels: one rule for every buy button and stock line', () => {
+    expect(buyLabel('in_stock')).toBe('Thêm vào giỏ')
+    expect(buyLabel('preorder')).toBe('Đặt trước')
+    expect(buyLabel('out_of_stock')).toBe('Hết hàng')
+    expect(STOCK_LABEL).toEqual({ in_stock: 'Còn hàng', preorder: 'Đặt trước', out_of_stock: 'Hết hàng' })
   })
 })
 

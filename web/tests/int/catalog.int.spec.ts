@@ -1,6 +1,7 @@
 import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { findDeals, findGamingProducts, toListingProduct } from '@/lib/data/productsRead'
 import config from '@/payload.config'
 
 let payload: Payload
@@ -178,5 +179,93 @@ describe('catalog', () => {
     const f = logs.docs[0].changedFields as string[]
     expect(f).toContain('name')
     expect(f).not.toContain('id')
+  })
+
+  /** A 1x1 PNG in the media collection; the caller deletes it. */
+  const tinyPhoto = () => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64')
+    const name = `img-${run}-${Math.random().toString(36).slice(2, 8)}.png`
+    return payload.create({ collection: 'media', data: { alt: name }, file: { data: png, mimetype: 'image/png', name, size: png.length }, overrideAccess: true })
+  }
+
+  it('findDeals skips contact-for-price products, puts deals with a photo first, then ranks by saving', async () => {
+    const photo = await tinyPhoto()
+    const images = [{ image: photo.id }]
+    const big = await payload.create({
+      collection: 'products',
+      data: base({ name: `Deal lớn ${run}`, price: 1000, stockQty: 5, compareAtPrice: 9_000_000_000, images }),
+      overrideAccess: true,
+    })
+    const small = await payload.create({
+      collection: 'products',
+      data: base({ name: `Deal nhỏ ${run}`, price: 1000, stockQty: 5, compareAtPrice: 8_000_000_000, images }),
+      overrideAccess: true,
+    })
+    // The biggest saving of all, but no photo: after every deal that has one.
+    const bare = await payload.create({
+      collection: 'products',
+      data: base({ name: `Deal không ảnh ${run}`, price: 1000, stockQty: 5, compareAtPrice: 9_500_000_000 }),
+      overrideAccess: true,
+    })
+    const contact = await payload.create({
+      collection: 'products',
+      data: base({ name: `Deal liên hệ ${run}`, price: 1000, stockQty: 5, compareAtPrice: 99_000_000_000, contactForPrice: true, images }),
+      overrideAccess: true,
+    })
+    try {
+      const ids = (await findDeals()).map((d) => d.id)
+      expect(ids).not.toContain(String(contact.id))
+      expect(ids.slice(0, 2)).toEqual([String(big.id), String(small.id)])
+      expect(ids.indexOf(String(bare.id)) === -1 || ids.indexOf(String(bare.id)) > 1).toBe(true)
+    } finally {
+      // e2e shares this DB and renders the real deal section: drafts (not deletable once stock history exists) leave no outsized discounts on the live list.
+      for (const d of [big, small, bare, contact]) await payload.update({ collection: 'products', id: d.id, data: { status: 'draft', images: [] }, overrideAccess: true })
+      await payload.delete({ collection: 'media', id: photo.id, overrideAccess: true })
+    }
+  })
+
+  it('findGamingProducts: products with a photo first, best sellers first within each, 4 at most', async () => {
+    const cat = await payload.create({ collection: 'categories', data: { name: `Gaming test ${run}`, order: 99 } as never, overrideAccess: true })
+    const photo = await tinyPhoto()
+    const mk = (name: string, soldCount: number, withPhoto: boolean) =>
+      payload.create({
+        collection: 'products',
+        data: base({ name: `${name} ${run}`, category: cat.id, soldCount, ...(withPhoto ? { images: [{ image: photo.id }] } : {}) }),
+        overrideAccess: true,
+      })
+    const made = [await mk('Bán chạy không ảnh', 90, false), await mk('Bán vừa không ảnh', 50, false), await mk('Bán chậm có ảnh', 1, true), await mk('Bán ít không ảnh', 5, false), await mk('Bán ít nhất không ảnh', 0, false)]
+    try {
+      const names = (await findGamingProducts([String(cat.id)])).map((p) => p.name.replace(` ${run}`, ''))
+      expect(names).toEqual(['Bán chậm có ảnh', 'Bán chạy không ảnh', 'Bán vừa không ảnh', 'Bán ít không ảnh'])
+    } finally {
+      for (const p of made) await payload.delete({ collection: 'products', id: p.id, overrideAccess: true })
+      await payload.delete({ collection: 'media', id: photo.id, overrideAccess: true })
+      await payload.delete({ collection: 'categories', id: cat.id, overrideAccess: true })
+    }
+  })
+
+  it('toListingProduct keeps at most 3 images, the first one as image', async () => {
+    // 1x1 transparent PNG
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64')
+    const media = await payload.create({
+      collection: 'media',
+      data: { alt: `ảnh ${run}` },
+      file: { data: png, mimetype: 'image/png', name: `img-${run}.png`, size: png.length },
+      overrideAccess: true,
+    })
+    const p = await payload.create({
+      collection: 'products',
+      data: base({ name: `Bốn ảnh ${run}`, images: [1, 2, 3, 4].map(() => ({ image: media.id })) }),
+      overrideAccess: true,
+    })
+    try {
+      const full = await payload.findByID({ collection: 'products', id: p.id, depth: 1, overrideAccess: true })
+      const card = toListingProduct(full)
+      expect(card.images).toHaveLength(3)
+      expect(card.image).toBe(card.images[0])
+    } finally {
+      await payload.delete({ collection: 'products', id: p.id, overrideAccess: true })
+      await payload.delete({ collection: 'media', id: media.id, overrideAccess: true })
+    }
   })
 })

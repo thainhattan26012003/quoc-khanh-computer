@@ -66,6 +66,10 @@
   cursor: not-allowed;
 }
 
+.bar {
+  display: none;
+}
+
 @media (min-width: 768px) {
   .actions {
     display: flex;
@@ -77,5 +81,107 @@
 
   .sticky {
     display: none;
+  }
+
+  /* Desktop bar: parked below the screen (shadow included) and hidden until BuyBox pins it. */
+  .bar {
+    position: fixed;
+    z-index: 40;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: block;
+    background: var(--c-bg);
+    border-top: 1px solid var(--c-border);
+    box-shadow: 0 -8px 24px color-mix(in srgb, var(--c-ink) 10%, transparent);
+    transform: translateY(calc(100% + 32px));
+    visibility: hidden;
+    transition:
+      transform 320ms var(--ease-out),
+      visibility 0s linear 320ms;
+  }
+
+  .pinned {
+    transform: none;
+    visibility: visible;
+    transition: transform 320ms var(--ease-out);
+  }
+
+  .barInner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: var(--content-max);
+    height: 72px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  .barThumb {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 52px;
+    height: 52px;
+    color: var(--c-faint);
+    background: var(--c-stage);
+    border-radius: var(--radius-input);
+    overflow: hidden;
+  }
+
+  .barThumb img {
+    padding: 4px;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
+
+  .barText {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+
+  .barName {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .barPrice {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sale {
+    color: var(--c-sale);
+  }
+
+  .bar .add {
+    flex: none;
+  }
+
+  /* While the bar shows: room after the footer so the bar never covers its last line (bar: 72px + 1px border), and
+     keyboard focus scrolled into view stays above it. */
+  :global(body):has(.pinned)::after {
+    content: '';
+    display: block;
+    height: 73px;
+    background: var(--c-canvas);
+  }
+
+  :global(html):has(.pinned) {
+    scroll-padding-bottom: 89px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .pinned {
+    transition: none;
   }
 }

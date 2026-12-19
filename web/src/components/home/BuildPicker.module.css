@@ -1,0 +1,329 @@
+.section {
+  scroll-margin-top: 124px;
+}
+
+/* Heading first in the DOM; on wide screens the stage takes the left column beside it (mock .build). */
+.build {
+  display: grid;
+  grid-template-areas: 'head' 'stage' 'controls';
+  gap: 16px;
+  padding: 20px;
+  background: var(--c-canvas);
+  border-radius: 22px;
+}
+
+@media (min-width: 1100px) {
+  .build {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'stage head' 'stage controls';
+    gap: 0 40px;
+    padding: 32px;
+  }
+}
+
+.head {
+  grid-area: head;
+}
+
+.h2 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.lead {
+  margin: 8px 0 0;
+  color: var(--c-muted);
+}
+
+/* ---- Stage: white light on a pale blue, the case photo blended in, a floor shadow ---- */
+.stage {
+  grid-area: stage;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 320px;
+  border-radius: 18px;
+  background: radial-gradient(ellipse 70% 62% at 50% 44%, var(--c-bg) 0%, color-mix(in srgb, var(--c-bg) 75%, transparent) 32%, var(--c-tint-1) 100%);
+}
+
+@media (min-width: 1100px) {
+  .stage {
+    min-height: 440px;
+  }
+}
+
+.chip {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  left: 16px;
+  max-width: calc(100% - 32px);
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  background: var(--c-bg);
+  /* A pill on one line, a rounded box when a long name wraps (phones). */
+  border-radius: 13px;
+}
+
+.pic {
+  position: absolute;
+  left: 14%;
+  top: 12%;
+  width: 72%;
+  height: 76%;
+}
+
+/* No wrapper between the photo and the stage takes opacity or transform: multiply must reach the stage colour. */
+.img {
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transform: translateY(10px) scale(0.97);
+  transition:
+    opacity 350ms var(--ease-out),
+    transform 350ms var(--ease-out);
+}
+
+.floor {
+  position: absolute;
+  left: 26%;
+  right: 26%;
+  bottom: 6%;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--c-floor), transparent);
+  opacity: 0;
+  transition: opacity 350ms var(--ease-out);
+}
+
+.ph {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--c-faint);
+  opacity: 0;
+  transition: opacity 350ms var(--ease-out);
+}
+
+.img.on,
+.floor.on,
+.ph.on {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---- Budget: a segmented control of native radios (arrow keys move between them) ---- */
+.controls {
+  grid-area: controls;
+  min-width: 0;
+}
+
+.budget {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  /* A fieldset defaults to min-content wide; let the grid shrink with its column. */
+  min-width: 0;
+  margin: 0;
+  padding: 4px;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+}
+
+@media (min-width: 561px) {
+  .budget {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .budget {
+    margin-top: 18px;
+  }
+}
+
+.opt {
+  position: relative;
+  display: grid;
+}
+
+/* The real radio covers its option, invisible: a click or tap lands on it, the face below draws the state. */
+.opt input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.face {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  font-weight: 500;
+  color: var(--c-muted);
+  border-radius: 9px;
+}
+
+.opt input:checked + .face {
+  color: var(--c-ink);
+  background: var(--c-soft);
+  box-shadow: inset 0 0 0 1px var(--c-accent-text);
+}
+
+.opt input:focus-visible + .face {
+  outline: 2px solid var(--c-ink);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .opt input:not(:checked):hover + .face {
+    color: var(--c-ink);
+    background: var(--c-canvas);
+  }
+}
+
+/* ---- Parts: rows that differ from the previous choice lift in one after another ---- */
+.parts {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--c-border);
+}
+
+.parts li {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 15px;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.label {
+  font-size: 14px;
+  color: var(--c-muted);
+}
+
+.val {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.flip {
+  animation: flip 420ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i) * 45ms);
+}
+
+@keyframes flip {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* The chosen PC's own page, as a text link under its parts (the buttons below are Zalo and /build-pc, as in the mock). */
+.detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---- Total and actions ---- */
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 4px 0 0;
+}
+
+.total span {
+  color: var(--c-muted);
+}
+
+.total b {
+  font-size: 26px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 561px) {
+  .total b {
+    font-size: 30px;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-weight: 500;
+  color: var(--c-ink);
+  text-decoration: none;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-btn);
+  transition: transform 160ms var(--ease-out);
+}
+
+.more:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .more:hover {
+    border-color: var(--c-control);
+  }
+}
+
+/* Phones: both buttons share the row (mock .build-actions .btn{flex:1}). */
+@media (max-width: 560px) {
+  .actions > * {
+    flex: 1 1 auto;
+  }
+  .actions > span > button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .img,
+  .floor,
+  .ph,
+  .more {
+    transition: none;
+  }
+  .flip {
+    animation: none;
+  }
+}

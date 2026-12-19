@@ -1,0 +1,361 @@
+.bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  grid-template-rows: repeat(2, 232px);
+  gap: 14px;
+}
+
+/* Deal + one small tile: both full height. No deal: the small tiles stack. */
+.full .big,
+.pair .tile {
+  grid-row: span 2;
+}
+
+.noBig {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tile {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 20px 22px;
+  color: var(--c-ink);
+  text-decoration: none;
+  background: var(--tint);
+  border-radius: 18px;
+  /* The tile's own width picks the text/photo arrangement (@container rules below measure its content box, i.e. minus padding). */
+  container-type: inline-size;
+  transition: transform 220ms var(--ease-out);
+  /* Rises in once on load, 80ms apart; `backwards` keeps the start frame during the delay. */
+  animation: enter 620ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+
+/* The deal tile holds the likely LCP image: it slides in without ever being transparent. */
+.big {
+  animation-name: enterSlide;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+}
+
+@keyframes enterSlide {
+  from {
+    transform: translateY(16px) scale(0.985);
+  }
+}
+
+/* White spotlight at the mouse (Spotlight writes --mx/--my); fades in on hover. */
+.tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 40%),
+    color-mix(in srgb, var(--c-bg) 90%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-out);
+}
+
+/* Hover shadow, faded by opacity instead of animating box-shadow. */
+.tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: var(--shadow-2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-out);
+}
+
+.tile:active {
+  transform: scale(0.97);
+}
+
+/*
+ * ---- picture: product shot standing on a floor shadow ----
+ * Neither the box nor the image may start a stacking context of their own at rest, so `multiply` blends the white
+ * photo background into the tile colour (and the spotlight) inside the tile's isolated group.
+ */
+.pic {
+  position: absolute;
+}
+
+.img {
+  object-fit: contain;
+  object-position: center bottom;
+  mix-blend-mode: multiply;
+  transition: transform 450ms var(--ease-out);
+}
+
+.floor {
+  position: absolute;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--c-floor), transparent);
+  transition:
+    transform 450ms var(--ease-out),
+    opacity 450ms var(--ease-out);
+}
+
+.big .pic {
+  left: 6%;
+  right: 6%;
+  bottom: 12%;
+  height: 50%;
+}
+
+.big .floor {
+  left: 20%;
+  right: 20%;
+  bottom: 10%;
+}
+
+/* Small tile, 280px wide or more: text on the left (room for "Build PC theo" at 20px), photo on the right. */
+.small .title,
+.small .note {
+  /* Ends 8px before the photo box (58% of the tile): 0.58 × (content + 44px padding) − 22px − 8px. */
+  max-width: calc(58cqi - 5px);
+}
+
+.small .pic {
+  top: 8%;
+  right: 2%;
+  width: 40%;
+  height: 76%;
+}
+
+.small .floor {
+  right: 8%;
+  width: 28%;
+  bottom: 14%;
+}
+
+/* The gear tile's framed photo (shared Stage, light frame) on the right, clear of the text (which ends at 58%). */
+.small .frame {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  bottom: 10px;
+  width: 38%;
+  aspect-ratio: auto;
+  border-radius: 12px;
+}
+
+/* Narrower small tile (under 280px: desktop 1100–1279px, phones): title, then the photo, then the link; no note. */
+@container (max-width: 235.98px) {
+  .small .frame {
+    top: auto;
+    left: 6%;
+    right: 6%;
+    bottom: 22%;
+    width: auto;
+    height: 44%;
+  }
+  .small .title {
+    max-width: none;
+    font-size: 17px;
+  }
+  .small .note {
+    display: none;
+  }
+  .small .pic {
+    top: auto;
+    left: 6%;
+    right: 6%;
+    bottom: 22%;
+    width: auto;
+    height: 44%;
+  }
+  .small .floor {
+    left: 24%;
+    right: 24%;
+    bottom: 20%;
+    width: auto;
+  }
+}
+
+/* Narrow deal tile (under 320px: desktop 1100–1279px): a third line for long names, the photo lower down. */
+@container (max-width: 275.98px) {
+  .big .title {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+  .big .pic {
+    bottom: 9%;
+    height: 44%;
+  }
+  .big .floor {
+    bottom: 7%;
+  }
+}
+
+/* ---- text, above the picture ---- */
+.chip,
+.title,
+.specs,
+.note,
+.price,
+.go {
+  position: relative;
+  z-index: 1;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-accent-text);
+  background: var(--c-bg);
+  border-radius: 999px;
+}
+
+.title {
+  display: -webkit-box;
+  max-width: 15em;
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.chip + .title {
+  margin-top: 10px;
+}
+
+.specs {
+  margin-top: 4px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 13px;
+  color: var(--c-muted);
+}
+
+.note {
+  max-width: 17em;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--c-muted);
+}
+
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-top: 8px;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.price s {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--c-muted);
+}
+
+.sale {
+  color: var(--c-sale);
+}
+
+.contact {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--c-muted);
+}
+
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.go svg {
+  transition: transform 200ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover {
+    transform: translateY(-3px);
+  }
+  .tile:hover::before,
+  .tile:hover::after {
+    opacity: 1;
+  }
+  .tile:hover:active {
+    transform: translateY(-3px) scale(0.97);
+  }
+  .tile:hover .img {
+    transform: translateY(-8px) scale(1.04);
+  }
+  .tile:hover .floor {
+    transform: scaleX(0.82);
+    opacity: 0.65;
+  }
+  .tile:hover .go svg {
+    transform: translateX(4px);
+  }
+}
+
+/* Phones: the deal tile takes the first row, the small tiles share the second (stacked by the container rule). */
+@media (max-width: 560px) {
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 360px 210px;
+  }
+  .full .big,
+  .pair .tile {
+    grid-row: auto;
+    grid-column: span 2;
+  }
+  .noBig {
+    grid-template-rows: 210px;
+  }
+  .big .specs {
+    display: none;
+  }
+  .big .pic {
+    bottom: 13%;
+    height: 46%;
+  }
+  .small {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    animation: none;
+    transition: none;
+  }
+  .tile::before,
+  .tile::after,
+  .img,
+  .floor,
+  .go svg {
+    transition: none;
+  }
+}

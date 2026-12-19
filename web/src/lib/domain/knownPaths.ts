@@ -16,6 +16,7 @@ export const NON_CATALOG_ROOTS = new Set([
   'known-paths.json',
   'nhanh',
   'search-index.json',
+  'so-sanh',
   'tim-kiem',
   'tra-don',
 ])

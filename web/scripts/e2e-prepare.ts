@@ -1,10 +1,14 @@
 // Run by Playwright globalSetup: pnpm exec payload run scripts/e2e-prepare.ts
 // DATABASE_URL MUST already point at the TEST database (guarded below). Wipes orders, inquiries, stock-movements,
-// request-logs, products, pages and posts, then re-seeds; it never runs against anything but the docker test DB.
+// request-logs, products, pages, posts and its own e2e-gallery media, then re-seeds; it never runs against anything but
+// the docker test DB.
 import { getPayload } from 'payload'
+import sharp from 'sharp'
 
+import { findDeals } from '../src/lib/data/productsRead'
 import config from '../src/payload.config'
 import { runSeed } from '../src/lib/sample/seed'
+import { GALLERY, PC_PHOTO_TIERS } from '../tests/e2e/gallery'
 
 const url = process.env.DATABASE_URL ?? ''
 const testUrl = process.env.DATABASE_URL_TEST ?? ''
@@ -33,6 +37,39 @@ await payload.delete({ collection: 'products', where: { id: { exists: true } }, 
 await payload.delete({ collection: 'pages', where: { id: { exists: true } }, overrideAccess: true, context: ctx })
 await payload.delete({ collection: 'posts', where: { id: { exists: true } }, overrideAccess: true, context: ctx })
 await runSeed(payload, { log: () => {}, skipImages: true })
+
+// Generated photos (plain colour squares, no network) for the GALLERY products: one card with a single photo, one with
+// three. Media from the previous run goes first; deleting the docs also removes their files.
+await payload.delete({ collection: 'media', where: { filename: { like: 'e2e-gallery-' } }, overrideAccess: true, context: ctx })
+const photoIds: number[] = []
+for (const [i, background] of ['#dfe6ef', '#f6d2a8', '#c4e3d3'].entries()) {
+  const data = await sharp({ create: { width: 400, height: 400, channels: 3, background } }).webp().toBuffer()
+  const name = `e2e-gallery-${i + 1}.webp`
+  const m = await payload.create({ collection: 'media', data: { alt: name }, file: { data, mimetype: 'image/webp', name, size: data.length }, overrideAccess: true, context: ctx })
+  photoIds.push(m.id as number)
+}
+for (const g of Object.values(GALLERY)) {
+  const doc = (await payload.find({ collection: 'products', where: { sku: { equals: g.sku } }, limit: 1, depth: 0, overrideAccess: true })).docs[0]
+  if (!doc || doc.name !== g.name) throw new Error(`e2e-prepare: không thấy sản phẩm mẫu ${g.sku} (${g.name}) để gắn ảnh`)
+  const images = photoIds.slice(0, g.photos).map((image) => ({ image }))
+  await payload.update({ collection: 'products', id: doc.id, data: { images }, overrideAccess: true, context: ctx })
+}
+// One case photo each for the PCs of these price tiers (same clean-up as above: the name starts with e2e-gallery-).
+for (const [i, tier] of PC_PHOTO_TIERS.entries()) {
+  const data = await sharp({ create: { width: 400, height: 400, channels: 3, background: ['#d6e0ee', '#efd9c4'][i] } }).webp().toBuffer()
+  const name = `e2e-gallery-pc-${tier}.webp`
+  const m = await payload.create({ collection: 'media', data: { alt: name }, file: { data, mimetype: 'image/webp', name, size: data.length }, overrideAccess: true, context: ctx })
+  const pcs = await payload.find({ collection: 'products', where: { isPrebuiltPc: { equals: true }, priceTier: { equals: tier } }, limit: 0, pagination: false, depth: 0, overrideAccess: true })
+  if (pcs.docs.length === 0) throw new Error(`e2e-prepare: seed không có PC dựng sẵn mức ${tier} triệu để gắn ảnh`)
+  for (const pc of pcs.docs) await payload.update({ collection: 'products', id: pc.id, data: { images: [{ image: m.id as number }] }, overrideAccess: true, context: ctx })
+}
+
+// The seed already has dozens of in-stock products with compareAtPrice > price (home deals need 5). Deal #1, picked
+// exactly as the home page does (findDeals: photo first, then saving), gets a sale end date a week ahead, so
+// "Giá giảm đến hết dd/mm" shows on the home deal card and on its product page.
+const [topDeal] = await findDeals()
+if (!topDeal) throw new Error('e2e-prepare: seed không có sản phẩm đang giảm giá')
+await payload.update({ collection: 'products', id: topDeal.id, data: { saleEndsAt: new Date(Date.now() + 7 * 86_400_000).toISOString() }, overrideAccess: true, context: ctx })
 
 await payload.updateGlobal({
   slug: 'site-settings',
