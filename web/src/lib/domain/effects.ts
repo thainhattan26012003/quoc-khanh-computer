@@ -28,22 +28,30 @@ export function isDeal(p: Pick<ListingProduct, 'price' | 'compareAtPrice' | 'sto
   return savingOf(p) > 0 && p.stockStatus !== 'out_of_stock'
 }
 
-/** In-stock products with a real discount: biggest saving first, then best sellers. */
+/**
+ * In-stock products with a real discount. Deals with a photo come first (deal #1 fills the hero tile and the big card,
+ * which would otherwise show an empty frame); within each group the biggest saving first, then best sellers.
+ */
 export function pickDeals(list: ListingProduct[], n = 5): ListingProduct[] {
+  const bare = (p: ListingProduct) => Number(p.image === null)
   return list
     .filter(isDeal)
-    .sort((a, b) => savingOf(b) - savingOf(a) || b.soldCount - a.soldCount)
+    .sort((a, b) => bare(a) - bare(b) || savingOf(b) - savingOf(a) || b.soldCount - a.soldCount)
     .slice(0, n)
 }
 
 /**
- * Wide-screen layout of the home deals grid (DealGrid shows at most 5). Five deals: 4 columns, the big card 2×2 beside
- * a 2×2 block. One to four: a single row of n + 1 columns, the big card two columns wide (laid out sideways). Every
- * cell is filled either way. No deals: null, the section is left out.
+ * Layout of the home deals grid (DealGrid shows at most 5); every cell is filled at every width. No deals: null, the
+ * section is left out.
+ * - Wide screens: five deals take 4 columns, the big card 2×2 beside a 2×2 block. One to four: a single row of n + 1
+ *   columns, the big card two columns wide (laid out sideways).
+ * - Narrow screens (two columns): the big card spans the row when the other deals pair up (`narrowFull`, odd n);
+ *   with 2 or 4 deals it takes one cell, so the rest still fill whole rows.
  */
-export function dealGridLayout(n: number): { cols: number; row: boolean } | null {
+export function dealGridLayout(n: number): { cols: number; row: boolean; narrowFull: boolean } | null {
   if (n <= 0) return null
-  return n >= 5 ? { cols: 4, row: false } : { cols: n + 1, row: true }
+  const narrowFull = n % 2 === 1
+  return n >= 5 ? { cols: 4, row: false, narrowFull } : { cols: n + 1, row: true, narrowFull }
 }
 
 export type BentoLayout = 'full' | 'pair' | 'noBig'
@@ -73,6 +81,21 @@ function vnDate(d: Date): { key: string; dd: string; mm: string } {
   const get = (t: string) => vnParts.formatToParts(d).find((p) => p.type === t)?.value ?? ''
   const [y, mm, dd] = [get('year'), get('month'), get('day')]
   return { key: `${y}-${mm}-${dd}`, dd, mm }
+}
+
+/**
+ * The sale end date the deals share, for the note under "Giá tốt tuần này": only when every deal ends on the same
+ * Vietnam calendar day (the same label). Otherwise null: one deal's date would read as the end of all of them.
+ */
+export function sharedSaleEnd(deals: { saleEndsAt: string | null }[]): string | null {
+  const first = deals[0]?.saleEndsAt
+  if (!first) return null
+  const day = (iso: string | null) => {
+    const d = iso ? new Date(iso) : null
+    return d && !Number.isNaN(d.getTime()) ? vnDate(d).key : null
+  }
+  const key = day(first)
+  return key !== null && deals.every((d) => day(d.saleEndsAt) === key) ? first : null
 }
 
 /** "Giá giảm đến hết dd/mm" while the end date (Vietnam calendar day) is today or later, otherwise null. */

@@ -65,7 +65,7 @@ export async function findPublishedByIds(ids: string[]): Promise<ListingProduct[
   return r.docs.map(toListingProduct)
 }
 
-/** Up to 5 in-stock products with a real discount, biggest saving first. Public access rules apply. */
+/** Up to 5 in-stock products with a real discount, ordered by `pickDeals` (photo first, then saving). Public access rules apply. */
 export async function findDeals(): Promise<ListingProduct[]> {
   const payload = await getPublicPayload()
   const r = await payload.find({
@@ -77,4 +77,17 @@ export async function findDeals(): Promise<ListingProduct[]> {
     overrideAccess: false,
   })
   return pickDeals(r.docs.map(toListingProduct), 5)
+}
+
+/** Up to 4 published products of the given categories: those with a photo first, best sellers first within each. */
+export async function findGamingProducts(categoryIds: string[], n = 4): Promise<ListingProduct[]> {
+  if (categoryIds.length === 0) return []
+  const payload = await getPublicPayload()
+  const find = (where: Where, limit: number) =>
+    payload.find({ collection: 'products', where, sort: ['-soldCount', '-createdAt'], limit, pagination: false, depth: 1, overrideAccess: false })
+  const inBand: Where = { category: { in: categoryIds } }
+  // An empty frame is a poor showcase: products with a photo go first, the rest only fill up.
+  const pictured = (await find({ and: [inBand, { 'images.image': { exists: true } }] }, n)).docs
+  const rest = pictured.length < n ? (await find({ and: [inBand, { id: { not_in: pictured.map((p) => p.id) } }] }, n - pictured.length)).docs : []
+  return [...pictured, ...rest].map(toListingProduct)
 }

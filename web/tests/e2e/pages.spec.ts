@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 
 const ADMIN = { email: 'e2e-admin@test.local', password: 'e2e-admin-pass-1' }
 const H1 = 'Laptop, PC và linh kiện, giao và lắp đặt tận nơi trong nội thành Đà Nẵng'
@@ -51,6 +51,41 @@ test('bento đầu trang: ít nhất 2 ô, ô Build PC trỏ tới khu Build PC'
   await expect(page.locator('#home-hero a[data-tile][href="#home-prebuilt"]')).toContainText('Build PC theo ngân sách')
 })
 
+/**
+ * The light frame around an accent cover (may be shot on a dark backdrop): the nearest ancestor of `img` inside `tile`
+ * painting a radial gradient, with a rounded corner and a light margin all round the photo. Null when unframed.
+ */
+const frameOf = (img: Locator) =>
+  img.evaluate((el) => {
+    const tile = el.closest('a')
+    let n = el.parentElement
+    while (n && n !== tile) {
+      const cs = getComputedStyle(n)
+      if (cs.backgroundImage.includes('radial-gradient')) {
+        const [f, i] = [n.getBoundingClientRect(), el.getBoundingClientRect()]
+        return { radius: parseFloat(cs.borderTopLeftRadius), margin: Math.min(i.left - f.left, f.right - i.right, i.top - f.top, f.bottom - i.bottom) }
+      }
+      n = n.parentElement
+    }
+    return null
+  })
+
+test('ảnh bìa danh mục accent (Gear) nằm trong khung sáng ở ô bento và ô danh mục, không đặt trần trên nền màu', async ({ page }) => {
+  await page.goto('/')
+  // e2e-prepare gives the webcam (category Webcam, under the accent Gear) three photos: it is the Gear cover.
+  const gear = page.locator('#home-hero a[data-tile]').filter({ hasText: 'Xem Gear' })
+  await expect(gear.locator('img')).toHaveCount(1)
+  const bento = await frameOf(gear.locator('img'))
+  expect(bento, 'ô Gear ở bento có khung').not.toBeNull()
+  expect(bento!.radius).toBeGreaterThan(0)
+  expect(bento!.margin).toBeGreaterThan(4)
+  const cat = page.locator('#home-categories a').filter({ hasText: /^Gear/ })
+  await expect(cat.locator('img')).toHaveCount(1)
+  const tile = await frameOf(cat.locator('img'))
+  expect(tile, 'ô danh mục Gear có khung').not.toBeNull()
+  expect(tile!.margin).toBeGreaterThan(4)
+})
+
 test('danh mục có màu: mỗi ô một nền, có số sản phẩm', async ({ page }) => {
   await page.goto('/')
   const tiles = page.locator('#home-categories a')
@@ -71,7 +106,8 @@ test('giá tốt tuần này: thẻ lớn có "Tiết kiệm" và ngày hết gi
   await expect(big).toContainText(/Tiết kiệm [\d.]+₫/)
   // e2e-prepare gives the biggest deal a sale end date a week ahead; the line is computed in the browser.
   await expect(big.locator('[data-sale-ends]')).toHaveText(/^Giá giảm đến hết \d{2}\/\d{2}$/)
-  await expect(deals.locator('[data-sale-ends]').first()).toHaveText(/^Giá giảm đến hết \d{2}\/\d{2}$/)
+  // The other deals have no date: a note under the heading would read as the end of every deal (unit: dealGrid.spec).
+  await expect(page.locator('#home-deals > div [data-sale-ends]')).toHaveCount(0)
   await expect(big.getByRole('button', { name: /^Thêm vào giỏ|^Đặt trước/ })).toBeEnabled()
   expect(await deals.innerText()).not.toMatch(/Còn \d+ chiếc/)
 })

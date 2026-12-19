@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { bentoLayout, cheapestBuild, dealGridLayout, isDeal, peekChips, pickDeals, saleEndsLabel, savingOf } from '@/lib/domain/effects'
+import { bentoLayout, cheapestBuild, dealGridLayout, isDeal, peekChips, pickDeals, saleEndsLabel, savingOf, sharedSaleEnd } from '@/lib/domain/effects'
 import type { ListingProduct } from '@/lib/domain/types'
 
 const mk = (over: Partial<ListingProduct> = {}): ListingProduct => ({
@@ -84,6 +84,19 @@ describe('pickDeals', () => {
     ])
     expect(out.map((p) => p.id)).toEqual(['tieHigh', 'tieLow', 'small'])
   })
+  it('deals with a photo come first (the hero tile and the big card show it), then saving, then sales', () => {
+    const out = pickDeals([
+      mk({ id: 'bareHuge', price: 100 }),
+      mk({ id: 'photoSmall', price: 950, image: '/a.webp' }),
+      mk({ id: 'photoBig', price: 500, image: '/b.webp' }),
+      mk({ id: 'bareSmall', price: 900, soldCount: 50 }),
+    ])
+    expect(out.map((p) => p.id)).toEqual(['photoBig', 'photoSmall', 'bareHuge', 'bareSmall'])
+  })
+  it('photo-less deals still fill the list when too few have photos', () => {
+    const out = pickDeals([mk({ id: 'a', image: '/a.webp' }), mk({ id: 'b' }), mk({ id: 'c' })], 2)
+    expect(out.map((p) => p.id)).toEqual(['a', 'b'])
+  })
   it('cuts to n (default 5) and handles empty', () => {
     const many = Array.from({ length: 8 }, (_, i) => mk({ id: String(i), price: 900 - i }))
     expect(pickDeals(many)).toHaveLength(5)
@@ -111,16 +124,45 @@ describe('dealGridLayout (wide screens)', () => {
     expect(dealGridLayout(0)).toBeNull()
   })
   it('5 deals: 4 columns, big card 2×2; 1–4: one row of n+1 columns', () => {
-    expect(dealGridLayout(5)).toEqual({ cols: 4, row: false })
-    expect(dealGridLayout(1)).toEqual({ cols: 2, row: true })
-    expect(dealGridLayout(2)).toEqual({ cols: 3, row: true })
-    expect(dealGridLayout(4)).toEqual({ cols: 5, row: true })
+    expect(dealGridLayout(5)).toMatchObject({ cols: 4, row: false })
+    expect(dealGridLayout(1)).toMatchObject({ cols: 2, row: true })
+    expect(dealGridLayout(2)).toMatchObject({ cols: 3, row: true })
+    expect(dealGridLayout(4)).toMatchObject({ cols: 5, row: true })
   })
   it.each([1, 2, 3, 4, 5])('%i deals leave no empty cell', (n) => {
     const { cols, row } = dealGridLayout(n)!
     const rows = row ? 1 : 2
     // The big card is 2 columns wide and `rows` tall; every other deal takes one cell.
     expect(2 * rows + (n - 1)).toBe(cols * rows)
+  })
+})
+
+describe('dealGridLayout (narrow screens, two columns)', () => {
+  it('the big card spans the row when the other deals pair up, otherwise it takes one cell', () => {
+    expect([1, 2, 3, 4, 5].map((n) => dealGridLayout(n)!.narrowFull)).toEqual([true, false, true, false, true])
+  })
+  it.each([1, 2, 3, 4, 5])('%i deals leave no empty cell', (n) => {
+    const { narrowFull } = dealGridLayout(n)!
+    expect(((narrowFull ? 2 : 1) + (n - 1)) % 2).toBe(0)
+  })
+})
+
+describe('sharedSaleEnd (head note of "Giá tốt tuần này")', () => {
+  it('every deal ends on the same Vietnam day: that date', () => {
+    expect(sharedSaleEnd([{ saleEndsAt: '2026-12-21T05:00:00.000Z' }, { saleEndsAt: '2026-12-21T05:00:00.000Z' }])).toBe('2026-12-21T05:00:00.000Z')
+    // 12:00 and 19:00 in Vietnam: the same day, the same label.
+    expect(sharedSaleEnd([{ saleEndsAt: '2026-12-21T05:00:00.000Z' }, { saleEndsAt: '2026-12-21T12:00:00.000Z' }])).toBe('2026-12-21T05:00:00.000Z')
+  })
+  it('dates differ, one deal has none, or a date is broken: null', () => {
+    // 00:30 on the 22nd in Vietnam.
+    expect(sharedSaleEnd([{ saleEndsAt: '2026-12-21T05:00:00.000Z' }, { saleEndsAt: '2026-12-21T17:30:00.000Z' }])).toBeNull()
+    expect(sharedSaleEnd([{ saleEndsAt: '2026-12-21T05:00:00.000Z' }, { saleEndsAt: null }])).toBeNull()
+    expect(sharedSaleEnd([{ saleEndsAt: null }, { saleEndsAt: null }])).toBeNull()
+    expect(sharedSaleEnd([{ saleEndsAt: 'x' }, { saleEndsAt: 'x' }])).toBeNull()
+  })
+  it('no deals: null; a single deal: its own date', () => {
+    expect(sharedSaleEnd([])).toBeNull()
+    expect(sharedSaleEnd([{ saleEndsAt: '2026-12-21T05:00:00.000Z' }])).toBe('2026-12-21T05:00:00.000Z')
   })
 })
 

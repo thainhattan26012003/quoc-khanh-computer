@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from 'next/cache'
 import type { ListingProduct } from '@/lib/domain/types'
 import type { Page, Post } from '@/payload-types'
 
-import { findDeals, mediaUrl, toListingProduct } from './productsRead'
+import { findDeals, findGamingProducts, mediaUrl, toListingProduct } from './productsRead'
 import { getPublicPayload } from './payload'
 
 export type PostSummary = { id: string; title: string; slug: string; excerpt: string; cover: string | null; date: string }
@@ -150,26 +150,15 @@ export async function getPrebuiltByTier(): Promise<PrebuiltPc[]> {
   return out
 }
 
-/** Four products from the accent (gaming) categories, best sellers first. */
+/** Four products from the accent (gaming) categories: those with a photo first, best sellers first within each. */
 export async function getGamingProducts(categoryIds: string[]): Promise<ListingProduct[]> {
   'use cache'
   cacheLife('max')
   cacheTag('products')
-  if (categoryIds.length === 0) return []
-  const payload = await getPublicPayload()
-  const r = await payload.find({
-    collection: 'products',
-    where: { category: { in: categoryIds } },
-    sort: ['-soldCount', '-createdAt'],
-    limit: 4,
-    pagination: false,
-    depth: 1,
-    overrideAccess: false,
-  })
-  return r.docs.map(toListingProduct)
+  return findGamingProducts(categoryIds)
 }
 
-/** Up to 5 in-stock discounted products, biggest saving first. */
+/** Up to 5 in-stock discounted products, photo first, then biggest saving. */
 export async function getDeals(): Promise<ListingProduct[]> {
   'use cache'
   cacheLife('max')
