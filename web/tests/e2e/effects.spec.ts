@@ -92,7 +92,7 @@ test('so sánh: đặt trước có nút "Đặt trước", hết hàng thì nú
 const featured = (page: Page) => page.locator('#home-featured [data-testid="product-card"]')
 const opacityOf = (l: Locator) => l.evaluate((el) => Number(getComputedStyle(el).opacity))
 
-type SearchItem = { id: string; slug: string; name: string; price: number | null }
+type SearchItem = { id: string; slug: string; name: string; price: number | null; categoryName: string }
 const searchItems = async (page: Page) => (await (await page.request.get('/search-index.json')).json()) as SearchItem[]
 
 /** The card of a product that e2e-prepare gave photos to, found through the search page. */
@@ -110,7 +110,11 @@ test.describe('thẻ sản phẩm, chuột thật 1280×800', () => {
 
   test('rê thẻ hiện thông tin phụ', async ({ page }) => {
     await page.goto('/')
-    const card = featured(page).first()
+    // Which featured cards carry a peek depends on the data (warranty + spec rows), not on the order: pick one that does,
+    // and require that the section has at least one.
+    const withPeek = featured(page).filter({ has: page.locator('[data-peek]', { hasText: /Bảo hành \d+ tháng/ }) })
+    expect(await withPeek.count(), 'ít nhất một thẻ nổi bật có thông tin phụ').toBeGreaterThan(0)
+    const card = withPeek.first()
     await card.scrollIntoViewIfNeeded()
     const peek = card.locator('[data-peek]')
     await expect(peek).toContainText(/Bảo hành \d+ tháng/)
@@ -208,8 +212,13 @@ test.describe('thẻ sản phẩm, chuột thật 1280×800', () => {
   })
 
   test('trang sản phẩm không có khay so sánh, nên thẻ liên quan cũng không có ô "So sánh"', async ({ page }) => {
-    const [a] = await searchItems(page)
-    await page.goto(`/san-pham/${a.slug}`)
+    // Related cards are the product's category siblings: take a product whose category has another published product.
+    const items = await searchItems(page)
+    const perCategory = new Map<string, number>()
+    for (const i of items) perCategory.set(i.categoryName, (perCategory.get(i.categoryName) ?? 0) + 1)
+    const a = items.find((i) => i.categoryName && (perCategory.get(i.categoryName) ?? 0) >= 2)
+    expect(a, 'có danh mục với ít nhất 2 sản phẩm').toBeTruthy()
+    await page.goto(`/san-pham/${a!.slug}`)
     await expect(page.locator('main [data-testid="product-card"]').first()).toBeVisible()
     await expect(page.locator('main').getByRole('checkbox', { name: /^So sánh/ })).toHaveCount(0)
   })
