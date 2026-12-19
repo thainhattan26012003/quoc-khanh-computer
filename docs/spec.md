@@ -77,12 +77,13 @@ Chốt ngày 13/12/2026, qua phỏng vấn từng vòng (Q1–Q46).
 - **Dashboard:** đơn mới chưa xử lý, doanh thu hôm nay/tháng, hàng sắp hết/hết, top 10 bán chạy trong tháng.
 - **Nguồn dữ liệu:** trang quản trị là nguồn chính. Excel dùng để nhập ban đầu và xuất/nhập khi sửa hàng loạt.
 - **Kho đầy đủ (đợt 2):**
+  - **Thiết kế chi tiết (chốt 19/12/2026):** `docs/superpowers/specs/2026-12-19-kho-ke-toan-design.md`. Đợt 2 làm thêm hóa đơn điện tử.
   - **Phiếu:** nhập mua, xuất bán (tự tạo khi đơn chốt), khách trả hàng, trả nhà cung cấp, xuất hủy, kiểm kê.
   - **Giá vốn:** bình quân gia quyền. Hỏi lại kế toán phương pháp dùng cho sổ thuế.
-  - **Serial:** tùy chọn theo từng sản phẩm (laptop, VGA, CPU, màn hình…), dùng để tra bảo hành, ngày bán và lô nhập.
+  - **Serial (để sau, không làm trong đợt 2):** tùy chọn theo từng sản phẩm (laptop, VGA, CPU, màn hình…), dùng để tra bảo hành, ngày bán và lô nhập.
   - **Nhà cung cấp và công nợ:** công nợ đơn giản với nhà cung cấp và khách. Có số dư, ghi nhận từng lần trả, danh sách quá hạn.
   - **Báo cáo:** lãi gộp theo ngày, tháng, sản phẩm, danh mục.
-  - **Không làm:** hóa đơn điện tử, sổ sách thuế, chi phí vận hành.
+  - **Không làm:** sổ sách thuế, chi phí vận hành.
 
 ## 5. Công nghệ
 
