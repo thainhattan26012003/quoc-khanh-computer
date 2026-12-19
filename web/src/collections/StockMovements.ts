@@ -1,13 +1,15 @@
 import type { CollectionConfig } from 'payload'
 
+import { ledgerBeforeChange, ledgerBeforeDelete } from '@/hooks/ledgerGuards'
 import { loggedIn } from './access'
 
 export const StockMovements: CollectionConfig = {
   slug: 'stock-movements',
   labels: { singular: 'Dòng sổ kho', plural: 'Sổ kho' },
   admin: { group: 'Kho', defaultColumns: ['occurredAt', 'product', 'reason', 'qtyChange', 'valueChange', 'qtyAfter'] },
-  // Rows are written only by hooks with overrideAccess; nobody edits or deletes the ledger.
+  // Rows are written only by the ledger service (src/lib/inventory/ledger.ts); nobody edits or deletes them.
   access: { create: () => false, read: loggedIn, update: () => false, delete: () => false },
+  hooks: { beforeChange: [ledgerBeforeChange], beforeDelete: [ledgerBeforeDelete] },
   fields: [
     { name: 'product', type: 'relationship', relationTo: 'products', required: true, index: true },
     { name: 'qtyChange', type: 'number', required: true, admin: { description: 'Âm là xuất kho' } },

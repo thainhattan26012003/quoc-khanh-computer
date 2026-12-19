@@ -2,7 +2,7 @@ import ExcelJS from 'exceljs'
 import { commitTransaction, createLocalReq, initTransaction, killTransaction, type Endpoint, type PayloadRequest } from 'payload'
 
 import { EXCEL_COLUMNS, EXPORT_ID_SHEET, escapeCell, resolveByName, rowToProduct, type ProductInput } from '@/lib/excel/rowToProduct'
-import { adjustStock } from '@/hooks/adjustStock'
+import { recordMovements } from '@/lib/inventory/ledger'
 import { revalidateAfterCommit } from '@/hooks/revalidate'
 import { json } from './shared'
 
@@ -210,21 +210,16 @@ async function updateRow(req: PayloadRequest, id: number, patch: Record<string, 
       })
       const delta = stock.change - applied.docs.reduce((sum, m) => sum + m.qtyChange, 0)
       if (delta !== 0) {
-        await adjustStock(rowReq, id, delta, { sale: false })
-        await req.payload.create({
-          collection: 'stock-movements',
-          data: {
+        await recordMovements(rowReq, [
+          {
             product: id,
+            kind: 'manual_adjust',
             qtyChange: delta,
-            reason: 'manual_adjust',
             note: `Nhập Excel (điều chỉnh ${signed(delta)})`,
             importRef: stock.exportId,
             occurredAt: new Date().toISOString(),
-            user: req.user?.collection === 'users' ? req.user.id : undefined,
           },
-          req: rowReq,
-          overrideAccess: true,
-        })
+        ])
       }
     }
     await commitTransaction(rowReq)

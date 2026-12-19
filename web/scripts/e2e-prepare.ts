@@ -27,7 +27,8 @@ const payload = await getPayload({ config })
 
 // Start from a clean catalog: int specs share this DB and leave products/orders behind. The seed's products are
 // recreated below; orders go first because they reference products.
-const ctx = { skipRevalidate: true, skipOrderGuard: true, skipProductGuard: true }
+// purgeSample lets the ledger rows go (ledgerGuards refuses every other delete).
+const ctx = { skipRevalidate: true, skipOrderGuard: true, skipProductGuard: true, purgeSample: true }
 for (const collection of ['orders', 'inquiries', 'stock-movements', 'request-logs'] as const) {
   await payload.delete({ collection, where: { id: { exists: true } }, overrideAccess: true, context: ctx })
 }

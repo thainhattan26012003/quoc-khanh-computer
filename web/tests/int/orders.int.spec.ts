@@ -223,7 +223,7 @@ describe('orders', () => {
     const sales = m.filter((x) => x.reason === 'sale')
     expect(sales).toHaveLength(1)
     expect(sales[0].qtyChange).toBe(-2)
-    expect(m.filter((x) => x.reason === 'manual_adjust').map((x) => x.note)).toEqual(['Tồn ban đầu'])
+    expect(m.filter((x) => x.reason === 'opening').map((x) => x.note)).toEqual(['Tồn ban đầu'])
     const sold = (await payload.findByID({ collection: 'products', id: p.id, overrideAccess: true })).soldCount
     expect(sold).toBe(2)
     const confirmed = await payload.findByID({ collection: 'orders', id: o.id, overrideAccess: true })
@@ -241,7 +241,8 @@ describe('orders', () => {
     ).resolves.toBeTruthy()
     const m = await movements(p.id)
     expect(m.filter((x) => x.reason === 'sale')).toHaveLength(1)
-    expect(m.filter((x) => x.reason === 'manual_adjust')).toHaveLength(1) // only the initial one
+    expect(m.filter((x) => x.reason === 'opening')).toHaveLength(1) // only the initial one
+    expect(m.filter((x) => x.reason === 'manual_adjust')).toHaveLength(0)
   })
 
   it('order created directly as confirmed deducts stock', async () => {
@@ -272,7 +273,7 @@ describe('orders', () => {
     const o = await newOrder(p, 2)
     await payload.update({ collection: 'orders', id: o.id, data: { status: 'cancelled' }, overrideAccess: true })
     expect(await stockOf(p.id)).toBe(5)
-    expect((await movements(p.id)).filter((x) => x.reason !== 'manual_adjust')).toHaveLength(0)
+    expect((await movements(p.id)).filter((x) => x.reason !== 'opening')).toHaveLength(0)
   })
 
   it('confirm may go negative', async () => {
@@ -307,8 +308,8 @@ describe('orders', () => {
       payload.update({ collection: 'products', id: p.id, data: { stockQty: 8 }, overrideAccess: true, context: { skipRevalidate: true } }),
     ).rejects.toMatchObject({ data: { errors: [{ message: 'Tồn kho chỉ đổi qua phiếu kho' }] } })
     expect(await stockOf(p.id)).toBe(5)
-    const m = (await movements(p.id)).filter((x) => x.reason === 'manual_adjust')
-    expect(m.map((x) => [x.qtyChange, x.note])).toEqual([[5, 'Tồn ban đầu']])
+    const m = await movements(p.id)
+    expect(m.map((x) => [x.reason, x.qtyChange, x.note])).toEqual([['opening', 5, 'Tồn ban đầu']])
   })
 
   it('lookup hides address and rejects wrong code', async () => {
@@ -397,7 +398,7 @@ describe('orders', () => {
         payload.update({ collection: 'orders', id: o.id, data: { status: 'cancelled' }, overrideAccess: true }),
       ])
       const final = await payload.findByID({ collection: 'orders', id: o.id, overrideAccess: true })
-      const m = (await movements(p.id)).filter((x) => x.reason !== 'manual_adjust')
+      const m = (await movements(p.id)).filter((x) => x.reason !== 'opening')
       const net = m.reduce((n, x) => n + x.qtyChange, 0)
       expect(['cancelled', 'confirmed']).toContain(final.status)
       if (final.status === 'cancelled') {

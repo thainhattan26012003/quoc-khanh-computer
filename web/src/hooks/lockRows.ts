@@ -1,7 +1,7 @@
 import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { CollectionBeforeOperationHook, PayloadRequest, Where } from 'payload'
 
-import { dbOf } from './adjustStock'
+import { dbOf } from '@/lib/inventory/ledger'
 
 type Id = number | string
 type LockedTable = 'orders' | 'products' | 'inventory_vouchers'

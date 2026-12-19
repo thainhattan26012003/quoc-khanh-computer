@@ -68,7 +68,8 @@ export async function runPurge(payload: Payload, opts: { log?: (m: string) => vo
     const mv = await payload.count({ collection: 'stock-movements', where: { product: { in: productIds } }, overrideAccess: true })
     out.stockMovements = mv.totalDocs
     for (const part of chunk(productIds)) {
-      await payload.delete({ collection: 'stock-movements', where: { product: { in: part } }, overrideAccess: true })
+      // The ledger refuses deletes (ledgerGuards); sample products' rows are the one exception.
+      await payload.delete({ collection: 'stock-movements', where: { product: { in: part } }, overrideAccess: true, context: { purgeSample: true } })
     }
     await del(payload, 'products', productIds)
     out.products = productIds.length

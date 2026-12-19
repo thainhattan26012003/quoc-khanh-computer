@@ -5,9 +5,8 @@ import { canTransition } from '@/lib/domain/orderStatus'
 import { normalizePhoneVN } from '@/lib/domain/phone'
 import { computeTotals } from '@/lib/domain/totals'
 import type { OrderStatus } from '@/lib/domain/types'
+import { recordMovements, type NewMovement } from '@/lib/inventory/ledger'
 import { readVatRows, vatRateOn } from '@/lib/inventory/vat'
-
-import { adjustStock } from './adjustStock'
 
 const fail = (path: string, message: string) => new ValidationError({ errors: [{ message, path }] })
 
@@ -93,8 +92,9 @@ export const orderBeforeChange: CollectionBeforeChangeHook = async ({ data, orig
 /**
  * Reconciles the stock ledger to the saved order on every write, inside the same transaction (same req):
  * target per product is -qty while the order is confirmed/shipping/completed, else 0, and the current
- * value is the sum of this order's movements. A status change, a line edit on a confirmed order, or a
- * cancel all come out of the same difference; restores come from ledger rows.
+ * value is the sum of this order's sale and restore rows. A status change, a line edit on a confirmed order,
+ * or a cancel all come out of the same difference, written in one recordMovements call at the real time of the
+ * edit: a sale issues at the moving average, a restore comes back at what the order was sold at.
  */
 export const orderAfterChange: CollectionAfterChangeHook = async ({ doc: written, req }) => {
   // `written` has been through afterRead with the caller's select, so it may lack status or lines: read the saved row.
@@ -105,9 +105,11 @@ export const orderAfterChange: CollectionAfterChangeHook = async ({ doc: written
     const id = typeof line.product === 'object' ? line.product.id : line.product
     wanted.set(id, (wanted.get(id) ?? 0) - (active ? line.qty : 0))
   }
+  // Only the order's own sale and restore rows: a customer-return voucher also names the order, but it does not
+  // change what the order itself still holds.
   const prior = await req.payload.find({
     collection: 'stock-movements',
-    where: { order: { equals: doc.id } },
+    where: { order: { equals: doc.id }, reason: { in: ['sale', 'cancel_restore'] } },
     pagination: false,
     depth: 0,
     req,
@@ -120,17 +122,12 @@ export const orderAfterChange: CollectionAfterChangeHook = async ({ doc: written
     if (!wanted.has(id)) wanted.set(id, 0)
   }
 
-  const userId = req.user?.collection === 'users' ? req.user.id : undefined
-  for (const [productId, target] of [...wanted].sort(([a], [b]) => a - b)) {
+  const occurredAt = new Date().toISOString()
+  const moves: NewMovement[] = []
+  for (const [productId, target] of wanted) {
     const diff = target - (current.get(productId) ?? 0)
-    if (diff === 0) continue
-    await adjustStock(req, productId, diff, { sale: true })
-    await req.payload.create({
-      collection: 'stock-movements',
-      data: { product: productId, qtyChange: diff, reason: diff < 0 ? 'sale' : 'cancel_restore', order: doc.id, user: userId, occurredAt: new Date().toISOString() },
-      req,
-      overrideAccess: true,
-    })
+    if (diff !== 0) moves.push({ product: productId, kind: diff < 0 ? 'sale' : 'cancel_restore', qtyChange: diff, order: doc.id, occurredAt })
   }
+  await recordMovements(req, moves)
   return written
 }
