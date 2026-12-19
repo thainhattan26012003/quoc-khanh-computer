@@ -19,6 +19,10 @@ export const orderBeforeDelete: CollectionBeforeDeleteHook = async ({ id, req })
   // Any row counts, cancelled or not: the ledger is kept as written.
   const moves = await req.payload.count({ collection: 'stock-movements', where: { order: { equals: id } }, req, overrideAccess: true })
   if (moves.totalDocs > 0) throw refuse('Đơn đã từng trừ kho, không xóa được. Đơn hủy vẫn được giữ trong sổ kho.')
+  // A customer-return voucher names its order, drafts included: the delete would blank it (FK SET NULL) and, racing a
+  // post of that voucher, the two lock the voucher and order rows in opposite orders.
+  const vouchers = await req.payload.count({ collection: 'inventory-vouchers', where: { order: { equals: id } }, req, overrideAccess: true })
+  if (vouchers.totalDocs > 0) throw refuse('Đơn đang có trong phiếu kho (khách trả hàng), không xóa được.')
 }
 
 /** Products with stock-ledger or order history cannot be deleted (the DB would fail with a raw NOT NULL error). */

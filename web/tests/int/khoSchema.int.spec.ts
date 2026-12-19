@@ -147,6 +147,19 @@ describe('kho schema: suppliers, vouchers, product and order fields, lock date',
     })
     expect(made).toMatchObject({ stockQty: 0, avgCost: 0, stockValue: 0 })
     expect(await movementsOf(made.id)).toEqual([])
+
+    // Server code with overrideAccess is refused too, for every ledger-owned number.
+    for (const [field, message] of [
+      ['stockQty', 'Tồn kho chỉ đổi qua phiếu kho'],
+      ['avgCost', 'Giá vốn chỉ đổi qua phiếu kho'],
+      ['stockValue', 'Giá trị tồn chỉ đổi qua phiếu kho'],
+    ] as const) {
+      await expect(
+        payload.update({ collection: 'products', id: p.id, data: { [field]: 7 } as never, overrideAccess: true, context: { skipRevalidate: true } }),
+      ).rejects.toMatchObject({ data: { errors: [{ message }] } })
+    }
+    await expect(product({ avgCost: 5 })).rejects.toMatchObject({ data: { errors: [{ message: 'Giá vốn chỉ đổi qua phiếu kho' }] } })
+    expect(await payload.findByID({ collection: 'products', id: p.id, depth: 0, overrideAccess: true })).toMatchObject({ stockQty: 5, avgCost: 0, stockValue: 0 })
   })
 
   it('product vatRate accepts only empty, 0, 5, 8 or 10', async () => {

@@ -2,13 +2,24 @@ import { ValidationError, type CollectionAfterChangeHook, type CollectionBeforeC
 
 import { recordMovements } from '@/lib/inventory/ledger'
 
+/** Numbers the stock ledger owns: written by recordMovements (raw SQL), never through a product write. */
+const LEDGER_FIELDS = [
+  ['stockQty', 'Tồn kho chỉ đổi qua phiếu kho'],
+  ['avgCost', 'Giá vốn chỉ đổi qua phiếu kho'],
+  ['stockValue', 'Giá trị tồn chỉ đổi qua phiếu kho'],
+] as const
+
 /**
- * stockQty moves only through the stock ledger (recordMovements: vouchers, orders, Excel), never through a product update.
- * Field access already drops staff input, so this catches server code writing it with overrideAccess.
+ * stockQty, avgCost and stockValue move only through the stock ledger (vouchers, orders, Excel), never through a
+ * product write. Field access already drops staff input, so this catches server code writing them with overrideAccess.
+ * A new product may carry a stock (the ledger books it as an opening row) but no cost: the opening voucher sets that.
  */
 export const productStockBeforeChange: CollectionBeforeChangeHook = ({ data, originalDoc, operation }) => {
-  if (operation === 'update' && typeof data.stockQty === 'number' && data.stockQty !== originalDoc?.stockQty) {
-    throw new ValidationError({ errors: [{ message: 'Tồn kho chỉ đổi qua phiếu kho', path: 'stockQty' }] })
+  for (const [field, message] of LEDGER_FIELDS) {
+    const v = data[field]
+    if (typeof v !== 'number') continue
+    const refused = operation === 'update' ? v !== originalDoc?.[field] : field !== 'stockQty' && v !== 0
+    if (refused) throw new ValidationError({ errors: [{ message, path: field }] })
   }
   return data
 }

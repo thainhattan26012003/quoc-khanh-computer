@@ -121,12 +121,14 @@ function costRow(row: ChainRow, b: Balance, orders: OrderCost): Step {
     }
 
     case 'purchase_return': {
-      // Theo đơn giá nêu trên phiếu. Hết hàng thì giá trị về 0; âm thì theo bình quân trước dòng.
+      // Theo đơn giá nêu trên phiếu. Hết hàng thì giá trị về 0; âm thì theo bình quân trước dòng. Trả giá cao hơn
+      // giá trị còn lại (hàng đắt đã bán một phần qua bình quân) không để tồn dương mang giá trị âm: giá trị về 0,
+      // phần dư vào cogsAdjust.
       const c = need(row.unitCost, row, 'unitCost')
       const q = row.qtyChange
       const qtyAfter = b.qty + q
       const valueChange = roundVnd(q * c)
-      const valueAfter = qtyAfter > 0 ? b.value + valueChange : roundVnd(qtyAfter * avgNow)
+      const valueAfter = qtyAfter > 0 ? Math.max(b.value + valueChange, 0) : roundVnd(qtyAfter * avgNow)
       return { qtyChange: q, unitCost: c, valueChange, valueAfter, avgIfEmpty: null, costMissing: false }
     }
 

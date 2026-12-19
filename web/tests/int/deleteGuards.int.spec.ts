@@ -67,6 +67,17 @@ describe('delete guards', () => {
     expect(await stockOf(p.id)).toBe(5)
   })
 
+  it('refuses to delete an order that an inventory voucher names, even a draft one', async () => {
+    const p = await product()
+    const o = await order(p)
+    const kt = await payload.create({ collection: 'inventory-vouchers', data: { type: 'customer_return', order: o.id, lines: [{ product: p.id, qty: 1 }] } as never, overrideAccess: true })
+    await expect(payload.delete({ collection: 'orders', id: o.id, overrideAccess: true })).rejects.toThrow('Đơn đang có trong phiếu kho (khách trả hàng), không xóa được.')
+    expect(await exists(o.id)).toBe(true)
+    await payload.delete({ collection: 'inventory-vouchers', id: kt.id, overrideAccess: true })
+    await payload.delete({ collection: 'orders', id: o.id, overrideAccess: true })
+    expect(await exists(o.id)).toBe(false)
+  })
+
   it('orders cannot be duplicated from the admin', async () => {
     const { Orders } = await import('@/collections/Orders')
     expect(Orders.disableDuplicate).toBe(true)
