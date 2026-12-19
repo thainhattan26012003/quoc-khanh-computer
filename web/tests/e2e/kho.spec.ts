@@ -44,6 +44,17 @@ test('accountant posts, cancels and copies a purchase voucher in the admin', asy
   await page.goto(`/admin/collections/inventory-vouchers/${voucher.id}`)
   const post = page.getByRole('button', { name: 'Ghi sổ', exact: true })
   await expect(post).toBeVisible()
+  await expect(post).toBeEnabled()
+  // Unsaved edits would be left out of the posting: the button waits for Save.
+  await page.locator('#field-lines__0__qty').fill('4')
+  await expect(post).toBeDisabled()
+  await expect(page.getByText('Lưu phiếu trước khi ghi sổ')).toBeVisible()
+  await page.getByRole('button', { name: /^(Lưu|Save)$/ }).first().click()
+  await expect(post).toBeEnabled()
+  await expect(page.getByText('Lưu phiếu trước khi ghi sổ')).toHaveCount(0)
+  await page.locator('#field-lines__0__qty').fill('3')
+  await page.getByRole('button', { name: /^(Lưu|Save)$/ }).first().click()
+  await expect(post).toBeEnabled()
   await expect(page.getByRole('button', { name: 'Hủy phiếu' })).toHaveCount(0)
   await post.click()
 
@@ -53,7 +64,7 @@ test('accountant posts, cancels and copies a purchase voucher in the admin', asy
   expect(saved.code).toMatch(/^NM-/)
   await expect(page.getByText(/NM-\d{4}-\d{4}/).first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Ghi sổ', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /^Lưu$/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^(Lưu|Save)$/ })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'In phiếu' })).toHaveAttribute('href', `/nhanh/in/phieu/${voucher.id}`)
 
   // The action bar stays inside the phone viewport.

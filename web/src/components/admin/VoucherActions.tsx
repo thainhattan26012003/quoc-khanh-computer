@@ -1,6 +1,6 @@
 'use client'
 
-import { useDocumentInfo, useFormFields } from '@payloadcms/ui'
+import { useDocumentInfo, useFormFields, useFormModified } from '@payloadcms/ui'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 
@@ -28,6 +28,7 @@ export function VoucherActions() {
   const { id } = useDocumentInfo()
   const status = useFormFields(([f]) => f.status?.initialValue) as string | undefined
   const cancelReason = useFormFields(([f]) => f.cancelReason?.initialValue) as string | undefined
+  const modified = useFormModified()
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -80,9 +81,12 @@ export function VoucherActions() {
       )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
         {state === 'draft' && (
-          <button type="button" disabled={busy} onClick={onPost} style={primary}>
-            Ghi sổ
-          </button>
+          <>
+            <button type="button" disabled={busy || modified} onClick={onPost} style={modified ? { ...primary, opacity: 0.5, cursor: 'not-allowed' } : primary}>
+              Ghi sổ
+            </button>
+            {modified && <span style={{ alignSelf: 'center', fontSize: 14 }}>Lưu phiếu trước khi ghi sổ</span>}
+          </>
         )}
         {state !== 'draft' && (
           <a href={`/nhanh/in/phieu/${id}`} target="_blank" rel="noopener noreferrer" style={btn}>
