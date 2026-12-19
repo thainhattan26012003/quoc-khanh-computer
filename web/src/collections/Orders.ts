@@ -79,6 +79,8 @@ export const Orders: CollectionConfig = {
         { name: 'nameSnapshot', type: 'text', required: true },
         { name: 'unitPrice', type: 'number', required: true, min: 0 },
         { name: 'qty', type: 'number', required: true, min: 1 },
+        // Snapshot when the line is made (product rate, else the default table); never recomputed.
+        { name: 'vatRate', label: 'Thuế suất GTGT (%)', type: 'number', admin: { readOnly: true } },
       ],
     },
     { name: 'subtotal', type: 'number', admin: { readOnly: true } },

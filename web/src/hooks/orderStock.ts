@@ -1,10 +1,11 @@
-import { ValidationError, type CollectionAfterChangeHook, type CollectionBeforeChangeHook, type CollectionBeforeValidateHook } from 'payload'
+import { ValidationError, type CollectionAfterChangeHook, type CollectionBeforeChangeHook, type CollectionBeforeValidateHook, type PayloadRequest } from 'payload'
 
 import { generateOrderCode } from '@/lib/domain/orderCode'
 import { canTransition } from '@/lib/domain/orderStatus'
 import { normalizePhoneVN } from '@/lib/domain/phone'
 import { computeTotals } from '@/lib/domain/totals'
 import type { OrderStatus } from '@/lib/domain/types'
+import { readVatRows, vatRateOn } from '@/lib/inventory/vat'
 
 import { adjustStock } from './adjustStock'
 
@@ -38,13 +39,38 @@ export const orderBeforeValidate: CollectionBeforeValidateHook = async ({ data, 
   return data
 }
 
-/** Status machine, totals and timestamps. Stock moves in afterChange (needs the order id). */
-export const orderBeforeChange: CollectionBeforeChangeHook = ({ data, originalDoc, operation }) => {
+type OrderLine = { id?: string | null; product?: number | { id: number } | null; vatRate?: number | null }
+const productIdOf = (ref: OrderLine['product']) => (ref && typeof ref === 'object' ? ref.id : ref)
+
+/**
+ * Each line keeps the VAT rate it got when it was made: the product's rate, else the default table now.
+ * A line sent without its rate (an API edit) keeps the saved one when it is the same line for the same product.
+ */
+async function snapshotVatRates(lines: OrderLine[], saved: OrderLine[] | undefined, req: PayloadRequest) {
+  const savedById = new Map((saved ?? []).filter((l) => l.id).map((l) => [l.id, l]))
+  const blank: OrderLine[] = []
+  for (const l of lines) {
+    if (l.vatRate != null) continue
+    const prior = l.id ? savedById.get(l.id) : undefined
+    if (prior?.vatRate != null && productIdOf(prior.product) === productIdOf(l.product)) l.vatRate = prior.vatRate
+    else blank.push(l)
+  }
+  if (!blank.length) return
+  const ids = [...new Set(blank.map((l) => productIdOf(l.product)).filter((id): id is number => id != null))]
+  const found = await req.payload.find({ collection: 'products', where: { id: { in: ids } }, select: { vatRate: true }, depth: 0, pagination: false, req, overrideAccess: true })
+  const productRate = new Map(found.docs.map((p) => [p.id, p.vatRate]))
+  const fallback = vatRateOn(await readVatRows(req), new Date())
+  for (const l of blank) l.vatRate = productRate.get(productIdOf(l.product) as number) ?? fallback
+}
+
+/** Status machine, totals, timestamps and the VAT snapshot. Stock moves in afterChange (needs the order id). */
+export const orderBeforeChange: CollectionBeforeChangeHook = async ({ data, originalDoc, operation, req }) => {
   // originalDoc is read under the row lock taken in beforeOperation (lockRowsBeforeUpdate), so it is current.
   const from = (operation === 'create' ? 'new' : originalDoc?.status) as OrderStatus
   const to = (data.status ?? from) as OrderStatus
 
   if (Array.isArray(data.lines)) {
+    await snapshotVatRates(data.lines, operation === 'update' ? originalDoc?.lines : undefined, req)
     const { subtotal, total } = computeTotals(data.lines)
     data.subtotal = subtotal
     data.total = total
@@ -101,7 +127,7 @@ export const orderAfterChange: CollectionAfterChangeHook = async ({ doc: written
     await adjustStock(req, productId, diff, { sale: true })
     await req.payload.create({
       collection: 'stock-movements',
-      data: { product: productId, qtyChange: diff, reason: diff < 0 ? 'sale' : 'cancel_restore', order: doc.id, user: userId },
+      data: { product: productId, qtyChange: diff, reason: diff < 0 ? 'sale' : 'cancel_restore', order: doc.id, user: userId, occurredAt: new Date().toISOString() },
       req,
       overrideAccess: true,
     })

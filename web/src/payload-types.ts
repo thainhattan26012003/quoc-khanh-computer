@@ -76,7 +76,9 @@ export interface Config {
     pages: Page;
     'audit-logs': AuditLog;
     orders: Order;
+    'inventory-vouchers': InventoryVoucher;
     'stock-movements': StockMovement;
+    suppliers: Supplier;
     inquiries: Inquiry;
     'request-logs': RequestLog;
     'payload-kv': PayloadKv;
@@ -95,7 +97,9 @@ export interface Config {
     pages: PagesSelect<false> | PagesSelect<true>;
     'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    'inventory-vouchers': InventoryVouchersSelect<false> | InventoryVouchersSelect<true>;
     'stock-movements': StockMovementsSelect<false> | StockMovementsSelect<true>;
+    suppliers: SuppliersSelect<false> | SuppliersSelect<true>;
     inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
     'request-logs': RequestLogsSelect<false> | RequestLogsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -288,17 +292,22 @@ export interface Product {
    * Mốc giá PC (triệu): 10, 15, 20 hoặc 30
    */
   priceTier?: number | null;
+  /**
+   * Chỉ đổi qua phiếu kho (Kho → Phiếu kho)
+   */
   stockQty: number;
+  avgCost?: number | null;
+  stockValue?: number | null;
+  /**
+   * Để trống thì theo bảng thuế suất trong Cài đặt
+   */
+  vatRate?: number | null;
   lowStockThreshold?: number | null;
   allowPreorder?: boolean | null;
   preorderDays?: number | null;
   soldCount?: number | null;
   status: 'draft' | 'published';
   isSample?: boolean | null;
-  /**
-   * Lý do khi sửa tồn kho (không lưu)
-   */
-  stockNote?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -401,6 +410,7 @@ export interface Order {
     nameSnapshot: string;
     unitPrice: number;
     qty: number;
+    vatRate?: number | null;
     id?: string | null;
   }[];
   subtotal?: number | null;
@@ -415,6 +425,62 @@ export interface Order {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inventory-vouchers".
+ */
+export interface InventoryVoucher {
+  id: number;
+  /**
+   * Gán khi ghi sổ
+   */
+  code?: string | null;
+  type: 'opening' | 'purchase' | 'purchase_return' | 'customer_return' | 'write_off' | 'stocktake';
+  status: 'draft' | 'posted' | 'cancelled';
+  docDate: string;
+  supplier?: (number | null) | Supplier;
+  invoiceSymbol?: string | null;
+  invoiceNo?: string | null;
+  invoiceDate?: string | null;
+  sourceVoucher?: (number | null) | InventoryVoucher;
+  order?: (number | null) | Order;
+  reason?: string | null;
+  lines: {
+    product: number | Product;
+    qty: number;
+    unitCost?: number | null;
+    /**
+     * Để trống thì theo thuế suất của sản phẩm, rồi bảng thuế suất trong Cài đặt
+     */
+    vatRate?: number | null;
+    note?: string | null;
+    id?: string | null;
+  }[];
+  amount?: number | null;
+  vatAmount?: number | null;
+  total?: number | null;
+  postedAt?: string | null;
+  postedBy?: (number | null) | User;
+  cancelledAt?: string | null;
+  cancelledBy?: (number | null) | User;
+  cancelReason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "suppliers".
+ */
+export interface Supplier {
+  id: number;
+  name: string;
+  taxCode?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "stock-movements".
  */
 export interface StockMovement {
@@ -424,7 +490,16 @@ export interface StockMovement {
    * Âm là xuất kho
    */
   qtyChange: number;
-  reason: 'sale' | 'cancel_restore' | 'manual_adjust';
+  reason:
+    | 'sale'
+    | 'cancel_restore'
+    | 'manual_adjust'
+    | 'opening'
+    | 'purchase'
+    | 'purchase_return'
+    | 'customer_return'
+    | 'write_off'
+    | 'stocktake';
   order?: (number | null) | Order;
   note?: string | null;
   /**
@@ -432,6 +507,18 @@ export interface StockMovement {
    */
   importRef?: string | null;
   user?: (number | null) | User;
+  voucher?: (number | null) | InventoryVoucher;
+  occurredAt: string;
+  targetQty?: number | null;
+  unitCost?: number | null;
+  valueChange?: number | null;
+  cogsAdjust?: number | null;
+  qtyAfter?: number | null;
+  valueAfter?: number | null;
+  avgAfter?: number | null;
+  costMissing?: boolean | null;
+  cancelled?: boolean | null;
+  reverses?: (number | null) | StockMovement;
   updatedAt: string;
   createdAt: string;
 }
@@ -523,8 +610,16 @@ export interface PayloadLockedDocument {
         value: number | Order;
       } | null)
     | ({
+        relationTo: 'inventory-vouchers';
+        value: number | InventoryVoucher;
+      } | null)
+    | ({
         relationTo: 'stock-movements';
         value: number | StockMovement;
+      } | null)
+    | ({
+        relationTo: 'suppliers';
+        value: number | Supplier;
       } | null)
     | ({
         relationTo: 'inquiries';
@@ -694,13 +789,15 @@ export interface ProductsSelect<T extends boolean = true> {
   isPrebuiltPc?: T;
   priceTier?: T;
   stockQty?: T;
+  avgCost?: T;
+  stockValue?: T;
+  vatRate?: T;
   lowStockThreshold?: T;
   allowPreorder?: T;
   preorderDays?: T;
   soldCount?: T;
   status?: T;
   isSample?: T;
-  stockNote?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -765,6 +862,7 @@ export interface OrdersSelect<T extends boolean = true> {
         nameSnapshot?: T;
         unitPrice?: T;
         qty?: T;
+        vatRate?: T;
         id?: T;
       };
   subtotal?: T;
@@ -774,6 +872,43 @@ export interface OrdersSelect<T extends boolean = true> {
   idempotencyKey?: T;
   confirmedAt?: T;
   cancelledAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inventory-vouchers_select".
+ */
+export interface InventoryVouchersSelect<T extends boolean = true> {
+  code?: T;
+  type?: T;
+  status?: T;
+  docDate?: T;
+  supplier?: T;
+  invoiceSymbol?: T;
+  invoiceNo?: T;
+  invoiceDate?: T;
+  sourceVoucher?: T;
+  order?: T;
+  reason?: T;
+  lines?:
+    | T
+    | {
+        product?: T;
+        qty?: T;
+        unitCost?: T;
+        vatRate?: T;
+        note?: T;
+        id?: T;
+      };
+  amount?: T;
+  vatAmount?: T;
+  total?: T;
+  postedAt?: T;
+  postedBy?: T;
+  cancelledAt?: T;
+  cancelledBy?: T;
+  cancelReason?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -789,6 +924,31 @@ export interface StockMovementsSelect<T extends boolean = true> {
   note?: T;
   importRef?: T;
   user?: T;
+  voucher?: T;
+  occurredAt?: T;
+  targetQty?: T;
+  unitCost?: T;
+  valueChange?: T;
+  cogsAdjust?: T;
+  qtyAfter?: T;
+  valueAfter?: T;
+  avgAfter?: T;
+  costMissing?: T;
+  cancelled?: T;
+  reverses?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "suppliers_select".
+ */
+export interface SuppliersSelect<T extends boolean = true> {
+  name?: T;
+  taxCode?: T;
+  phone?: T;
+  address?: T;
+  note?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -883,6 +1043,20 @@ export interface SiteSetting {
   };
   installmentEnabled?: boolean | null;
   notifyEmail?: string | null;
+  /**
+   * Không ghi, hủy phiếu hay tính lại giá vốn cho ngày từ ngày này trở về trước
+   */
+  lockedThrough?: string | null;
+  /**
+   * Thuế suất cho sản phẩm để trống thuế suất, áp dụng từ ngày ghi ở mỗi dòng
+   */
+  vatRates?:
+    | {
+        from: string;
+        rate: number;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -910,6 +1084,14 @@ export interface SiteSettingsSelect<T extends boolean = true> {
       };
   installmentEnabled?: T;
   notifyEmail?: T;
+  lockedThrough?: T;
+  vatRates?:
+    | T
+    | {
+        from?: T;
+        rate?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

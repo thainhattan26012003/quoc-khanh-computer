@@ -7,11 +7,12 @@ import { lockRowsBeforeWrite } from '@/hooks/lockRows'
 import { productStockAfterChange, productStockBeforeChange } from '@/hooks/productStock'
 import { revalidateProduct } from '@/hooks/revalidateProduct'
 import { productExportEndpoint, productImportEndpoint } from '@/endpoints/excel'
+import { validateVatRate } from '@/lib/inventory/vat'
 import { loggedIn, publishedRead, staffOrServer } from './access'
 
 export const Products: CollectionConfig = {
   slug: 'products',
-  admin: { useAsTitle: 'name', defaultColumns: ['name', 'sku', 'price', 'stockQty', 'status'] },
+  admin: { useAsTitle: 'name', defaultColumns: ['name', 'sku', 'price', 'stockQty', 'status'], listSearchableFields: ['name', 'sku'] },
   access: { read: publishedRead, create: loggedIn, update: loggedIn, delete: loggedIn },
   endpoints: [productExportEndpoint, productImportEndpoint],
   hooks: {
@@ -76,7 +77,38 @@ export const Products: CollectionConfig = {
       validate: (v: number | null | undefined) =>
         v == null || [10, 15, 20, 30].includes(v) ? true : 'Chỉ nhận 10, 15, 20 hoặc 30',
     },
-    { name: 'stockQty', type: 'number', defaultValue: 0, required: true, access: { read: staffOrServer } },
+    {
+      name: 'stockQty',
+      type: 'number',
+      defaultValue: 0,
+      required: true,
+      // Moves only through the stock ledger (vouchers, orders). Staff input is dropped; productStock refuses server writes.
+      access: { read: staffOrServer, create: () => false, update: () => false },
+      admin: { readOnly: true, description: 'Chỉ đổi qua phiếu kho (Kho → Phiếu kho)' },
+    },
+    {
+      name: 'avgCost',
+      label: 'Giá vốn bình quân',
+      type: 'number',
+      defaultValue: 0,
+      access: { read: staffOrServer, create: () => false, update: () => false },
+      admin: { readOnly: true },
+    },
+    {
+      name: 'stockValue',
+      label: 'Giá trị tồn',
+      type: 'number',
+      defaultValue: 0,
+      access: { read: staffOrServer, create: () => false, update: () => false },
+      admin: { readOnly: true },
+    },
+    {
+      name: 'vatRate',
+      label: 'Thuế suất GTGT (%)',
+      type: 'number',
+      validate: validateVatRate,
+      admin: { description: 'Để trống thì theo bảng thuế suất trong Cài đặt' },
+    },
     { name: 'lowStockThreshold', type: 'number', defaultValue: 3 },
     { name: 'allowPreorder', type: 'checkbox', defaultValue: false },
     { name: 'preorderDays', type: 'number', defaultValue: 3 },
@@ -93,12 +125,5 @@ export const Products: CollectionConfig = {
       ],
     },
     { name: 'isSample', type: 'checkbox', defaultValue: false, index: true },
-    {
-      name: 'stockNote',
-      label: 'Lý do sửa tồn',
-      type: 'text',
-      virtual: true,
-      admin: { description: 'Lý do khi sửa tồn kho (không lưu)' },
-    },
   ],
 }

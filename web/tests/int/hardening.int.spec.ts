@@ -102,7 +102,7 @@ describe('stock and money hardening', () => {
     expect(body.errors[0].message).toContain('trùng')
   })
 
-  it('public REST and GraphQL reads never expose stockQty or soldCount', async () => {
+  it('public REST and GraphQL reads never expose stockQty, soldCount, avgCost or stockValue', async () => {
     const p = await product(7)
     for (const api of ['REST', 'GraphQL'] as const) {
       const req = await createLocalReq({}, payload)
@@ -111,7 +111,9 @@ describe('stock and money hardening', () => {
       expect(doc?.name).toBe(p.name)
       expect(doc).not.toHaveProperty('stockQty')
       expect(doc).not.toHaveProperty('soldCount')
-      for (const field of ['stockQty', 'soldCount']) {
+      expect(doc).not.toHaveProperty('avgCost')
+      expect(doc).not.toHaveProperty('stockValue')
+      for (const field of ['stockQty', 'soldCount', 'avgCost', 'stockValue']) {
         const probe = payload.find({ collection: 'products', where: { and: [{ id: { equals: p.id } }, { [field]: { greater_than: 5 } }] }, overrideAccess: false, req })
         await expect(probe, `${api} filter on ${field}`).rejects.toThrow()
       }
@@ -184,19 +186,21 @@ describe('stock and money hardening', () => {
     expect((await productOf(p.id)).stockQty).toBe(20 - saved)
   })
 
-  it('a bulk stock edit made while an order confirm is in flight keeps the ledger equal to the stock', async () => {
+  it('a bulk product edit made while an order confirm is in flight keeps the sale and the ledger equal to the stock', async () => {
     const p = await product(20)
     const o = await newOrder(p.id, 2)
     const staff = await createLocalReq({}, payload)
     await initTransaction(staff)
     await payload.update({ collection: 'orders', id: o.id, data: { status: 'confirmed' }, req: staff, overrideAccess: true })
-    const bulk = payload.update({ collection: 'products', where: { id: { equals: p.id } }, data: { stockQty: 30, stockNote: 'kiểm kê' }, overrideAccess: true, context: { skipRevalidate: true } })
+    const bulk = payload.update({ collection: 'products', where: { id: { equals: p.id } }, data: { price: 95000 }, overrideAccess: true, context: { skipRevalidate: true } })
     await sleep(1000)
     await commitTransaction(staff)
     expect((await bulk).errors).toEqual([])
-    expect((await productOf(p.id)).stockQty).toBe(30)
+    const after = await productOf(p.id)
+    expect(after.price).toBe(95000)
+    expect(after.stockQty).toBe(18)
     const ledger = await payload.find({ collection: 'stock-movements', where: { product: { equals: p.id } }, overrideAccess: true, pagination: false })
-    expect(ledger.docs.reduce((sum, m) => sum + m.qtyChange, 0)).toBe(30)
+    expect(ledger.docs.reduce((sum, m) => sum + m.qtyChange, 0)).toBe(18)
   })
 
   it('deleting an order while it is being confirmed is refused and the sale stays', async () => {

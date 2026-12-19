@@ -67,9 +67,10 @@ describe('delete guards', () => {
     expect((await payload.count({ collection: 'products', where: { id: { equals: clean.id } }, overrideAccess: true })).totalDocs).toBe(0)
   })
 
-  it('rewords the stock-note error', async () => {
+  it('a stockQty change through a product update is refused with the voucher message', async () => {
     const p = await product()
     const err = await payload.update({ collection: 'products', id: p.id, data: { stockQty: 9 }, overrideAccess: true }).catch((e) => e)
-    expect(JSON.stringify(err.data?.errors)).toContain("ô 'Lý do sửa tồn'")
+    expect(JSON.stringify(err.data?.errors)).toContain('Tồn kho chỉ đổi qua phiếu kho')
+    expect(await stockOf(p.id)).toBe(5)
   })
 })

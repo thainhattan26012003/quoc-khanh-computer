@@ -16,10 +16,12 @@ import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
 import { Inquiries } from './collections/Inquiries'
+import { InventoryVouchers } from './collections/InventoryVouchers'
 import { Orders } from './collections/Orders'
 import { Products } from './collections/Products'
 import { RequestLogs } from './collections/RequestLogs'
 import { StockMovements } from './collections/StockMovements'
+import { Suppliers } from './collections/Suppliers'
 import { Users } from './collections/Users'
 import { SiteSettings } from './globals/SiteSettings'
 
@@ -56,7 +58,22 @@ export default buildConfig({
     components: { beforeDashboard: ['/components/admin/DashboardBlocks#DashboardBlocks'] },
     importMap: { baseDir: path.resolve(dirname) },
   },
-  collections: [Users, Media, Categories, Brands, Products, Posts, Pages, AuditLogs, Orders, StockMovements, Inquiries, RequestLogs],
+  collections: [
+    Users,
+    Media,
+    Categories,
+    Brands,
+    Products,
+    Posts,
+    Pages,
+    AuditLogs,
+    Orders,
+    InventoryVouchers,
+    StockMovements,
+    Suppliers,
+    Inquiries,
+    RequestLogs,
+  ],
   globals: [SiteSettings],
   editor: lexicalEditor(),
   secret,

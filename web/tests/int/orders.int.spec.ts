@@ -233,7 +233,7 @@ describe('orders', () => {
     expect((await movements(p.id)).filter((x) => x.reason === 'sale')).toHaveLength(1)
   })
 
-  it('order-driven stock change does not need a stockNote', async () => {
+  it('order-driven stock change writes a sale row and no manual adjustment', async () => {
     const p = await product({ stockQty: 4 })
     const o = await newOrder(p, 1)
     await expect(
@@ -301,23 +301,14 @@ describe('orders', () => {
     expect(s.status).toBe('shipping')
   })
 
-  it('manual stockQty edit logs movement', async () => {
+  it('stockQty does not change through a product update, so the ledger keeps only the initial row', async () => {
     const p = await product({ stockQty: 5 })
     await expect(
       payload.update({ collection: 'products', id: p.id, data: { stockQty: 8 }, overrideAccess: true, context: { skipRevalidate: true } }),
-    ).rejects.toThrow()
-    await payload.update({
-      collection: 'products',
-      id: p.id,
-      data: { stockQty: 8, stockNote: 'Nhập thêm' },
-      overrideAccess: true,
-      context: { skipRevalidate: true },
-    })
+    ).rejects.toMatchObject({ data: { errors: [{ message: 'Tồn kho chỉ đổi qua phiếu kho' }] } })
+    expect(await stockOf(p.id)).toBe(5)
     const m = (await movements(p.id)).filter((x) => x.reason === 'manual_adjust')
-    expect(m.map((x) => [x.qtyChange, x.note])).toEqual([
-      [5, 'Tồn ban đầu'],
-      [3, 'Nhập thêm'],
-    ])
+    expect(m.map((x) => [x.qtyChange, x.note])).toEqual([[5, 'Tồn ban đầu']])
   })
 
   it('lookup hides address and rejects wrong code', async () => {

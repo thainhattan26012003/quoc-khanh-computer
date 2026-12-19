@@ -4,8 +4,9 @@ import type { CollectionBeforeOperationHook, PayloadRequest, Where } from 'paylo
 import { dbOf } from './adjustStock'
 
 type Id = number | string
+type LockedTable = 'orders' | 'products' | 'inventory_vouchers'
 
-async function lock(req: PayloadRequest, table: 'orders' | 'products', ids: Id[], mode: 'UPDATE' | 'NO KEY UPDATE') {
+async function lock(req: PayloadRequest, table: LockedTable, ids: Id[], mode: 'UPDATE' | 'NO KEY UPDATE') {
   if (!ids.length) return
   await (await dbOf(req)).execute(sql`SELECT 1 FROM ${sql.raw(table)} WHERE id IN ${ids} ORDER BY id FOR ${sql.raw(mode)}`)
 }
@@ -37,7 +38,7 @@ async function productsOfOrders(req: PayloadRequest, orderIds: Id[], data: unkno
  * confirm (several orders, one transaction) and a single confirm take the same products in different
  * orders and Postgres aborts one of them as a deadlock.
  */
-export function lockRowsBeforeWrite(table: 'orders' | 'products'): CollectionBeforeOperationHook {
+export function lockRowsBeforeWrite(table: LockedTable): CollectionBeforeOperationHook {
   return async ({ args, collection, operation, req }) => {
     const { id, where, data } = args as { id?: Id; where?: Where; data?: unknown }
     if (operation === 'create') {
