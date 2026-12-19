@@ -83,6 +83,20 @@ Schema production đi qua **migration**, không dùng chế độ push.
 - **Không bao giờ dùng push trên production.** Push chỉ tự bật khi `NODE_ENV` khác `production` (dev/test); trên Vercel `NODE_ENV=production` nên tự tắt. Không chạy `pnpm dev` với `DATABASE_URL` production từ máy local. Các script chạy bằng `payload run` mà chạm DB thật (`purge:sample`, `check:launch`, `seed:sample:prod`) đã đặt sẵn `PAYLOAD_MIGRATING=true` để tắt push; nếu không, adapter Postgres sẽ push schema và ghi dòng `dev | -1` vào `payload_migrations`. `pnpm check:migrations` kiểm tra điều này (chạy `check:launch` trên DB đã migrate rồi đòi không có dòng `dev`). Riêng `pnpm seed:sample` (không hậu tố) dành cho DB dev, được phép push.
 - Bước build trên Vercel cần **kết nối được DB** (trang tĩnh đọc dữ liệu lúc build): chạy `migrate` xong rồi mới build, và `DATABASE_URL` có sẵn trong môi trường build.
 
+### Đợt "17 hiệu ứng" (nhánh `hieu-ung`): migrate trước khi build
+
+Bản này thêm cột `products.sale_ends_at` (ngày hết giá giảm). `pnpm build` dựng sẵn các trang có đọc cột này, nên build hoặc chạy bản mới trên DB **chưa migrate** sẽ hỏng (build lỗi, trang trả 500). Thứ tự bắt buộc khi triển khai bản này:
+
+1. **Sao lưu DB production** (Supabase: Database, Backups; hoặc `pg_dump`) và thử mở bản sao lưu.
+2. `pnpm payload migrate:status` với `DATABASE_URL` = chuỗi kết nối trực tiếp của DB production: xem migration nào còn chờ.
+3. `pnpm payload migrate` (cùng `DATABASE_URL` đó). Lệnh áp `20261218_102139_sale_ends_at`, và cả `20261218_060000_category_theme_accent` nếu DB còn thiếu. Chạy `migrate:status` lại: không còn dòng nào chờ.
+4. Rồi mới `pnpm build` và deploy (trên Vercel: deploy sau khi bước 3 xong).
+
+Ghi chú:
+- Cột mới cho phép rỗng: **quay lại bản code cũ mà giữ nguyên DB là an toàn** (code cũ không đọc cột này).
+- `down` của migration này **xóa cột** cùng mọi ngày hết giá đã nhập. Chỉ chạy `pnpm payload migrate:down` khi thật sự muốn bỏ dữ liệu đó; muốn quay lại thì chỉ cần deploy lại code cũ.
+- DB dev (chế độ push): `pnpm dev` tự thêm cột, không cần chạy migrate.
+
 ## 5. Vercel
 
 1. Import repo; **Root Directory = `web`**. Framework: Next.js. Build command mặc định theo `package.json` (`pnpm build`), package manager pnpm.
