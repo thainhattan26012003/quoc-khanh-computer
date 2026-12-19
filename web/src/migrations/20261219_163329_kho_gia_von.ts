@@ -127,12 +127,16 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "stock_movements" ALTER COLUMN "occurred_at" SET NOT NULL;`)
 
   // 2. Every product's ledger must add up to its stock: one reconciling row where it does not
-  //    (including products with stock but no ledger row at all).
+  //    (including products with stock but no ledger row at all). The row stands for stock that existed before anything
+  //    was tracked, so it opens the chain: 1 ms before the product's earliest row, or at the product's creation when it
+  //    has none. Dated at migration time instead, it would land after a tồn-đầu-kỳ voucher dated earlier (a "set"
+  //    voucher) and add the same units on top of it.
   await db.execute(sql`
   INSERT INTO "stock_movements" ("product_id", "qty_change", "reason", "note", "occurred_at")
-  SELECT p."id", p."stock_qty" - COALESCE(m."total", 0), 'manual_adjust'::"enum_stock_movements_reason", 'Đối chiếu khi chuyển đổi', now()
+  SELECT p."id", p."stock_qty" - COALESCE(m."total", 0), 'manual_adjust'::"enum_stock_movements_reason", 'Đối chiếu khi chuyển đổi',
+         COALESCE(m."first" - interval '1 millisecond', p."created_at")
   FROM "products" p
-  LEFT JOIN (SELECT "product_id", SUM("qty_change") AS "total" FROM "stock_movements" GROUP BY "product_id") m ON m."product_id" = p."id"
+  LEFT JOIN (SELECT "product_id", SUM("qty_change") AS "total", MIN("occurred_at") AS "first" FROM "stock_movements" GROUP BY "product_id") m ON m."product_id" = p."id"
   WHERE p."stock_qty" <> COALESCE(m."total", 0);`)
 
   // 3. Running quantity per product in (occurred_at, id) order; no cost is known for old rows.
