@@ -5,7 +5,8 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import config from '@/payload.config'
 import { reportEndpoint } from '@/endpoints/reports'
 import { loadLedger, loadLosses, loadSaleLines, purchaseInvoices } from '@/lib/inventory/reportData'
-import { grossProfit, missingCost, stockCard, stockSummary } from '@/lib/inventory/reports'
+import { getDashboardData } from '@/lib/admin/dashboard'
+import { grossProfit, missingCost, saleWarnings, stockCard, stockSummary } from '@/lib/inventory/reports'
 import { cancelVoucher, postVoucher } from '@/lib/inventory/vouchers'
 import type { User } from '@/payload-types'
 import { dayOnly, newProduct, postPurchase, vnDayAgo, type StaffUser } from '../helpers/inventory'
@@ -91,6 +92,7 @@ describe('inventory reports', () => {
     expect(later.opening.get(p.id)).toEqual({ qty: 12, value: 1_320_000 })
   })
 
+  const productAt = (id: number) => payload.findByID({ collection: 'products', id, depth: 0, overrideAccess: true })
   const missingOf = async (id: number) => (await loadLedger(payload, { ...period, productId: id })).costMissingIds.has(id)
 
   it('lists a product created with stock and no cost', async () => {
@@ -100,12 +102,36 @@ describe('inventory reports', () => {
     expect(missingCost(stockSummary(opening, rows, products), costMissingIds)).toEqual([p.sku])
   })
 
-  it('does not list a product whose sale from zero stock was settled by a later purchase', async () => {
+  it('does not list a product sold from zero stock, before or after the purchase that settles it', async () => {
     const p = await newProduct(payload, { allowPreorder: true })
     const o = await newOrder(p.id, 2)
     await payload.update({ collection: 'orders', id: o.id, data: { status: 'confirmed' }, overrideAccess: true })
-    expect(await missingOf(p.id)).toBe(true)
+    // No unit on hand is unpriced; the sale costed at 0 is lãi gộp's warning, not this one.
+    expect(await missingOf(p.id)).toBe(false)
     await postPurchase(payload, user, [{ product: p.id, qty: 5, unitCost: 100000 }])
+    expect(await missingOf(p.id)).toBe(false)
+  })
+
+  it('keeps listing unpriced stock after a priced purchase lands on it; an opening voucher with a price clears it', async () => {
+    const p = await newProduct(payload, { stockQty: 10 })
+    await postPurchase(payload, user, [{ product: p.id, qty: 5, unitCost: 100000 }])
+    // 15 units worth 500.000: the 10 old ones still count at 0 in the average.
+    expect(await productAt(p.id)).toMatchObject({ stockQty: 15, stockValue: 500000 })
+    expect(await missingOf(p.id)).toBe(true)
+    const dk = await payload.create({
+      collection: 'inventory-vouchers',
+      data: { type: 'opening', status: 'draft', docDate: dayOnly(vnDayAgo(0)), lines: [{ product: p.id, qty: 15, unitCost: 90000 }] } as never,
+      user,
+      overrideAccess: false,
+    })
+    await postVoucher(await staffReq(), dk.id)
+    expect(await missingOf(p.id)).toBe(false)
+  })
+
+  it('stops listing unpriced stock once it is all gone', async () => {
+    const p = await newProduct(payload, { stockQty: 2 })
+    expect(await missingOf(p.id)).toBe(true)
+    await writeOff(p.id, 2)
     expect(await missingOf(p.id)).toBe(false)
   })
 
@@ -146,6 +172,14 @@ describe('inventory reports', () => {
     const ws = wb.worksheets[0]
     expect(ws.getRow(4).getCell(1).value).toBe('Ngày')
     expect(ws.rowCount).toBeGreaterThanOrEqual(8)
+    // Unit costs: whole numbers print without a trailing separator ("110,000", not "110,000.").
+    let costs = 0
+    ws.getColumn(6).eachCell((c, r) => {
+      if (r <= 4 || typeof c.value !== 'number') return
+      costs += 1
+      expect(c.numFmt).toBe(Number.isInteger(c.value) ? '#,##0' : '#,##0.00')
+    })
+    expect(costs).toBeGreaterThan(0)
   })
 
   describe('gross profit and purchase invoices', () => {
@@ -158,7 +192,7 @@ describe('inventory reports', () => {
         overrideAccess: true,
       })
     const mine = async (id: number, group: 'product' | 'day' = 'product') => {
-      const lines = (await loadSaleLines(payload, { ...range, productId: id }))
+      const { lines } = await loadSaleLines(payload, { ...range, productId: id })
       return grossProfit(lines, { writeOff: 0, stocktakeDiff: 0 }, group)
     }
 
@@ -180,7 +214,7 @@ describe('inventory reports', () => {
       await postVoucher(await staffReq(), kt.id)
       const row = (await mine(p.id)).rows[0]
       expect(row).toMatchObject({ revenue: 10_000_000, cogs: 8_000_000, profit: 2_000_000 })
-      const lines = await loadSaleLines(payload, { ...range, productId: p.id })
+      const { lines } = await loadSaleLines(payload, { ...range, productId: p.id })
       expect(lines.map((l) => [l.kind, l.qty, l.revenue, l.cogs])).toEqual([
         ['sale', 2, 20_000_000, 16_000_000],
         ['customer_return', -1, -10_000_000, -8_000_000],
@@ -193,7 +227,7 @@ describe('inventory reports', () => {
       const o = await pricedOrder(p.id, 2, 1_100_000)
       await setStatus(o.id, 'confirmed')
       await setStatus(o.id, 'cancelled')
-      expect((await loadSaleLines(payload, { ...range, productId: p.id })).map((l) => l.kind)).toEqual(['sale', 'cancel_restore'])
+      expect((await loadSaleLines(payload, { ...range, productId: p.id })).lines.map((l) => l.kind)).toEqual(['sale', 'cancel_restore'])
       expect((await mine(p.id, 'day')).total).toMatchObject({ revenue: 0, cogs: 0, profit: 0, margin: null })
     })
 
@@ -223,12 +257,62 @@ describe('inventory reports', () => {
       const o = await pricedOrder(p.id, 2, 1_100_000)
       await setStatus(o.id, 'confirmed')
       await postPurchase(payload, user, [{ product: p.id, qty: 5, unitCost: 100_000 }])
-      const lines = await loadSaleLines(payload, { ...range, productId: p.id })
+      const { lines, costMissing } = await loadSaleLines(payload, { ...range, productId: p.id })
       expect(lines.map((l) => [l.kind, l.revenue, l.cogs])).toEqual([
         ['sale', 2_000_000, 0],
         ['cogs_adjust', 0, 200_000],
       ])
       expect((await mine(p.id)).total).toMatchObject({ revenue: 2_000_000, cogs: 200_000, profit: 1_800_000 })
+      expect((await mine(p.id)).cogsAdjust).toBe(200_000)
+      // The sale itself was costed at 0: lãi gộp says so.
+      expect(costMissing).toEqual({ rows: 1, skus: [p.sku] })
+    })
+
+    it('warns about sales costed at 0 before the opening voucher, on screen data, in the Excel file and on the dashboard', async () => {
+      const p = await newProduct(payload, { stockQty: 4, price: 1_100_000, vatRate: 10 })
+      const o = await pricedOrder(p.id, 1, 1_100_000)
+      const before = await getDashboardData(payload, new Date())
+      await setStatus(o.id, 'confirmed')
+      const sales = await loadSaleLines(payload, { ...range, productId: p.id })
+      expect(sales.costMissing).toEqual({ rows: 1, skus: [p.sku] })
+      expect(saleWarnings(sales)).toEqual([`Có 1 dòng bán chưa có giá vốn (giá vốn tính 0): ${p.sku}`])
+      expect((await getDashboardData(payload, new Date())).grossProfitCostMissing - before.grossProfitCostMissing).toBe(1)
+
+      const res = await call('lai-gop', { ...range, group: 'product' })
+      const wb = new ExcelJS.Workbook()
+      await wb.xlsx.load((await res.arrayBuffer()) as ArrayBuffer)
+      // The whole shop's period: other suites' sales may be listed first, so only the wording is checked.
+      expect(String(wb.worksheets[0].getRow(3).getCell(1).value)).toMatch(/^Có \d+ dòng bán chưa có giá vốn \(giá vốn tính 0\): /)
+    })
+
+    it('warns about a sale row whose order line is gone, instead of showing a silent 0 revenue', async () => {
+      const p = await newProduct(payload, { price: 1_100_000, vatRate: 10 })
+      const q = await newProduct(payload, { price: 1_100_000, vatRate: 10 })
+      await postPurchase(payload, user, [{ product: p.id, qty: 5, unitCost: 500_000 }, { product: q.id, qty: 5, unitCost: 500_000 }], vnDayAgo(2))
+      const o = await payload.create({
+        collection: 'orders',
+        data: {
+          source: 'store',
+          customerName: 'Khách',
+          payment: 'cod',
+          lines: [
+            { product: p.id, nameSnapshot: 'x', unitPrice: 1_100_000, qty: 1, vatRate: 10 },
+            { product: q.id, nameSnapshot: 'y', unitPrice: 1_100_000, qty: 1, vatRate: 10 },
+          ],
+        } as never,
+        overrideAccess: true,
+      })
+      await setStatus(o.id, 'confirmed')
+      // Staff remove q's line from the confirmed order: q's sale is restored, both rows now have no order line.
+      const saved = (await payload.findByID({ collection: 'orders', id: o.id, depth: 0, overrideAccess: true })).lines
+      await payload.update({ collection: 'orders', id: o.id, data: { lines: saved.filter((l) => l.product === p.id) } as never, overrideAccess: true })
+      const sales = await loadSaleLines(payload, { ...range, productId: q.id })
+      expect(sales.lines.map((l) => [l.kind, l.revenue])).toEqual([
+        ['sale', 0],
+        ['cancel_restore', 0],
+      ])
+      expect(sales.unmatched).toEqual({ rows: 2, orders: [o.code] })
+      expect((await loadSaleLines(payload, { ...range, productId: p.id })).unmatched.rows).toBe(0)
     })
 
     it('write-off and stocktake losses are summed per period', async () => {

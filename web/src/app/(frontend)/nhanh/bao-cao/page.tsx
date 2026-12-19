@@ -6,7 +6,7 @@ import { Suspense } from 'react'
 import { getPayload } from 'payload'
 
 import { loadLedger, loadLosses, loadSaleLines, purchaseInvoices } from '@/lib/inventory/reportData'
-import { grossProfit, missingCost, PROFIT_GROUP_LABEL, PROFIT_GROUPS, profitGroupOf, missingCostText, parsePeriod, stockCard, stockSummary, type StockCardLine, type StockSummaryRow } from '@/lib/inventory/reports'
+import { grossProfit, missingCost, PROFIT_GROUP_LABEL, PROFIT_GROUPS, profitGroupOf, missingCostText, parsePeriod, saleWarnings, stockCard, stockSummary, type StockCardLine, type StockSummaryRow } from '@/lib/inventory/reports'
 
 import { Invoices, Profit } from './ProfitTables'
 import { ReportFilters } from './ReportFilters'
@@ -149,6 +149,7 @@ async function ReportContent({ searchParams }: { searchParams: Promise<SearchPar
 
   let body: React.ReactNode = null
   let warning: string[] = []
+  let notes: string[] = []
   let download: string | null = null
   let heading = ''
   let picker: React.ReactNode = null
@@ -160,8 +161,9 @@ async function ReportContent({ searchParams }: { searchParams: Promise<SearchPar
     body = <Nxt rows={summary} />
     download = excelHref()
   } else if (tab === 'lai-gop') {
-    const [lines, losses] = await Promise.all([loadSaleLines(payload, { from, to }), loadLosses(payload, { from, to })])
-    body = <Profit data={grossProfit(lines, losses, group)} groupLabel={PROFIT_GROUP_LABEL[group]} />
+    const [sales, losses] = await Promise.all([loadSaleLines(payload, { from, to }), loadLosses(payload, { from, to })])
+    notes = saleWarnings(sales)
+    body = <Profit data={grossProfit(sales.lines, losses, group)} groupLabel={PROFIT_GROUP_LABEL[group]} />
     download = excelHref({ group })
     picker = (
       <nav aria-label="Gộp lãi gộp theo" className={styles.tabs}>
@@ -254,6 +256,11 @@ async function ReportContent({ searchParams }: { searchParams: Promise<SearchPar
           Còn {warning.length} sản phẩm chưa có giá vốn đầu kỳ: {missingCostText(warning)}
         </p>
       )}
+      {notes.map((n) => (
+        <p key={n} className={styles.warn} role="status">
+          {n}
+        </p>
+      ))}
       {download && (
         <p style={{ margin: 0 }}>
           <a className={styles.btn} href={download}>

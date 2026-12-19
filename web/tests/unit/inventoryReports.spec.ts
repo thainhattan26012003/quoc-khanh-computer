@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { grossProfit, missingCost, missingCostText, parsePeriod, stockCard, stockSummary, type LedgerRow, type Opening, type SaleLine } from '@/lib/inventory/reports'
+import { grossProfit, missingCost, missingCostText, parsePeriod, saleWarnings, stockCard, stockSummary, type LedgerRow, type Opening, type SaleLine } from '@/lib/inventory/reports'
 
 const P = { id: 1, sku: 'A1', name: 'Hàng A' }
 const row = (over: Partial<LedgerRow>): LedgerRow => ({
@@ -166,9 +166,11 @@ describe('grossProfit', () => {
     expect(grossProfit([line({}), line({ productId: 2, productName: 'Hàng B' })], none, 'product').rows).toHaveLength(2)
   })
 
-  it('a cogs_adjust line lowers profit without revenue', () => {
-    const r = grossProfit([line({}), line({ kind: 'cogs_adjust', qty: 0, revenue: 0, cogs: 50_000 })], none, 'day')
-    expect(r.total).toMatchObject({ revenue: 1_000_000, cogs: 850_000, profit: 150_000 })
+  it('a cogs_adjust line lowers profit without revenue, and is shown as its own share of the cost', () => {
+    const r = grossProfit([line({}), line({ kind: 'cogs_adjust', qty: 0, revenue: 0, cogs: 50_000 }), line({ kind: 'cogs_adjust', qty: 0, revenue: 0, cogs: -20_000 })], none, 'day')
+    expect(r.total).toMatchObject({ revenue: 1_000_000, cogs: 830_000, profit: 170_000 })
+    expect(r.cogsAdjust).toBe(30_000)
+    expect(grossProfit([line({})], none, 'product').cogsAdjust).toBe(0)
   })
 
   it('margin is null with no revenue; afterLosses takes off write-off and stocktake shortage', () => {
@@ -177,5 +179,18 @@ describe('grossProfit', () => {
     expect(r.total.margin).toBeNull()
     expect(r.afterLosses).toBe(-50_000 - 10_000 + 4_000)
     expect(grossProfit([], none, 'day')).toMatchObject({ rows: [], afterLosses: 0 })
+  })
+})
+
+describe('saleWarnings', () => {
+  it('says nothing when every sale has a cost and an order line', () => {
+    expect(saleWarnings({ costMissing: { rows: 0, skus: [] }, unmatched: { rows: 0, orders: [] } })).toEqual([])
+  })
+
+  it('counts rows and names SKUs or order codes', () => {
+    expect(saleWarnings({ costMissing: { rows: 3, skus: ['A1', 'B2'] }, unmatched: { rows: 1, orders: ['DH1'] } })).toEqual([
+      'Có 3 dòng bán chưa có giá vốn (giá vốn tính 0): A1, B2',
+      'Có 1 dòng bán không còn dòng đơn tương ứng (doanh thu tính 0): DH1',
+    ])
   })
 })

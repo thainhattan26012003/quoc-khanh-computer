@@ -40,6 +40,11 @@ export async function DashboardBlocks({ payload }: ServerProps) {
           <h3>Lãi gộp tháng này</h3>
           <p className={s.big}>{formatVnd(d.grossProfitMonth)}</p>
           <p className={s.sub}>doanh thu chưa VAT trừ giá vốn</p>
+          {d.grossProfitCostMissing > 0 && (
+            <p className={`${s.sub} ${s.low}`}>
+              {d.grossProfitCostMissing} dòng bán chưa có giá vốn (tính 0): số này cao hơn thực tế
+            </p>
+          )}
         </div>
         <div className={s.card}>
           <h3>Sắp hết hàng</h3>

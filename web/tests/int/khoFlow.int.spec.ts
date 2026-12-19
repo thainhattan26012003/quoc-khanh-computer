@@ -86,14 +86,14 @@ describe('kho: one product through every movement, all books agree', () => {
     expect([lines.at(-1)?.balanceQty, lines.at(-1)?.balanceValue], 'thẻ kho closing = product').toEqual([prod.stockQty, prod.stockValue])
     expect(lines.reduce((s, l) => s + l.inValue - l.outValue, 0), 'thẻ kho Σ in − out = NXT in − out').toBe(nxt!.inValue - nxt!.outValue)
 
-    const sale = await loadSaleLines(payload, { from, to, productId: p.id })
+    const { lines: sale } = await loadSaleLines(payload, { from, to, productId: p.id })
     const profit = grossProfit(sale, await loadLosses(payload, { from, to, productId: p.id }), 'day')
     // Same rows, other grouping: the totals do not depend on how lãi gộp is grouped.
     expect(grossProfit(sale, { writeOff: 0, stocktakeDiff: 0 }, 'product').total).toEqual({ ...profit.total })
 
     const now = new Date()
     const month = { from: vnDay(vnBoundaries(now).monthStart), to: vnDay(now) }
-    const monthProfit = grossProfit(await loadSaleLines(payload, { ...month, productId: p.id }), { writeOff: 0, stocktakeDiff: 0 }, 'month').total.profit
+    const monthProfit = grossProfit((await loadSaleLines(payload, { ...month, productId: p.id })).lines, { writeOff: 0, stocktakeDiff: 0 }, 'month').total.profit
     const dash = await getDashboardData(payload, now)
     expect(dash.grossProfitMonth - dashBefore.grossProfitMonth, 'dashboard lãi gộp tháng = lãi gộp of this product').toBe(monthProfit)
     expect(dash.inventoryValue - dashBefore.inventoryValue, 'dashboard giá trị tồn = product stockValue').toBe(prod.stockValue)

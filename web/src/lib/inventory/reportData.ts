@@ -1,5 +1,5 @@
 /**
- * Nạp sổ kho cho báo cáo: chỉ dòng chưa hủy (cancelled = false), thứ tự (occurred_at, id).
+ * Nạp sổ kho cho báo cáo: chỉ dòng chưa hủy (cancelled IS NOT TRUE), thứ tự (occurred_at, id).
  * Tồn đầu mỗi sản phẩm là qtyAfter/valueAfter của dòng cuối trước 00:00 ngày `from` (giờ VN).
  */
 import { sql } from '@payloadcms/db-postgres/drizzle'
@@ -7,7 +7,7 @@ import type { Payload } from 'payload'
 
 import { dbOf } from './ledger'
 import { roundVnd } from './valuation'
-import type { InvoiceRow, LedgerRow, Opening, SaleLine } from './reports'
+import type { InvoiceRow, LedgerRow, Opening, SaleData, SaleLine } from './reports'
 import { exVat } from './vat'
 import { vnDay } from './voucherTypes'
 import type { MovementKind } from './valuation'
@@ -47,7 +47,7 @@ export async function loadLedger(payload: Payload, q: LedgerQuery): Promise<Ledg
   const { rows: openRows } = await db.execute(sql`
     SELECT DISTINCT ON (m.product_id) m.product_id, m.qty_after, m.value_after
     FROM stock_movements m
-    WHERE m.cancelled = false AND ${who} AND m.occurred_at < ${fromAt}::timestamptz
+    WHERE m.cancelled IS NOT TRUE AND ${who} AND m.occurred_at < ${fromAt}::timestamptz
     ORDER BY m.product_id, m.occurred_at DESC, m.id DESC`)
   const opening: Opening = new Map()
   for (const r of openRows) opening.set(num(r.product_id, 'product_id'), { qty: numOr0(r.qty_after, 'qty_after'), value: numOr0(r.value_after, 'value_after') })
@@ -61,7 +61,7 @@ export async function loadLedger(payload: Payload, q: LedgerQuery): Promise<Ledg
     LEFT JOIN categories c ON c.id = p.category_id
     LEFT JOIN inventory_vouchers v ON v.id = m.voucher_id
     LEFT JOIN orders o ON o.id = m.order_id
-    WHERE m.cancelled = false AND ${who}
+    WHERE m.cancelled IS NOT TRUE AND ${who}
       AND m.occurred_at >= ${fromAt}::timestamptz AND m.occurred_at < ${toAt}::timestamptz
     ORDER BY m.occurred_at, m.id`)
   const rows: LedgerRow[] = (moves as Row[]).map((r) => ({
@@ -92,16 +92,21 @@ export async function loadLedger(payload: Payload, q: LedgerQuery): Promise<Ledg
     for (const p of ps) products.push({ id: num(p.id, 'id'), sku: String(p.sku), name: String(p.name) })
   }
 
-  // Cost missing: the product's last live row up to the end of the period lacks a cost (flagged, or stock with no value).
-  // An older flagged row does not count: a later purchase settles it through cogsAdjust and leaves the old flag set.
+  // Cost missing: some units on hand at the end of the period came in at an unknown cost. Walking a product's live rows,
+  // an inflow flagged cost_missing (legacy stock, a product created with stock, an opening at 0) raises the flag; an
+  // opening with a price, or stock down to zero or below, clears it. A purchase on top of unpriced units does not:
+  // they stay at 0 inside the average. A sale from zero stock is an outflow, so a preorder never raises it (lãi gộp
+  // warns about that sale instead).
   const { rows: missing } = await db.execute(sql`
     SELECT product_id FROM (
-      SELECT DISTINCT ON (m.product_id) m.product_id, m.cost_missing, m.qty_after, m.value_after
+      SELECT DISTINCT ON (m.product_id) m.product_id,
+             (m.qty_after > 0 AND NOT (m.reason = 'opening' AND COALESCE(m.unit_cost, 0) > 0)) AS flagged
       FROM stock_movements m
-      WHERE m.cancelled = false AND ${who} AND m.occurred_at < ${toAt}::timestamptz
+      WHERE m.cancelled IS NOT TRUE AND ${who} AND m.occurred_at < ${toAt}::timestamptz
+        AND (m.qty_after <= 0 OR (m.reason = 'opening' AND COALESCE(m.unit_cost, 0) > 0) OR (m.cost_missing AND m.qty_change > 0))
       ORDER BY m.product_id, m.occurred_at DESC, m.id DESC
     ) last
-    WHERE last.cost_missing = true OR (last.qty_after <> 0 AND last.value_after = 0)`)
+    WHERE last.flagged`)
   const costMissingIds = new Set(missing.map((r) => num(r.product_id, 'product_id')))
 
   return { opening, rows, products, costMissingIds }
@@ -117,16 +122,19 @@ const z = (x: number) => x + 0
  * Dòng bán cho báo cáo lãi gộp: dòng sổ chưa hủy `sale`, `cancel_restore`, `customer_return` trong kỳ, nối dòng đơn.
  * Đơn giá = bình quân theo số lượng các dòng đơn của sản phẩm đó trong đơn (đã gồm VAT); doanh thu = exVat(đơn giá × SL, vatRate dòng đơn).
  * Dòng sổ nào có cogsAdjust ≠ 0 thêm một dòng `cogs_adjust` (doanh thu 0, giá vốn −cogsAdjust).
+ * Kèm hai cảnh báo: dòng bán tính giá vốn 0 vì chưa có giá vốn, và dòng sổ của đơn không còn dòng đơn cho sản phẩm đó
+ * (doanh thu tính 0).
  */
-export async function loadSaleLines(payload: Payload, q: PeriodQuery): Promise<SaleLine[]> {
+export async function loadSaleLines(payload: Payload, q: PeriodQuery): Promise<SaleData> {
   const db = await dbOf({ payload } as Parameters<typeof dbOf>[0])
   const who = q.productId === undefined ? sql`TRUE` : sql`m.product_id = ${q.productId}`
   const { rows: moves } = await db.execute(sql`
-    SELECT m.product_id, p.name, c.name AS category, ${isoOf('m.occurred_at')} AS occurred_at, m.reason,
-           m.qty_change, m.value_change, m.cogs_adjust, m.order_id
+    SELECT m.product_id, p.sku, p.name, c.name AS category, ${isoOf('m.occurred_at')} AS occurred_at, m.reason,
+           m.qty_change, m.value_change, m.cogs_adjust, m.order_id, m.cost_missing, o.code AS order_code
     FROM stock_movements m
     JOIN products p ON p.id = m.product_id
     LEFT JOIN categories c ON c.id = p.category_id
+    LEFT JOIN orders o ON o.id = m.order_id
     WHERE m.cancelled IS NOT TRUE AND ${who}
       AND m.occurred_at >= ${startOf(q.from)}::timestamptz AND m.occurred_at < ${endOf(q.to)}::timestamptz
       AND (m.reason IN ('sale', 'cancel_restore', 'customer_return') OR COALESCE(m.cogs_adjust, 0) <> 0)
@@ -147,7 +155,12 @@ export async function loadSaleLines(payload: Payload, q: PeriodQuery): Promise<S
     }
   }
 
-  const out: SaleLine[] = []
+  const lines: SaleLine[] = []
+  const costMissing = { rows: 0, skus: [] as string[] }
+  const unmatched = { rows: 0, orders: [] as string[] }
+  const note = (list: string[], v: string) => {
+    if (!list.includes(v)) list.push(v)
+  }
   for (const r of moves as Row[]) {
     const base = {
       occurredAt: String(r.occurred_at),
@@ -161,12 +174,20 @@ export async function loadSaleLines(payload: Payload, q: PeriodQuery): Promise<S
       const info = r.order_id == null ? undefined : price.get(`${num(r.order_id, 'order_id')}:${base.productId}`)
       const unit = info && info.qty > 0 ? info.gross / info.qty : 0
       const revenue = exVat(unit * Math.abs(qty), info?.rate ?? 0)
-      out.push({ ...base, kind: reason as SaleLine['kind'], qty, revenue: qty < 0 ? z(0 - revenue) : revenue, cogs: z(0 - numOr0(r.value_change, 'value_change')) })
+      lines.push({ ...base, kind: reason as SaleLine['kind'], qty, revenue: qty < 0 ? z(0 - revenue) : revenue, cogs: z(0 - numOr0(r.value_change, 'value_change')) })
+      if (reason === 'sale' && r.cost_missing === true) {
+        costMissing.rows += 1
+        note(costMissing.skus, String(r.sku))
+      }
+      if (r.order_id != null && qty !== 0 && !(info && info.qty > 0)) {
+        unmatched.rows += 1
+        note(unmatched.orders, r.order_code == null ? `#${num(r.order_id, 'order_id')}` : String(r.order_code))
+      }
     }
     const adjust = numOr0(r.cogs_adjust, 'cogs_adjust')
-    if (adjust !== 0) out.push({ ...base, kind: 'cogs_adjust', qty: 0, revenue: 0, cogs: z(0 - adjust) })
+    if (adjust !== 0) lines.push({ ...base, kind: 'cogs_adjust', qty: 0, revenue: 0, cogs: z(0 - adjust) })
   }
-  return out
+  return { lines, costMissing, unmatched }
 }
 
 /** Xuất hủy và chênh lệch kiểm kê trong kỳ (chỉ dòng chưa hủy): `writeOff` = −Σ giá trị xuất hủy, `stocktakeDiff` = −Σ giá trị kiểm kê (thiếu dương, thừa âm). */

@@ -1,4 +1,4 @@
-import type { InvoiceRow, ProfitRow } from '@/lib/inventory/reports'
+import { COGS_ADJUST_LABEL, type GrossProfit, type InvoiceRow, type ProfitRow } from '@/lib/inventory/reports'
 
 import styles from './ReportPage.module.css'
 
@@ -7,10 +7,8 @@ const pct = new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDi
 const fmt = (n: number) => nf.format(n)
 const margin = (m: number | null) => (m === null ? '–' : pct.format(m))
 
-type Profit = { rows: ProfitRow[]; total: ProfitRow; writeOff: number; stocktakeDiff: number; afterLosses: number }
-
 /** Lãi gộp: doanh thu chưa VAT − giá vốn, kèm hao hụt (xuất hủy, thiếu kiểm kê) ở cuối bảng. */
-export function Profit({ data, groupLabel }: { data: Profit; groupLabel: string }) {
+export function Profit({ data, groupLabel }: { data: GrossProfit; groupLabel: string }) {
   const { rows, total } = data
   const cells = (r: ProfitRow) =>
     [fmt(r.revenue), fmt(r.cogs), fmt(r.profit), margin(r.margin)].map((t, i) => (
@@ -49,6 +47,13 @@ export function Profit({ data, groupLabel }: { data: Profit; groupLabel: string 
             <td>{total.label}</td>
             {cells(total)}
           </tr>
+          {data.cogsAdjust !== 0 && (
+            <tr>
+              <td colSpan={2}>Trong đó: {COGS_ADJUST_LABEL}</td>
+              <td className={styles.num}>{fmt(data.cogsAdjust)}</td>
+              <td colSpan={2} />
+            </tr>
+          )}
           <tr>
             <td colSpan={3}>Trừ: xuất hủy</td>
             <td className={styles.num}>{fmt(data.writeOff)}</td>

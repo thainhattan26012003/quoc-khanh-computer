@@ -197,6 +197,23 @@ export type SaleLine = {
   cogs: number
 }
 
+/** Dòng bán của một kỳ và hai cảnh báo đi kèm (reportData.loadSaleLines). */
+export type SaleData = {
+  lines: SaleLine[]
+  /** Dòng `sale` tính giá vốn 0 vì lúc bán chưa có giá vốn; `skus` không lặp, theo thứ tự gặp. */
+  costMissing: { rows: number; skus: string[] }
+  /** Dòng bán, hoàn, trả của đơn không còn dòng đơn cho sản phẩm đó: doanh thu tính 0. `orders`: mã đơn, không lặp. */
+  unmatched: { rows: number; orders: string[] }
+}
+
+/** Các dòng cảnh báo của báo cáo lãi gộp (màn hình và file Excel). */
+export function saleWarnings(d: Pick<SaleData, 'costMissing' | 'unmatched'>): string[] {
+  const out: string[] = []
+  if (d.costMissing.rows > 0) out.push(`Có ${d.costMissing.rows} dòng bán chưa có giá vốn (giá vốn tính 0): ${missingCostText(d.costMissing.skus)}`)
+  if (d.unmatched.rows > 0) out.push(`Có ${d.unmatched.rows} dòng bán không còn dòng đơn tương ứng (doanh thu tính 0): ${missingCostText(d.unmatched.orders)}`)
+  return out
+}
+
 export type ProfitRow = { key: string; label: string; revenue: number; cogs: number; profit: number; margin: number | null }
 export type ProfitGroup = 'day' | 'month' | 'product' | 'category'
 
@@ -210,12 +227,18 @@ export const UNCATEGORISED = 'Chưa phân loại'
 
 const marginOf = (revenue: number, profit: number) => (revenue === 0 ? null : profit / revenue)
 
+export type GrossProfit = {
+  rows: ProfitRow[]
+  total: ProfitRow
+  /** Phần giá vốn trong `total.cogs` là điều chỉnh giá vốn tồn âm (dòng `cogs_adjust`). */
+  cogsAdjust: number
+  writeOff: number
+  stocktakeDiff: number
+  afterLosses: number
+}
+
 /** Lãi gộp = doanh thu chưa VAT − giá vốn, gộp theo ngày/tháng (giờ VN), sản phẩm hoặc danh mục. */
-export function grossProfit(
-  lines: SaleLine[],
-  extra: { writeOff: number; stocktakeDiff: number },
-  group: ProfitGroup,
-): { rows: ProfitRow[]; total: ProfitRow; writeOff: number; stocktakeDiff: number; afterLosses: number } {
+export function grossProfit(lines: SaleLine[], extra: { writeOff: number; stocktakeDiff: number }, group: ProfitGroup): GrossProfit {
   const by = new Map<string, ProfitRow>()
   for (const l of lines) {
     const day = vnDay(l.occurredAt)
@@ -245,7 +268,8 @@ export function grossProfit(
   const cogs = z(rows.reduce((a, r) => a + r.cogs, 0))
   const profit = z(revenue - cogs)
   const total: ProfitRow = { key: 'total', label: 'Tổng cộng', revenue, cogs, profit, margin: marginOf(revenue, profit) }
-  return { rows, total, writeOff: extra.writeOff, stocktakeDiff: extra.stocktakeDiff, afterLosses: z(profit - extra.writeOff - extra.stocktakeDiff) }
+  const cogsAdjust = z(lines.reduce((a, l) => (l.kind === 'cogs_adjust' ? a + l.cogs : a), 0))
+  return { rows, total, cogsAdjust, writeOff: extra.writeOff, stocktakeDiff: extra.stocktakeDiff, afterLosses: z(profit - extra.writeOff - extra.stocktakeDiff) }
 }
 
 export type InvoiceRow = {

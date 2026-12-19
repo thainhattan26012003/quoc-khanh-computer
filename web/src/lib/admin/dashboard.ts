@@ -13,6 +13,8 @@ export type DashboardData = {
   inventoryValue: number
   /** Lãi gộp từ đầu tháng (giờ VN) đến nay: doanh thu chưa VAT − giá vốn. */
   grossProfitMonth: number
+  /** Dòng bán trong tháng tính giá vốn 0 vì chưa có giá vốn: lãi gộp tháng này cao hơn thực tế. */
+  grossProfitCostMissing: number
   lowStock: { id: number | string; name: string; stockQty: number }[]
   topSellers: { id: number | string; name: string; qty: number }[]
 }
@@ -94,7 +96,8 @@ export async function getDashboardData(payload: Payload, now: Date): Promise<Das
     revenueToday,
     revenueMonth,
     inventoryValue: stock.docs.reduce((sum, p) => sum + (p.stockValue ?? 0), 0),
-    grossProfitMonth: grossProfit(saleLines, { writeOff: 0, stocktakeDiff: 0 }, 'month').total.profit,
+    grossProfitMonth: grossProfit(saleLines.lines, { writeOff: 0, stocktakeDiff: 0 }, 'month').total.profit,
+    grossProfitCostMissing: saleLines.costMissing.rows,
     lowStock,
     topSellers,
   }

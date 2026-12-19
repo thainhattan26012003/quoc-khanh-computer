@@ -2,7 +2,7 @@ import type { Endpoint } from 'payload'
 
 import { bangKeMuaVaoWorkbook, laiGopWorkbook, nhapXuatTonWorkbook, theKhoWorkbook } from '@/lib/excel/reportSheets'
 import { loadLedger, loadLosses, loadSaleLines, purchaseInvoices } from '@/lib/inventory/reportData'
-import { grossProfit, parsePeriod, profitGroupOf, stockCard, stockSummary } from '@/lib/inventory/reports'
+import { grossProfit, parsePeriod, profitGroupOf, saleWarnings, stockCard, stockSummary } from '@/lib/inventory/reports'
 import { company } from '@/lib/inventory/printData'
 import { json } from './shared'
 
@@ -44,8 +44,8 @@ export const reportEndpoint: Endpoint = {
       const rawGroup = first(req.query?.group)
       const group = profitGroupOf(rawGroup)
       if (!group) return json({ error: 'bad_request', message: 'group phải là day, month, product hoặc category' }, 400)
-      const [lines, losses] = await Promise.all([loadSaleLines(req.payload, { from, to }), loadLosses(req.payload, { from, to })])
-      const wb = laiGopWorkbook(legalName, from, to, group, grossProfit(lines, losses, group))
+      const [sales, losses] = await Promise.all([loadSaleLines(req.payload, { from, to }), loadLosses(req.payload, { from, to })])
+      const wb = laiGopWorkbook(legalName, from, to, group, grossProfit(sales.lines, losses, group), saleWarnings(sales))
       return xlsx((await wb.xlsx.writeBuffer()) as ArrayBuffer, `lai-gop_${group}_${from}_${to}.xlsx`)
     }
 

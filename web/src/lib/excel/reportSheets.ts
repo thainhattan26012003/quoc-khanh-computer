@@ -1,7 +1,7 @@
 import ExcelJS from 'exceljs'
 
 import { escapeCell } from './rowToProduct'
-import { PROFIT_GROUP_LABEL, type InvoiceRow, type ProfitGroup, type ProfitRow, type StockCardLine, type StockSummaryRow } from '@/lib/inventory/reports'
+import { COGS_ADJUST_LABEL, PROFIT_GROUP_LABEL, type GrossProfit, type InvoiceRow, type ProfitGroup, type ProfitRow, type StockCardLine, type StockSummaryRow } from '@/lib/inventory/reports'
 
 type Cell = string | number | null
 type Column = { header: string; width: number; money?: boolean }
@@ -10,6 +10,8 @@ export type SheetSpec = {
   company: string
   /** Dòng 2: tên báo cáo và kỳ. */
   title: string
+  /** Dòng 3: cảnh báo về số liệu (để trống khi không có). */
+  note?: string
   columns: Column[]
   rows: Cell[][]
   /** Dòng tổng: nhãn ở cột đầu, số ở các cột chỉ định (chỉ số cột, từ 0). */
@@ -25,7 +27,8 @@ export function buildSheet(spec: SheetSpec): ExcelJS.Workbook {
   const ws = wb.addWorksheet(spec.sheet)
   ws.addRow([escapeCell(spec.company)])
   ws.addRow([spec.title])
-  ws.addRow([])
+  ws.addRow(spec.note ? [escapeCell(spec.note)] : [])
+  if (spec.note) ws.getRow(3).font = { italic: true, color: { argb: 'FFB91C1C' } }
   ws.addRow(spec.columns.map((c) => c.header))
   ws.getRow(1).font = { bold: true, size: 13 }
   ws.getRow(2).font = { bold: true }
@@ -105,7 +108,11 @@ export function theKhoWorkbook(
     ],
     totals: [null, null, 'Tổng cộng', sum(lines.map((l) => l.inQty)), sum(lines.map((l) => l.outQty)), null, sum(lines.map((l) => l.inValue)), sum(lines.map((l) => l.outValue)), lines.at(-1)?.balanceQty ?? open.qty, lines.at(-1)?.balanceValue ?? open.value],
   })
-  wb.worksheets[0].getColumn(6).numFmt = '#,##0.##'
+  // Unit costs carry up to 2 decimals: whole numbers without a trailing separator, the rest with 2 places.
+  const ws = wb.worksheets[0]
+  ws.getColumn(6).eachCell((cell, row) => {
+    if (row > 4 && typeof cell.value === 'number') cell.numFmt = Number.isInteger(cell.value) ? '#,##0' : '#,##0.00'
+  })
   return wb
 }
 
@@ -114,7 +121,8 @@ export function laiGopWorkbook(
   from: string,
   to: string,
   group: ProfitGroup,
-  result: { rows: ProfitRow[]; total: ProfitRow; writeOff: number; stocktakeDiff: number; afterLosses: number },
+  result: GrossProfit,
+  warnings: string[] = [],
 ): ExcelJS.Workbook {
   const row = (r: ProfitRow): Cell[] => [escapeCell(r.label), r.revenue, r.cogs, r.profit, r.margin]
   const wb = buildSheet({
@@ -128,11 +136,13 @@ export function laiGopWorkbook(
       { header: 'Lãi gộp', width: 20, money: true },
       { header: 'Tỷ suất lãi gộp', width: 14 },
     ],
+    note: warnings.length ? warnings.join('. ') : undefined,
     rows: result.rows.map(row),
     totals: row(result.total),
   })
   const ws = wb.worksheets[0]
   ws.getColumn(5).numFmt = '0.0%'
+  if (result.cogsAdjust !== 0) ws.addRow([`Trong đó: ${COGS_ADJUST_LABEL}`, null, result.cogsAdjust])
   ws.addRow([])
   for (const [label, value] of [
     ['Trừ: xuất hủy', result.writeOff],
