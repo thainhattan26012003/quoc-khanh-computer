@@ -53,15 +53,21 @@ export default async function HomePage() {
   const tops = tree.slice(0, 6)
   const accentTop = tree.find((n) => n.theme === 'accent') ?? firstAccent(tree)
   const groups = tops.map((n) => ({ id: n.id, ids: subtreeIds(n) }))
-  // The gear tile needs the accent category's cover even when that category is not one of the six tiles.
-  const coverGroups = accentTop && !tops.includes(accentTop) ? [...groups, { id: accentTop.id, ids: subtreeIds(accentTop) }] : groups
-  const [gaming, covers, counts] = await Promise.all([getGamingProducts(accentIds(tree)), getCategoryCovers(coverGroups), getCategoryCounts(groups)])
+  const accent = new Set(accentIds(tree))
+  // Covers come in two kinds. A tile's own light categories give a plain cover (product shot, blended into the tile
+  // colour). Accent (gaming) products are often shot on a dark backdrop, so their covers, keyed `accent:<id>`, are only
+  // ever shown in a light frame: the gear tile, the gaming band, and a category tile with no light cover of its own.
+  const coverGroups = [
+    ...tops.map((n) => ({ id: n.id, ids: subtreeIds(n).filter((id) => !accent.has(id)) })),
+    ...[...new Set([...tops, ...(accentTop ? [accentTop] : [])])].map((n) => ({ id: `accent:${n.id}`, ids: subtreeIds(n).filter((id) => accent.has(id)) })),
+  ].filter((g) => g.ids.length > 0)
+  const [gaming, covers, counts] = await Promise.all([getGamingProducts([...accent]), getCategoryCovers(coverGroups), getCategoryCounts(groups)])
   const maps = mapsDirectionsUrl(settings.address)
   const greeting = settings.zaloGreeting
   const heroFact = [settings.address && `Cửa hàng tại ${settings.address}`, settings.openingHours && `Mở cửa ${settings.openingHours}`].filter(Boolean).join(' · ')
   const dealCards = deals.map(toCard)
   const topSeller = featured.best[0]
-  const gearPic = accentTop ? (covers[accentTop.id] ?? null) : null
+  const gearPic = accentTop ? (covers[`accent:${accentTop.id}`] ?? null) : null
   const bento = {
     deal: dealCards[0] ?? (topSeller ? toCard(topSeller) : null),
     build: cheapestBuild(prebuilt),
@@ -98,19 +104,29 @@ export default async function HomePage() {
         </h2>
         <ul className={styles.cats}>
           {tops.map((c, i) => {
+            // The category's own image or a light cover blends into the tile; an accent cover only appears framed.
             const pic = c.image ?? covers[c.id]
+            const framed = pic ? null : covers[`accent:${c.id}`]
             return (
               <li key={c.id}>
-                <Link className={styles.cat} href={categoryHref(c, tree)} style={{ '--tint': `var(--c-tint-${(i % 6) + 1})` } as CSSProperties}>
-                  <span className={styles.catPic}>
-                    {pic ? (
-                      <Image className={styles.catImg} src={pic} alt="" fill sizes="(min-width: 1100px) 140px, 25vw" />
-                    ) : (
-                      <span className={styles.catPh} aria-hidden="true">
-                        <ImageSquare size={40} weight="light" />
-                      </span>
-                    )}
-                  </span>
+                <Link
+                  className={framed ? `${styles.cat} stageLiftOnHover` : styles.cat}
+                  href={categoryHref(c, tree)}
+                  style={{ '--tint': `var(--c-tint-${(i % 6) + 1})` } as CSSProperties}
+                >
+                  {framed ? (
+                    <Stage className={styles.catFrame} src={framed} alt="" sizes="(min-width: 1100px) 120px, 22vw" />
+                  ) : (
+                    <span className={styles.catPic}>
+                      {pic ? (
+                        <Image className={styles.catImg} src={pic} alt="" fill sizes="(min-width: 1100px) 140px, 25vw" />
+                      ) : (
+                        <span className={styles.catPh} aria-hidden="true">
+                          <ImageSquare size={40} weight="light" />
+                        </span>
+                      )}
+                    </span>
+                  )}
                   <span className={styles.catName}>
                     {c.name}
                     <ArrowRight size={16} aria-hidden="true" />

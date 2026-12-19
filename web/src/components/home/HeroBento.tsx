@@ -3,7 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
 
-import type { StageTint } from '@/components/store/Stage'
+import { Stage, type StageTint } from '@/components/store/Stage'
 import { bentoLayout, isDeal, savingOf } from '@/lib/domain/effects'
 import { formatVnd } from '@/lib/domain/money'
 import type { CardProduct } from '@/lib/domain/types'
@@ -28,8 +28,9 @@ export const bentoShows = (props: Props): boolean => layoutOf(props) !== null
 const tileStyle = (tint: StageTint, i: number) => ({ '--tint': `var(--c-tint-${tint})`, '--i': i }) as CSSProperties
 
 /**
- * The product shot straight on the tile with a floor shadow (the mock's stage, effect 2). Not the shared Stage: its
- * size container is its own stacking context, so `multiply` could not reach the tile colour and the spotlight behind.
+ * A product shot (white background) straight on the tile with a floor shadow (the mock's stage, effect 2): `multiply`
+ * blends the white into the tile colour and the spotlight behind. The shared Stage would not do here: it paints its
+ * own white-to-grey gradient, which is what `multiply` would blend into. The gear tile does use it, on purpose (below).
  */
 function Pic({ src, sizes, lcp = false }: { src: string; sizes: string; lcp?: boolean }) {
   return (
@@ -66,8 +67,9 @@ export function HeroBento({ deal, build, gear }: Props) {
         </Link>
       ) : null}
       {gear ? (
-        <Link className={`${styles.tile} ${styles.small}`} href={gear.href} data-tile data-enter style={tileStyle(2, i++)}>
-          {gear.image ? <Pic src={gear.image} sizes="190px" /> : null}
+        <Link className={`${styles.tile} ${styles.small} stageLiftOnHover`} href={gear.href} data-tile data-enter style={tileStyle(2, i++)}>
+          {/* The accent cover may be shot on a dark backdrop: framed in the light Stage, it reads as a picture, not a dark block. */}
+          {gear.image ? <Stage className={styles.frame} src={gear.image} alt="" sizes="128px" /> : null}
           <span className={styles.title}>{gear.name}</span>
           <span className={styles.go}>
             Xem {gear.name} <ArrowRight size={16} aria-hidden="true" />

@@ -480,6 +480,22 @@
   }
 }
 
+/* Two or four deals on two columns: DealGrid makes the big card one cell wide, so its buttons stack and may wrap. */
+@media (max-width: 1099.98px) {
+  :global(.dealCell) .bigActions {
+    flex-direction: column;
+  }
+  :global(.dealCell) .bigActions > *,
+  :global(.dealCell) .bigActions button {
+    width: 100%;
+    white-space: normal;
+  }
+  :global(.dealCell) .bigActions button {
+    padding: 8px 12px;
+    line-height: 1.3;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .card:hover {
     transform: translateY(-2px);

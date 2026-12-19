@@ -31,6 +31,13 @@
   grid-column: 1 / -1;
 }
 
+/* Two or four deals on two columns (`dealCell`): the big card takes one cell, so the other deals fill whole rows. */
+@media (max-width: 1099.98px) {
+  .grid:global(.dealCell) .big {
+    grid-column: auto;
+  }
+}
+
 /* Same breakpoint as the sideways big card in ProductCard.module.css (`.dealRow`). */
 @media (min-width: 1100px) {
   .grid {

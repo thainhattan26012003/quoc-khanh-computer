@@ -182,6 +182,15 @@
   aspect-ratio: 1 / 1;
 }
 
+/*
+ * An accent cover (may be shot on a dark backdrop) in the shared light Stage frame, same size as the photo box: it
+ * reads as a picture in a frame, never as a dark block on the tile.
+ */
+.cat .catFrame {
+  width: 82%;
+  border-radius: 12px;
+}
+
 /* White product shots melt into the tile colour. */
 .catImg {
   object-fit: contain;

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { toast } from 'sonner'
 
 import { formatVnd } from '@/lib/domain/money'
+import { buyLabel } from '@/lib/domain/stock'
 import type { StockStatus } from '@/lib/domain/types'
 import { buildZaloProductText } from '@/lib/domain/zaloText'
 
@@ -59,7 +60,7 @@ export function BuyBox({ id, name, price, onSale, stockStatus, image, path, site
   const pinned = useScrolledPast(actions)
 
   const out = stockStatus === 'out_of_stock'
-  const label = out ? 'Hết hàng' : stockStatus === 'preorder' ? 'Đặt trước' : 'Thêm vào giỏ'
+  const label = buyLabel(stockStatus)
   const text = buildZaloProductText({ name, price, url: `${origin}${path}` })
 
   const add = () => {

@@ -18,7 +18,7 @@ import { getSettings } from '@/lib/data/settings'
 import { savingOf } from '@/lib/domain/effects'
 import { formatVnd } from '@/lib/domain/money'
 import { buildProductJsonLd, serializeJsonLd } from '@/lib/domain/productJsonLd'
-import { getStockStatus } from '@/lib/domain/stock'
+import { getStockStatus, STOCK_LABEL } from '@/lib/domain/stock'
 import { toCard, type StockStatus } from '@/lib/domain/types'
 import type { Product } from '@/payload-types'
 
@@ -60,9 +60,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 const STOCK: Record<StockStatus, { label: string; cls: string }> = {
-  in_stock: { label: 'Còn hàng', cls: styles.inStock },
-  preorder: { label: 'Đặt trước', cls: styles.preorder },
-  out_of_stock: { label: 'Hết hàng', cls: styles.out },
+  in_stock: { label: STOCK_LABEL.in_stock, cls: styles.inStock },
+  preorder: { label: STOCK_LABEL.preorder, cls: styles.preorder },
+  out_of_stock: { label: STOCK_LABEL.out_of_stock, cls: styles.out },
 }
 
 function crumbsFor(tree: CategoryNode[], id: string): CategoryNode[] {
@@ -238,7 +238,8 @@ export default async function ProductPage({ params }: { params: Params }) {
           <ul className={styles.grid}>
             {others.map((r) => (
               <li key={r.id}>
-                <ProductCard p={toCard(r)} />
+                {/* No compare tray on product pages (CompareTray), so no compare tick either. */}
+                <ProductCard p={toCard(r)} compare={false} />
               </li>
             ))}
           </ul>
