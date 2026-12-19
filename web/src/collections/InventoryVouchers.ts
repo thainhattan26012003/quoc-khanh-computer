@@ -24,7 +24,7 @@ export const InventoryVouchers: CollectionConfig = {
   disableDuplicate: true,
   // Posting, cancelling and copying go through the voucher service (src/lib/inventory/vouchers.ts).
   endpoints: [voucherPostEndpoint, voucherCancelEndpoint, voucherCopyEndpoint],
-  admin: { group: 'Kho', useAsTitle: 'code', defaultColumns: ['code', 'type', 'status', 'docDate', 'supplier', 'total'] },
+  admin: { group: 'Kho', useAsTitle: 'code', defaultColumns: ['code', 'type', 'docDate', 'status', 'supplier', 'total'] },
   access: { read: loggedIn, create: loggedIn, update: draftsOnly, delete: draftsOnly },
   hooks: {
     beforeOperation: [lockRowsBeforeWrite('inventory_vouchers')],
@@ -34,6 +34,11 @@ export const InventoryVouchers: CollectionConfig = {
     afterDelete: [auditAfterDelete('inventory-vouchers')],
   },
   fields: [
+    {
+      name: 'actions',
+      type: 'ui',
+      admin: { components: { Field: '/components/admin/VoucherActions#VoucherActions' } },
+    },
     {
       name: 'code',
       label: 'Số phiếu',

@@ -22,6 +22,7 @@ import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997e
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { OrderStatusAction as OrderStatusAction_09c0527e2304ef82a2aca795e909efb9 } from '../../../components/admin/OrderStatusAction'
+import { VoucherActions as VoucherActions_069dda28e968d9e78aaebea00d906acb } from '../../../components/admin/VoucherActions'
 import { DashboardBlocks as DashboardBlocks_bc123866645e9eb22eeadb13d6ac3191 } from '../../../components/admin/DashboardBlocks'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -51,6 +52,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/admin/OrderStatusAction#OrderStatusAction": OrderStatusAction_09c0527e2304ef82a2aca795e909efb9,
+  "/components/admin/VoucherActions#VoucherActions": VoucherActions_069dda28e968d9e78aaebea00d906acb,
   "/components/admin/DashboardBlocks#DashboardBlocks": DashboardBlocks_bc123866645e9eb22eeadb13d6ac3191,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

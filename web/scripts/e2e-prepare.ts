@@ -32,6 +32,10 @@ const ctx = { skipRevalidate: true, skipOrderGuard: true, skipProductGuard: true
 for (const collection of ['orders', 'inquiries', 'stock-movements', 'request-logs'] as const) {
   await payload.delete({ collection, where: { id: { exists: true } }, overrideAccess: true, context: ctx })
 }
+// Posted vouchers are never deletable through Payload (voucherGuards) and their lines hold FKs to products: clear them
+// with SQL (test DB only, guarded above) so the product purge below cannot fail on a previous run's vouchers.
+await payload.db.pool.query('delete from inventory_vouchers')
+await payload.delete({ collection: 'suppliers', where: { id: { exists: true } }, overrideAccess: true, context: ctx })
 // Purge ALL products (test DB only): an aborted run must not leave sample products with mutated prices behind.
 await payload.delete({ collection: 'products', where: { id: { exists: true } }, overrideAccess: true, context: ctx })
 // Test DB only (guarded above): pages/posts start from the seed's known set (policy pages, advice posts).
