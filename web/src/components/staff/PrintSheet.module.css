@@ -1,0 +1,190 @@
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+.page {
+  max-width: 210mm;
+  margin: 0 auto;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 0 12px;
+}
+
+.printBtn {
+  min-height: 44px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: var(--radius-btn);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sheet {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 12px;
+  border: 1px solid var(--c-border);
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-size: 120px;
+  font-weight: 700;
+  letter-spacing: 8px;
+  color: var(--c-border-strong);
+  opacity: 0.55;
+  transform: rotate(-30deg);
+  white-space: nowrap;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.company {
+  max-width: 60%;
+}
+
+.codeBox {
+  text-align: right;
+}
+
+.title {
+  margin: 12px 0;
+  text-align: center;
+  font-size: 22px;
+  letter-spacing: 1px;
+}
+
+.info {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 8px;
+  margin: 0 0 12px;
+}
+
+.info dt {
+  color: var(--c-muted);
+}
+
+.info dd {
+  margin: 0;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 4px 6px;
+  border: 1px solid var(--c-ink);
+  vertical-align: top;
+}
+
+.table th {
+  text-align: center;
+  font-weight: 600;
+}
+
+.c {
+  text-align: center;
+}
+
+.n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.r {
+  text-align: right;
+}
+
+.words {
+  margin: 12px 0;
+}
+
+.opinion {
+  min-height: 80px;
+  margin: 12px 0;
+  padding: 6px;
+  border: 1px solid var(--c-ink);
+}
+
+.signers {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  text-align: center;
+}
+
+.signer {
+  display: flex;
+  flex-direction: column;
+  min-height: 110px;
+}
+
+.signer span {
+  color: var(--c-muted);
+  font-size: 12px;
+}
+
+@media (width <= 640px) {
+  .sheet {
+    overflow-x: auto;
+  }
+
+  .watermark {
+    font-size: 72px;
+  }
+}
+
+@media print {
+  /* Only the sheet prints: no store header, footer, staff nav, toolbar or screen frame. */
+  body:has(.page) > *:not(main) {
+    display: none !important;
+  }
+
+  body:has(.page) main nav,
+  .toolbar {
+    display: none !important;
+  }
+
+  body:has(.page) main {
+    padding: 0;
+  }
+
+  .page {
+    max-width: none;
+  }
+
+  .sheet {
+    padding: 0;
+    border: 0;
+    overflow: visible;
+  }
+
+  .watermark {
+    position: fixed;
+  }
+}

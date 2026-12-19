@@ -1,0 +1,85 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const ADMIN = { email: 'e2e-admin@test.local', password: 'e2e-admin-pass-1' }
+const RUN = Date.now().toString(36)
+
+async function adminLogin(page: Page) {
+  await page.goto('/admin/login')
+  await page.fill('#field-email', ADMIN.email)
+  await page.fill('#field-password', ADMIN.password)
+  await page.click('button[type="submit"]')
+  await page.waitForURL(/\/admin(\/)?$/)
+}
+
+async function createDoc(page: Page, collection: string, data: Record<string, unknown>) {
+  const res = await page.request.post(`/api/${collection}`, { data })
+  expect(res.ok(), await res.text()).toBe(true)
+  return (await res.json()).doc as { id: number; code?: string }
+}
+
+test('anonymous visitors are sent to the login page', async ({ page }) => {
+  await page.goto('/nhanh/in/phieu/1')
+  await expect(page).toHaveURL(/\/admin\/login/, { timeout: 30_000 })
+})
+
+test('a posted purchase voucher prints with the seven required contents', async ({ page }) => {
+  await adminLogin(page)
+  const supplier = await createDoc(page, 'suppliers', { name: `NCC in ${RUN}`, address: `12 Lê Lợi, Quận 1 ${RUN}` })
+  const product = await createDoc(page, 'products', { name: `Hàng in e2e ${RUN}`, sku: `IN-E2E-${RUN}`, price: 1500000, status: 'published' })
+  const voucher = await createDoc(page, 'inventory-vouchers', {
+    type: 'purchase',
+    supplier: supplier.id,
+    invoiceSymbol: '1C26TAA',
+    invoiceNo: '0000123',
+    invoiceDate: '2026-12-10',
+    lines: [{ product: product.id, qty: 2, unitCost: 625000, vatRate: 10 }],
+  })
+
+  // Draft: watermark.
+  await page.goto(`/nhanh/in/phieu/${voucher.id}`)
+  await expect(page.getByText('NHÁP', { exact: true }).first()).toBeVisible()
+
+  const post = await page.request.post(`/api/inventory-vouchers/${voucher.id}/post`)
+  if (!post.ok()) {
+    await page.goto(`/admin/collections/inventory-vouchers/${voucher.id}`)
+    await page.getByRole('button', { name: 'Ghi sổ', exact: true }).click()
+    await expect(page.getByText('Đã ghi sổ').first()).toBeVisible()
+  }
+  const saved = (await (await page.request.get(`/api/inventory-vouchers/${voucher.id}?depth=0`)).json()) as { code: string; status: string }
+  expect(saved.status).toBe('posted')
+
+  await page.goto(`/nhanh/in/phieu/${voucher.id}`)
+  await expect(page.getByRole('heading', { name: 'PHIẾU NHẬP KHO' })).toBeVisible()
+  await expect(page.getByText(saved.code).first()).toBeVisible()
+  await expect(page.getByText(`NCC in ${RUN}`)).toBeVisible()
+  await expect(page.getByText(`12 Lê Lợi, Quận 1 ${RUN}`)).toBeVisible()
+  await expect(page.getByText('Theo hóa đơn 1C26TAA số 0000123 ngày 10/12/2026')).toBeVisible()
+  await expect(page.getByText(`Hàng in e2e ${RUN}`)).toBeVisible()
+  await expect(page.getByText('Nhập mua hàng')).toBeVisible()
+  await expect(page.getByText('1.250.000₫').first()).toBeVisible()
+  await expect(page.getByText('Một triệu hai trăm năm mươi nghìn đồng')).toBeVisible()
+  await expect(page.getByText('Thủ kho')).toBeVisible()
+  await expect(page.getByText('NHÁP', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'In', exact: true })).toBeVisible()
+  await expect(page.getByTestId('print-company')).not.toHaveText('')
+})
+
+test('a confirmed order prints a stock-issue slip', async ({ page }) => {
+  await adminLogin(page)
+  const product = await createDoc(page, 'products', { name: `Hàng đơn e2e ${RUN}`, sku: `IN-ORD-${RUN}`, price: 900000, status: 'published' })
+  const order = await createDoc(page, 'orders', {
+    source: 'store',
+    status: 'confirmed',
+    customerName: `Khách in ${RUN}`,
+    payment: 'cod',
+    lines: [{ product: product.id, nameSnapshot: `Hàng đơn e2e ${RUN}`, unitPrice: 900000, qty: 1 }],
+  })
+  await page.goto(`/nhanh/in/don/${order.code}`)
+  await expect(page.getByRole('heading', { name: 'PHIẾU XUẤT KHO' })).toBeVisible()
+  await expect(page.getByText(order.code!).first()).toBeVisible()
+  await expect(page.getByText(`Khách in ${RUN}`)).toBeVisible()
+  await expect(page.getByText(`Xuất bán theo đơn ${order.code}`)).toBeVisible()
+
+  await page.goto('/nhanh/in/don/KHONG-CO')
+  await expect(page.getByText(/404|không tìm thấy|could not be found/i).first()).toBeVisible()
+})
