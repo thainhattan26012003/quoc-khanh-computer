@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from 'next/cache'
 
-import { normalizeIds } from '@/lib/domain/ids'
+import { normalizeIds, PRODUCT_ID } from '@/lib/domain/ids'
 import type { ListingProduct, SearchItem } from '@/lib/domain/types'
 import type { Product } from '@/payload-types'
 
@@ -88,7 +88,7 @@ export async function getCompareProducts(
   cacheLife('max')
   cacheTag('products')
   // Keep the order of the URL (normalizeIds would sort). 9 digits max: a longer number would overflow the integer id column.
-  const wanted = [...new Set(ids.map((i) => i.trim()).filter((i) => /^\d{1,9}$/.test(i)))].slice(0, 3)
+  const wanted = [...new Set(ids.map((i) => i.trim()).filter((i) => PRODUCT_ID.test(i)))].slice(0, 3)
   if (wanted.length === 0) return []
   const payload = await getPublicPayload()
   const r = await payload.find({

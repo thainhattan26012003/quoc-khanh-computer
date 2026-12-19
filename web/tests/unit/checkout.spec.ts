@@ -213,6 +213,11 @@ describe('cart ids and the pre-submit read', () => {
     expect(normalizeIds(Array.from({ length: 150 }, (_, i) => String(i + 1)))).toHaveLength(100)
   })
 
+  it('normalizeIds drops ids longer than 9 digits (they would overflow the integer id column and 500 the query)', async () => {
+    const { normalizeIds } = await import('@/lib/domain/ids')
+    expect(normalizeIds(['999999999', '1000000000', '99999999999999999999', '7'])).toEqual(['7', '999999999'])
+  })
+
   it('fetchCartItems asks for fresh data (fresh=1), bypassing the cached read', async () => {
     const { fetchCartItems } = await import('@/lib/orderApi')
     const seen: string[] = []
