@@ -141,6 +141,7 @@ async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMiss
           errors.push({ row: r, message: 'Thiếu Tên để tạo sản phẩm mới' })
           continue
         }
+        if (data.stockQty !== undefined && data.stockQty !== 0) warnings.push({ row: r, message: STOCK_VIEW_ONLY })
         await payload.create({
           collection: 'products',
           data: { stockQty: 0, ...patch, sku: data.sku, name: data.name, status: data.status ?? 'draft' },

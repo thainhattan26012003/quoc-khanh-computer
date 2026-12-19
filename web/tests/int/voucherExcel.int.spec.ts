@@ -116,4 +116,44 @@ describe('voucher Excel templates and import', () => {
     expect(status).toBe(400)
     expect(body.errors[0].row).toBe(2)
   })
+
+  it('opening round trip: the unchanged template fails only on the stocked product; with its price it makes one line', async () => {
+    const zero = await newProduct(payload)
+    const stocked = await newProduct(payload, { stockQty: 3 })
+    const res = await template('opening')
+    const wb = new ExcelJS.Workbook()
+    await wb.xlsx.load((await res.arrayBuffer()) as ArrayBuffer)
+    const ws = wb.worksheets[0]
+    const rowOf = (sku: string) => {
+      let n = 0
+      ws.eachRow((r, i) => { if (r.getCell(1).value === sku) n = i })
+      return n
+    }
+    const send = async () => {
+      const fd = new FormData()
+      fd.set('file', new File([(await wb.xlsx.writeBuffer()) as ArrayBuffer], 'x.xlsx'))
+      fd.set('type', 'opening')
+      const r = await voucherImportEndpoint.handler(reqOf({ user, formData: async () => fd }))
+      return { status: r.status, body: await r.json() }
+    }
+    // other products of the shared DB may be stocked too: only look at ours
+    const before = await voucherCount()
+    const first = await send()
+    expect(first.status).toBe(400)
+    const rows = first.body.errors.map((e: { row: number; message: string }) => e.row)
+    expect(rows).toContain(rowOf(stocked.sku))
+    expect(rows).not.toContain(rowOf(zero.sku))
+    expect(first.body.errors.find((e: { row: number }) => e.row === rowOf(stocked.sku)).message).toContain('Thiếu giá nhập')
+    expect(await voucherCount()).toBe(before)
+
+    // keep only our two rows' effect: blank every other quantity, then price ours
+    ws.eachRow((r, i) => { if (i > 1 && r.getCell(1).value !== stocked.sku) r.getCell(3).value = null })
+    ws.getRow(rowOf(stocked.sku)).getCell(4).value = 900000
+    const second = await send()
+    expect(second.status).toBe(200)
+    expect(second.body.lines).toBe(1)
+    const v = await payload.findByID({ collection: 'inventory-vouchers', id: second.body.id, overrideAccess: true, depth: 0 })
+    expect(v.lines).toHaveLength(1)
+    expect(v.lines?.[0]).toMatchObject({ product: stocked.id, qty: 3, unitCost: 900000 })
+  })
 })

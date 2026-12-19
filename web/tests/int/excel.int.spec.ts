@@ -104,7 +104,7 @@ describe('excel endpoints', () => {
     const file = await xlsxFile([[`NEW-${run}`, `Hàng mới ${run}`, null, null, 500000, null, 3, null, null, null]])
     expect((await importWith(file)).body.created).toBe(0)
     const res = await importWith(file, true)
-    expect(res.body).toMatchObject({ created: 1, updated: 0, errors: [] })
+    expect(res.body).toMatchObject({ created: 1, updated: 0, errors: [], warnings: [{ row: 2, message: 'Cột Tồn chỉ để xem. Đổi tồn bằng phiếu kiểm kê.' }] })
     const made = await payload.find({ collection: 'products', where: { sku: { equals: `NEW-${run}` } }, overrideAccess: true })
     expect(made.docs[0]).toMatchObject({ price: 500000, stockQty: 0, status: 'draft' })
   })

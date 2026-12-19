@@ -21,12 +21,13 @@ function build(type: SheetType, products: TemplateProduct[]): ExcelJS.Workbook {
   ws.getRow(1).font = { bold: true }
   ws.views = [{ state: 'frozen', ySplit: 1 }]
   ws.columns = [16, 48, 16, 22].map((width) => ({ width }))
-  for (const p of products) ws.addRow([escapeCell(p.sku), escapeCell(p.name), p.stockQty, null])
+  // Opening: a product without stock has nothing to open, so its quantity stays empty (the row is skipped on upload).
+  for (const p of products) ws.addRow([escapeCell(p.sku), escapeCell(p.name), type === 'opening' && p.stockQty <= 0 ? null : p.stockQty, null])
   ws.getColumn(4).numFmt = '#,##0'
   return wb
 }
 
-/** Opening balances: the quantity column starts at the current stock, the purchase price (ex-VAT) is for the accountant to fill. */
+/** Opening balances: the quantity column starts at the current stock (left empty at 0), the purchase price (ex-VAT) is for the accountant to fill. */
 export const openingTemplate = (products: TemplateProduct[]) => build('opening', products)
 /** Stocktake: the system stock is shown, the counted column is left empty. */
 export const stocktakeTemplate = (products: TemplateProduct[]) => build('stocktake', products)

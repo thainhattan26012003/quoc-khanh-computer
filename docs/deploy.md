@@ -111,7 +111,7 @@ Nhập tồn đầu kỳ (làm một lần):
 
 1. Nhập sản phẩm vào hệ thống (Excel sản phẩm, mục 8). Sản phẩm tạo bằng Excel luôn có tồn 0.
 2. Mở `/nhanh/excel`, khối **Tồn đầu kỳ**, bấm tải mẫu.
-3. Điền **Số lượng** và **Giá nhập (chưa VAT)** của từng mã từ file Excel của kế toán. Ô số lượng để trống thì mã đó bị bỏ qua.
+3. Điền **Giá nhập (chưa VAT)** cho mọi dòng có số lượng (mẫu điền sẵn Số lượng bằng tồn hiện tại; mã tồn 0 để trống). Số lượng lấy từ file Excel của kế toán. Dòng không cần thì để trống ô Số lượng. Dòng có số lượng mà thiếu giá nhập là lỗi và cả file bị từ chối.
 4. Tải file lên. Hệ thống tạo **phiếu Tồn đầu kỳ (DK) ở trạng thái nháp**, không ghi sổ. Có lỗi (SKU lạ, thiếu giá, số âm) thì không tạo gì và báo từng dòng.
 5. Mở phiếu DK nháp trong admin, kiểm lại số lượng và giá nhập.
 6. Bấm **Ghi sổ**.

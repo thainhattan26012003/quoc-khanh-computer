@@ -21,11 +21,13 @@ describe('voucher templates', () => {
     expect((ws.getRow(1).values as unknown[]).slice(1)).toEqual(['SKU', 'Tên', 'Số lượng', 'Giá nhập (chưa VAT)'])
     expect(ws.getRow(2).getCell(3).value).toBe(5)
     expect(ws.getRow(2).getCell(4).value).toBeNull()
+    expect(ws.getRow(3).getCell(3).value).toBeNull() // stock 0: quantity left empty
   })
   it('stocktake template: 4 columns, system stock shown, count column empty', () => {
     const ws = stocktakeTemplate(products).worksheets[0]
     expect((ws.getRow(1).values as unknown[]).slice(1)).toEqual(['SKU', 'Tên', 'Tồn hệ thống', 'Số đếm'])
     expect(ws.getRow(2).getCell(3).value).toBe(5)
+    expect(ws.getRow(3).getCell(3).value).toBe(0)
     expect(ws.getRow(2).getCell(4).value).toBeNull()
   })
   it('neutralises formula-like names and SKUs', () => {
