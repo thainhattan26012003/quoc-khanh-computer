@@ -4,25 +4,21 @@ import { APIError, type CollectionBeforeDeleteHook } from 'payload'
 const refuse = (message: string) => new APIError(message, 400, undefined, true)
 
 /**
- * An order may be deleted only while it holds no stock: status new/cancelled AND ledger net 0.
- * Anything else must go through "Hủy đơn" so the ledger restores the stock first.
+ * An order may be deleted only while it is new or cancelled AND it never moved stock. An order is the issuing
+ * voucher of its sales: once it has a ledger row (even a sale later restored by a cancel), deleting it would
+ * null `order_id` on those rows (FK ON DELETE SET NULL), and a later re-cost would price the restore at the
+ * moving average instead of what the order sold at (spec "Quy tắc tính giá trị" rule 3).
  * Local-API wipes of the test DB set context.skipOrderGuard.
  */
 export const orderBeforeDelete: CollectionBeforeDeleteHook = async ({ id, req }) => {
   if (req.context?.skipOrderGuard) return
   const order = await req.payload.findByID({ collection: 'orders', id, depth: 0, req, overrideAccess: true })
-  const moves = await req.payload.find({
-    collection: 'stock-movements',
-    where: { order: { equals: id } },
-    pagination: false,
-    depth: 0,
-    req,
-    overrideAccess: true,
-  })
-  const net = moves.docs.reduce((sum, m) => sum + m.qtyChange, 0)
-  if ((order.status !== 'new' && order.status !== 'cancelled') || net !== 0) {
+  if (order.status !== 'new' && order.status !== 'cancelled') {
     throw refuse('Không thể xóa đơn đã chốt hoặc còn trừ kho. Hãy dùng "Hủy đơn" để hoàn kho trước.')
   }
+  // Any row counts, cancelled or not: the ledger is kept as written.
+  const moves = await req.payload.count({ collection: 'stock-movements', where: { order: { equals: id } }, req, overrideAccess: true })
+  if (moves.totalDocs > 0) throw refuse('Đơn đã từng trừ kho, không xóa được. Đơn hủy vẫn được giữ trong sổ kho.')
 }
 
 /** Products with stock-ledger or order history cannot be deleted (the DB would fail with a raw NOT NULL error). */

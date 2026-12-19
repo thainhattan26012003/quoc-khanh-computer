@@ -37,17 +37,33 @@ describe('delete guards', () => {
     expect(await stockOf(p.id)).toBe(3)
   })
 
-  it('allows deleting a new order, and a cancelled one once the ledger is back to zero', async () => {
+  it('allows deleting an order that never moved stock: new, or cancelled before it was confirmed', async () => {
     const p = await product()
     const fresh = await order(p)
     await payload.delete({ collection: 'orders', id: fresh.id, overrideAccess: true })
     expect(await exists(fresh.id)).toBe(false)
 
+    const dropped = await order(p)
+    await payload.update({ collection: 'orders', id: dropped.id, data: { status: 'cancelled' }, overrideAccess: true })
+    await payload.delete({ collection: 'orders', id: dropped.id, overrideAccess: true })
+    expect(await exists(dropped.id)).toBe(false)
+    expect(await stockOf(p.id)).toBe(5)
+  })
+
+  it('refuses to delete a confirmed-then-cancelled order, and its ledger rows keep the order', async () => {
+    const p = await product()
     const o = await order(p, { status: 'confirmed' })
     await payload.update({ collection: 'orders', id: o.id, data: { status: 'cancelled' }, overrideAccess: true })
     expect(await stockOf(p.id)).toBe(5)
-    await payload.delete({ collection: 'orders', id: o.id, overrideAccess: true })
-    expect(await exists(o.id)).toBe(false)
+    await expect(payload.delete({ collection: 'orders', id: o.id, overrideAccess: true })).rejects.toThrow(
+      'Đơn đã từng trừ kho, không xóa được. Đơn hủy vẫn được giữ trong sổ kho.',
+    )
+    expect(await exists(o.id)).toBe(true)
+    const rows = await payload.find({ collection: 'stock-movements', where: { product: { equals: p.id }, reason: { in: ['sale', 'cancel_restore'] } }, pagination: false, depth: 0, overrideAccess: true })
+    expect(rows.docs.map((m) => [m.reason, m.qtyChange, m.order]).sort()).toEqual([
+      ['cancel_restore', 2, o.id],
+      ['sale', -2, o.id],
+    ])
     expect(await stockOf(p.id)).toBe(5)
   })
 
