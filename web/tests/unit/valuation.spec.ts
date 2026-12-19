@@ -244,6 +244,12 @@ describe('replayChain: các quy tắc controller chốt', () => {
     expect(out.rows[2]).toMatchObject({ valueChange: -300000, cogsAdjust: -1, qtyAfter: 0, valueAfter: 0 })
   })
 
+  it('quy tắc 4, nhập chưa lấp hết tồn âm: giá trị sau = tồn sau × giá nhập, bình quân theo giá nhập', () => {
+    // 1 @ 100.000, sell 5 (−4 worth −400.000), buy 3 @ 130.000: still −1, now valued at 130.000.
+    const out = run([purchase(1, 100000), sale(-5), purchase(3, 130000)])
+    expect(out.rows[2]).toMatchObject({ valueChange: 390000, cogsAdjust: -120000, qtyAfter: -1, valueAfter: -130000, avgAfter: 130000 })
+  })
+
   it('trả nhà cung cấp giá cao hơn giá trị còn lại: tồn dương không mang giá trị âm, phần dư vào cogsAdjust', () => {
     // 10 @ 100 + 1 @ 1.000 = 2.000 for 11; 9 sold at the average leave 2 worth 364; the 1.000 unit goes back.
     const out = run([purchase(10, 100), purchase(1, 1000), sale(-9), purchaseReturn(-1, 1000)])
