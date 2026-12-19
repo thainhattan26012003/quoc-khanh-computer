@@ -91,14 +91,29 @@ describe('inventory reports', () => {
     expect(later.opening.get(p.id)).toEqual({ qty: 12, value: 1_320_000 })
   })
 
-  it('flags products whose cost is missing', async () => {
+  const missingOf = async (id: number) => (await loadLedger(payload, { ...period, productId: id })).costMissingIds.has(id)
+
+  it('lists a product created with stock and no cost', async () => {
     const p = await newProduct(payload, { stockQty: 3 })
     const { opening, rows, products, costMissingIds } = await loadLedger(payload, { ...period, productId: p.id })
     expect(costMissingIds.has(p.id)).toBe(true)
     expect(missingCost(stockSummary(opening, rows, products), costMissingIds)).toEqual([p.sku])
-    const ok = await newProduct(payload)
-    await postPurchase(payload, user, [{ product: ok.id, qty: 1, unitCost: 5 }])
-    expect((await loadLedger(payload, { ...period, productId: ok.id })).costMissingIds.has(ok.id)).toBe(false)
+  })
+
+  it('does not list a product whose sale from zero stock was settled by a later purchase', async () => {
+    const p = await newProduct(payload, { allowPreorder: true })
+    const o = await newOrder(p.id, 2)
+    await payload.update({ collection: 'orders', id: o.id, data: { status: 'confirmed' }, overrideAccess: true })
+    expect(await missingOf(p.id)).toBe(true)
+    await postPurchase(payload, user, [{ product: p.id, qty: 5, unitCost: 100000 }])
+    expect(await missingOf(p.id)).toBe(false)
+  })
+
+  it('does not list a product with a priced purchase, nor one without rows', async () => {
+    const p = await newProduct(payload)
+    await postPurchase(payload, user, [{ product: p.id, qty: 1, unitCost: 5 }])
+    expect(await missingOf(p.id)).toBe(false)
+    expect(await missingOf((await newProduct(payload)).id)).toBe(false)
   })
 
   it('nhap-xuat-ton answers an xlsx with the title row 4 and the product row', async () => {

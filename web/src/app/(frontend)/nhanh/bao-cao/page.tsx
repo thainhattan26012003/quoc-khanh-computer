@@ -6,7 +6,7 @@ import { Suspense } from 'react'
 import { getPayload } from 'payload'
 
 import { loadLedger } from '@/lib/inventory/reportData'
-import { missingCost, parsePeriod, stockCard, stockSummary, type StockCardLine, type StockSummaryRow } from '@/lib/inventory/reports'
+import { missingCost, missingCostText, parsePeriod, stockCard, stockSummary, type StockCardLine, type StockSummaryRow } from '@/lib/inventory/reports'
 
 import { ReportFilters } from './ReportFilters'
 import styles from './ReportPage.module.css'
@@ -232,7 +232,7 @@ async function ReportContent({ searchParams }: { searchParams: Promise<SearchPar
       {heading && <h2 style={{ fontSize: 18, margin: 0 }}>{heading}</h2>}
       {warning.length > 0 && (
         <p className={styles.warn} role="status">
-          Còn {warning.length} sản phẩm chưa có giá vốn đầu kỳ: {warning.join(', ')}
+          Còn {warning.length} sản phẩm chưa có giá vốn đầu kỳ: {missingCostText(warning)}
         </p>
       )}
       {download && (

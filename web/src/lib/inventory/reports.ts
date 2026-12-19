@@ -163,6 +163,12 @@ export function missingCost(rows: StockSummaryRow[], costMissingIds: Set<number>
   return rows.filter((r) => costMissingIds.has(r.productId)).map((r) => r.sku)
 }
 
+/** Dòng cảnh báo trên màn hình: tối đa `max` mã, phần còn lại gộp "và n mã khác". */
+export function missingCostText(skus: string[], max = 20): string {
+  const head = skus.slice(0, max).join(', ')
+  return skus.length > max ? `${head} và ${skus.length - max} mã khác` : head
+}
+
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
 
 export const isDay = (v: unknown): v is string => typeof v === 'string' && DAY_RE.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v)

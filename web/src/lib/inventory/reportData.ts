@@ -89,10 +89,16 @@ export async function loadLedger(payload: Payload, q: LedgerQuery): Promise<Ledg
     for (const p of ps) products.push({ id: num(p.id, 'id'), sku: String(p.sku), name: String(p.name) })
   }
 
-  // Cost missing: a live row up to the end of the period still lacks a cost.
+  // Cost missing: the product's last live row up to the end of the period lacks a cost (flagged, or stock with no value).
+  // An older flagged row does not count: a later purchase settles it through cogsAdjust and leaves the old flag set.
   const { rows: missing } = await db.execute(sql`
-    SELECT DISTINCT m.product_id FROM stock_movements m
-    WHERE m.cancelled = false AND m.cost_missing = true AND ${who} AND m.occurred_at < ${toAt}::timestamptz`)
+    SELECT product_id FROM (
+      SELECT DISTINCT ON (m.product_id) m.product_id, m.cost_missing, m.qty_after, m.value_after
+      FROM stock_movements m
+      WHERE m.cancelled = false AND ${who} AND m.occurred_at < ${toAt}::timestamptz
+      ORDER BY m.product_id, m.occurred_at DESC, m.id DESC
+    ) last
+    WHERE last.cost_missing = true OR (last.qty_after <> 0 AND last.value_after = 0)`)
   const costMissingIds = new Set(missing.map((r) => num(r.product_id, 'product_id')))
 
   return { opening, rows, products, costMissingIds }

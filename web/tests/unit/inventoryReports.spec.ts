@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { missingCost, parsePeriod, stockCard, stockSummary, type LedgerRow, type Opening } from '@/lib/inventory/reports'
+import { missingCost, missingCostText, parsePeriod, stockCard, stockSummary, type LedgerRow, type Opening } from '@/lib/inventory/reports'
 
 const P = { id: 1, sku: 'A1', name: 'Hàng A' }
 const row = (over: Partial<LedgerRow>): LedgerRow => ({
@@ -90,6 +90,12 @@ describe('missingCost and parsePeriod', () => {
     const s = stockSummary(opening, [row({ qtyChange: 1, valueChange: 1 })], [P])
     expect(missingCost(s, new Set([1, 9]))).toEqual(['A1'])
     expect(missingCost(s, new Set())).toEqual([])
+  })
+
+  it('caps the on-screen SKU list at 20 and counts the rest', () => {
+    const skus = Array.from({ length: 23 }, (_, i) => `S${i + 1}`)
+    expect(missingCostText(skus.slice(0, 20))).toBe(skus.slice(0, 20).join(', '))
+    expect(missingCostText(skus)).toBe(`${skus.slice(0, 20).join(', ')} và 3 mã khác`)
   })
 
   it('defaults to the current Vietnam month and rejects bad days', () => {
