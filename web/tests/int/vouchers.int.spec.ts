@@ -215,6 +215,26 @@ describe('inventory vouchers: post, cancel, copy', () => {
     expect((await ledger(p.id)).length).toBe(countBefore + 2)
   })
 
+  it('a copy keeps the document date of the voucher it redoes, unless that day is locked', async () => {
+    const p = await product()
+    const back = await postPurchase(payload, user, [{ product: p.id, qty: 1, unitCost: 1000 }], vnDayAgo(3))
+    expect((await cancel(back.id, 'Sai giá')).status).toBe(200)
+    const kept = await copy(back.id)
+    expect((await voucherOf(kept.body.id)).docDate.slice(0, 10)).toBe(vnDayAgo(3))
+
+    try {
+      await payload.updateGlobal({ slug: 'site-settings', data: { lockedThrough: dayOnly(vnDayAgo(2)) }, overrideAccess: true })
+      const today = await copy(back.id)
+      expect((await voucherOf(today.body.id)).docDate.slice(0, 10)).toBe(vnDayAgo(0))
+    } finally {
+      await payload.updateGlobal({ slug: 'site-settings', data: { lockedThrough: null }, overrideAccess: true })
+    }
+    // Posting a cancelled voucher says so.
+    expect(await post(back.id)).toEqual({ status: 409, body: { error: 'Phiếu đã hủy' } })
+    // An id past int4 is refused before it reaches the database.
+    expect(await post(9_999_999_999)).toEqual({ status: 400, body: { error: 'Mã phiếu không hợp lệ' } })
+  })
+
   it('a backdated purchase slips in before a stocktake, which recounts its difference', async () => {
     const p = await product()
     await postPurchase(payload, user, [{ product: p.id, qty: 10, unitCost: 100000 }], vnDayAgo(3))

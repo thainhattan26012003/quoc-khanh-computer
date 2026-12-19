@@ -163,12 +163,17 @@ describe('kho: one product through every movement, all books agree', () => {
     expect(b.profit.writeOff).toBe(126_250)
     expect(b.profit.stocktakeDiff).toBe(-378_750)
 
-    // 10. Copy the cancelled purchase and post the copy.
+    // 10. Copy the cancelled purchase: the copy keeps yesterday's date, so posting it puts every number back as at step 8.
     const copy = await copyVoucher(await staffReq(), nm3.id)
+    expect((await payload.findByID({ collection: 'inventory-vouchers', id: copy.id, depth: 0, overrideAccess: true })).docDate.slice(0, 10)).toBe(vnDayAgo(1))
     await postVoucher(await staffReq(), copy.id)
     b = await books()
-    // The count of step 8 is a set voucher: whatever the copy's date, stock ends at what was counted or more.
-    expect(b.prod.stockQty).toBeGreaterThanOrEqual(10)
-    expect(b.profit.total.revenue).toBe(4_000_000)
+    expect(b.prod).toMatchObject({ stockQty: 10, stockValue: 1_266_666 })
+    expect(b.profit.total).toMatchObject({ revenue: 4_000_000, cogs: 440_000, profit: 3_560_000 })
+    expect([b.profit.writeOff, b.profit.stocktakeDiff]).toEqual([126_667, 126_667])
+    // Nothing was costed at 0 and every sale row still has its order line.
+    const sales = await loadSaleLines(payload, { from, to, productId: p.id })
+    expect([sales.costMissing.rows, sales.unmatched.rows]).toEqual([0, 0])
+    expect((await loadLedger(payload, { from, to, productId: p.id })).costMissingIds.has(p.id)).toBe(false)
   })
 })

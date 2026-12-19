@@ -105,6 +105,7 @@ export const InventoryVouchers: CollectionConfig = {
       type: 'array',
       required: true,
       minRows: 1,
+      admin: { description: 'Kiểm kê và tồn đầu kỳ: Số lượng là số tồn thực có (số đếm được), không phải số chênh lệch.' },
       fields: [
         { name: 'product', label: 'Sản phẩm', type: 'relationship', relationTo: 'products', required: true },
         { name: 'qty', label: 'Số lượng', type: 'number', required: true, min: 0 },

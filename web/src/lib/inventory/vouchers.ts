@@ -14,7 +14,7 @@ import { APIError, type PayloadRequest } from 'payload'
 import type { InventoryVoucher } from '@/payload-types'
 
 import { InventoryError } from './errors'
-import { dbOf, recordMovements, reverseVoucherMovements, type NewMovement } from './ledger'
+import { dbOf, readLockedDay, recordMovements, reverseVoucherMovements, type NewMovement } from './ledger'
 import { inTransaction } from './tx'
 import { occurredAtFor, PRICED_TYPES, voucherCode, voucherProblems, VOUCHER_TYPES, vnDay, type VoucherType } from './voucherTypes'
 
@@ -127,7 +127,7 @@ export async function postVoucher(req: PayloadRequest, id: number): Promise<{ co
   return inTransaction(req, async (tx) => {
     // The decision is made on the locked read: a post that waited on this lock sees the committed 'posted'.
     const head = await lockVoucher(tx, id)
-    if (head.status !== 'draft') throw new InventoryError(409, 'Phiếu đã ghi sổ')
+    if (head.status !== 'draft') throw new InventoryError(409, head.status === 'cancelled' ? 'Phiếu đã hủy' : 'Phiếu đã ghi sổ')
     const v = await tx.payload.findByID({ collection: 'inventory-vouchers', id, depth: 0, req: tx, overrideAccess: true })
     const type = v.type as VoucherType
     const lines = linesOf(v)
@@ -207,16 +207,22 @@ export async function cancelVoucher(req: PayloadRequest, id: number, reason: str
   })
 }
 
-/** A new draft of the same type, counterpart, invoice and lines, dated today: how a cancelled voucher is redone. */
+/**
+ * A new draft of the same type, counterpart, invoice and lines: how a cancelled voucher is redone. It keeps the
+ * original document date, so a corrected voucher lands where the first one did; dated on a locked day, it takes today.
+ */
 export async function copyVoucher(req: PayloadRequest, id: number): Promise<{ id: number }> {
   return inTransaction(req, async (tx) => {
     const v = await tx.payload.findByID({ collection: 'inventory-vouchers', id, depth: 0, req: tx, overrideAccess: true })
+    const locked = await readLockedDay(tx)
+    const original = vnDay(v.docDate)
+    const day = locked && original <= locked ? vnDay(new Date()) : original
     const copy = await tx.payload.create({
       collection: 'inventory-vouchers',
       data: {
         type: v.type,
         status: 'draft',
-        docDate: `${vnDay(new Date())}T12:00:00.000Z`,
+        docDate: `${day}T12:00:00.000Z`,
         supplier: idOf(v.supplier as Ref),
         invoiceSymbol: v.invoiceSymbol,
         invoiceNo: v.invoiceNo,

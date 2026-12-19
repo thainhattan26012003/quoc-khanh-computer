@@ -30,7 +30,10 @@ export function VoucherActions() {
   const cancelReason = useFormFields(([f]) => f.cancelReason?.initialValue) as string | undefined
   const modified = useFormModified()
   const router = useRouter()
-  const [busy, setBusy] = useState(false)
+  // The voucher state an action is running for. A successful action leaves it set, so the buttons stay disabled
+  // until the page shows the result (status or voucher changes): a second click cannot post twice or copy twice.
+  const [busyFor, setBusyFor] = useState<string | null>(null)
+  const busy = busyFor !== null && busyFor === `${String(id)}:${String(status)}`
   const [error, setError] = useState<string | null>(null)
   const [dialogError, setDialogError] = useState<string | null>(null)
   const [reason, setReason] = useState('')
@@ -40,11 +43,11 @@ export function VoucherActions() {
   const state = status as Status
 
   async function run(path: string, body: unknown, done: (data: Record<string, unknown>) => void, fail: (message: string | null) => void = setError) {
-    setBusy(true)
+    setBusyFor(`${String(id)}:${String(status)}`)
     fail(null)
     const r = await call(`${id}/${path}`, body)
-    setBusy(false)
     if (!r.ok) {
+      setBusyFor(null)
       fail(r.error)
       return
     }
@@ -88,11 +91,10 @@ export function VoucherActions() {
             {modified && <span style={{ alignSelf: 'center', fontSize: 14 }}>Lưu phiếu trước khi ghi sổ</span>}
           </>
         )}
-        {state !== 'draft' && (
-          <a href={`/nhanh/in/phieu/${id}`} target="_blank" rel="noopener noreferrer" style={btn}>
-            In phiếu
-          </a>
-        )}
+        {/* A draft prints with the NHÁP mark (a stocktake shows its difference against live stock): the preview before posting. */}
+        <a href={`/nhanh/in/phieu/${id}`} target="_blank" rel="noopener noreferrer" style={btn}>
+          In phiếu
+        </a>
         {state !== 'draft' && (
           <button type="button" disabled={busy} onClick={onCopy} style={btn}>
             Chép thành phiếu mới

@@ -443,6 +443,9 @@ export interface InventoryVoucher {
   sourceVoucher?: (number | null) | InventoryVoucher;
   order?: (number | null) | Order;
   reason?: string | null;
+  /**
+   * Kiểm kê và tồn đầu kỳ: Số lượng là số tồn thực có (số đếm được), không phải số chênh lệch.
+   */
   lines: {
     product: number | Product;
     qty: number;

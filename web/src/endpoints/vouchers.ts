@@ -15,8 +15,10 @@ import { json, readJson } from './shared'
  */
 async function voucherAction(req: PayloadRequest, action: (id: number) => Promise<unknown>): Promise<Response> {
   if (!req.user) return json({ error: 'unauthorized' }, 401)
-  const id = Number(req.routeParams?.id)
-  if (!Number.isInteger(id) || id <= 0) return json({ error: 'Mã phiếu không hợp lệ' }, 400)
+  // Same bound as the print pages: an id past int4 would reach Postgres and come back as a 500.
+  const raw = String(req.routeParams?.id ?? '')
+  if (!/^\d{1,9}$/.test(raw) || Number(raw) <= 0) return json({ error: 'Mã phiếu không hợp lệ' }, 400)
+  const id = Number(raw)
   try {
     return json(await action(id))
   } catch (e) {
