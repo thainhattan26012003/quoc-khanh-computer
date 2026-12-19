@@ -55,7 +55,7 @@ export function VoucherActions() {
   const onCopy = () => run('copy', undefined, (d) => router.push(`/admin/collections/inventory-vouchers/${String(d.id)}`))
   const onCancel = () => {
     if (!reason.trim()) {
-      setDialogError('Nhập lý do hủy')
+      setDialogError('Cần lý do hủy phiếu')
       return
     }
     void run(

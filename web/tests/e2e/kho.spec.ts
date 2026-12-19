@@ -83,7 +83,7 @@ test('accountant posts, cancels and copies a purchase voucher in the admin', asy
   await page.getByRole('button', { name: 'Hủy phiếu' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Xác nhận hủy' }).click()
-  await expect(dialog.getByRole('alert')).toBeVisible() // reason is required
+  await expect(dialog.getByRole('alert')).toHaveText('Cần lý do hủy phiếu') // reason is required
   await dialog.getByLabel('Lý do hủy').fill('Nhập nhầm')
   await dialog.getByRole('button', { name: 'Xác nhận hủy' }).click()
 
