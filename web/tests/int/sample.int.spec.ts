@@ -5,6 +5,7 @@ import config from '@/payload.config'
 import { runCheckLaunch } from '@/lib/sample/checkLaunch'
 import { runPurge } from '@/lib/sample/purge'
 import { runSeed } from '@/lib/sample/seed'
+import { postPurchase, type StaffUser } from '../helpers/inventory'
 
 let payload: Payload
 const run = Date.now().toString(36)
@@ -19,6 +20,8 @@ describe('sample seed / purge / check', () => {
     const sampleIds = (await payload.find({ collection: 'products', where: { isSample: { equals: true } }, limit: 0, pagination: false, depth: 0, overrideAccess: true })).docs.map((d) => d.id)
     if (sampleIds.length) {
       await payload.delete({ collection: 'orders', where: { 'lines.product': { in: sampleIds } }, overrideAccess: true, context: { skipOrderGuard: true } } as never)
+      // Posted vouchers are never deletable through Payload: test DB only, by SQL (their ledger rows go with the purge).
+      await payload.db.pool.query('DELETE FROM inventory_vouchers WHERE id IN (SELECT _parent_id FROM inventory_vouchers_lines WHERE product_id = ANY($1::int[]))', [sampleIds])
     }
     await runPurge(payload, { log: () => {} })
   })
@@ -159,5 +162,31 @@ describe('sample seed / purge / check', () => {
     await payload.update({ collection: 'orders', id: order.id, data: { status: 'cancelled' }, overrideAccess: true } as never)
     await payload.delete({ collection: 'orders', id: order.id, overrideAccess: true })
     expect((await runPurge(payload, { log: () => {} })).refused).toBeUndefined()
+  })
+
+  it('purge refuses when an inventory voucher names a sample product, and deletes nothing', async () => {
+    const u = await payload.create({ collection: 'users', data: { email: `purge-${run}@test.local`, password: 'Passw0rd!x', name: 'Purge' } })
+    const staff: StaffUser = { id: u.id, collection: 'users' }
+    await runSeed(payload, { log: () => {}, skipImages: true })
+    const prod = (await payload.find({ collection: 'products', where: { isSample: { equals: true } }, limit: 1, depth: 0, overrideAccess: true })).docs[0]
+    const nm = await postPurchase(payload, staff, [{ product: prod.id, qty: 2, unitCost: 1000 }])
+    const rows = async () => (await payload.count({ collection: 'stock-movements', where: { product: { equals: prod.id } }, overrideAccess: true })).totalDocs
+    const rowsBefore = await rows()
+    const samples = await count('products', { isSample: { equals: true } })
+
+    const res = await runPurge(payload, { log: () => {} })
+    expect(res.refused).toContain(nm.code as string)
+    expect(res.products).toBe(0)
+    expect(await count('products', { isSample: { equals: true } })).toBe(samples)
+    expect(await rows()).toBe(rowsBefore)
+    expect((await payload.findByID({ collection: 'products', id: prod.id, depth: 0, overrideAccess: true })).stockQty).toBe((prod.stockQty ?? 0) + 2)
+
+    // A draft names its product too: the purge lists it as a draft.
+    await payload.db.pool.query('DELETE FROM inventory_vouchers WHERE id = $1', [nm.id])
+    const draft = await payload.create({ collection: 'inventory-vouchers', data: { type: 'write_off', reason: 'x', lines: [{ product: prod.id, qty: 1 }] } as never, overrideAccess: true })
+    expect((await runPurge(payload, { log: () => {} })).refused).toContain(`nháp #${draft.id}`)
+    await payload.delete({ collection: 'inventory-vouchers', id: draft.id, overrideAccess: true })
+    expect((await runPurge(payload, { log: () => {} })).refused).toBeUndefined()
+    expect(await count('products', { isSample: { equals: true } })).toBe(0)
   })
 })
