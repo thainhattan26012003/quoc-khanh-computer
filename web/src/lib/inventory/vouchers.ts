@@ -97,6 +97,15 @@ async function lastSaleAt(req: PayloadRequest, orderId: number): Promise<string 
   return rows[0]?.at == null ? null : String(rows[0].at)
 }
 
+/** Throws (so the whole post rolls back) when a live row of the voucher left its product below zero; names what was there just before. */
+async function assertCovered(req: PayloadRequest, voucherId: number): Promise<void> {
+  const { rows } = await (await dbOf(req)).execute(sql`
+    SELECT p.sku, m.qty_after - m.qty_change AS before FROM stock_movements m JOIN products p ON p.id = m.product_id
+    WHERE m.voucher_id = ${voucherId} AND m.cancelled IS NOT TRUE AND m.qty_after < 0
+    ORDER BY m.occurred_at, m.id LIMIT 1`)
+  if (rows.length) throw new InventoryError(400, `Không đủ tồn để xuất: ${String(rows[0].sku)} còn ${num(rows[0].before)}`)
+}
+
 const dmy = (day: string) => day.split('-').reverse().join('/')
 
 /** The next code of the type for the month of `day`. The advisory lock holds the counter until commit. */
@@ -157,6 +166,8 @@ export async function postVoucher(req: PayloadRequest, id: number): Promise<{ co
       note: l.note ?? undefined,
     }))
     await recordMovements(tx, moves)
+    // Stock leaving as a write-off or supplier return must exist at the voucher's own position (sales may still go negative: preorders).
+    if (type === 'write_off' || type === 'purchase_return') await assertCovered(tx, id)
 
     const code = await nextCode(tx, type, day)
     await tx.payload.update({

@@ -108,7 +108,7 @@ describe('inventory vouchers: post, cancel, copy', () => {
     const seqs = codes.map(seqOf).sort((a, b) => a - b)
     expect(seqs[1]).toBe(seqs[0] + 1)
     expect(seqs[2]).toBe(seqs[0] + 2)
-    const xh = await draft({ type: 'write_off', reason: 'Vỡ', lines: [{ product: q.id, qty: 1 }] })
+    const xh = await draft({ type: 'write_off', reason: 'Vỡ', lines: [{ product: p.id, qty: 1 }] })
     expect((await post(xh.id)).body.code).toMatch(new RegExp(`^XH-${thisMonth()}-\\d{4}$`))
     const old = await draft({ type: 'stocktake', docDate: '2026-11-30', lines: [{ product: q.id, qty: 0 }] })
     expect((await post(old.id)).body.code).toMatch(/^KK-2611-\d{4}$/)
@@ -322,6 +322,34 @@ describe('inventory vouchers: post, cancel, copy', () => {
     const v = await draft({ type: 'write_off', lines: [{ product: p.id, qty: 1 }] })
     expect(await post(v.id)).toEqual({ status: 400, body: { error: 'Thiếu lý do xuất hủy' } })
     expect((await voucherOf(v.id)).status).toBe('draft')
+  })
+
+  it('a write-off or purchase return may not take more than the stock at its own position', async () => {
+    const p = await product()
+    await postPurchase(payload, user, [{ product: p.id, qty: 2, unitCost: 100000 }])
+    const big = await draft({ type: 'write_off', reason: 'Vỡ', lines: [{ product: p.id, qty: 5 }] })
+    expect(await post(big.id)).toEqual({ status: 400, body: { error: `Không đủ tồn để xuất: ${p.sku} còn 2` } })
+    expect((await voucherOf(big.id)).status).toBe('draft')
+    expect((await productOf(p.id)).stockQty).toBe(2)
+    expect((await ledger(p.id)).filter((m) => m.voucher === big.id)).toHaveLength(0)
+
+    const ok = await draft({ type: 'write_off', reason: 'Vỡ', lines: [{ product: p.id, qty: 2 }] })
+    expect((await post(ok.id)).status).toBe(200)
+    expect((await productOf(p.id)).stockQty).toBe(0)
+
+    const tl = await draft({ type: 'purchase_return', supplier, lines: [{ product: p.id, qty: 1, unitCost: 100000 }] })
+    expect(await post(tl.id)).toEqual({ status: 400, body: { error: `Không đủ tồn để xuất: ${p.sku} còn 0` } })
+    expect((await productOf(p.id)).stockQty).toBe(0)
+  })
+
+  it('a write-off dated before the stock came in is refused at its own position', async () => {
+    const p = await product()
+    await postPurchase(payload, user, [{ product: p.id, qty: 3, unitCost: 100000 }], vnDayAgo(0))
+    const xh = await draft({ type: 'write_off', reason: 'Vỡ', docDate: vnDayAgo(2), lines: [{ product: p.id, qty: 1 }] })
+    const res = await post(xh.id)
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe(`Không đủ tồn để xuất: ${p.sku} còn 0`)
+    expect((await productOf(p.id)).stockQty).toBe(3)
   })
 
   it('a purchase return without a unit cost takes it from its source purchase', async () => {

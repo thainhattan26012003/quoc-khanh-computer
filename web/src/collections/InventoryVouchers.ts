@@ -1,6 +1,6 @@
 import type { Access, CollectionConfig, FieldAccess } from 'payload'
 
-import { voucherCancelEndpoint, voucherCopyEndpoint, voucherPostEndpoint } from '@/endpoints/vouchers'
+import { voucherCancelEndpoint, voucherCopyEndpoint, voucherImportEndpoint, voucherPostEndpoint, voucherTemplateEndpoint } from '@/endpoints/vouchers'
 import { auditAfterChange, auditAfterDelete } from '@/hooks/auditLog'
 import { lockRowsBeforeWrite } from '@/hooks/lockRows'
 import { voucherBeforeChange, voucherBeforeDelete } from '@/hooks/voucherGuards'
@@ -23,7 +23,7 @@ export const InventoryVouchers: CollectionConfig = {
   labels: { singular: 'Phiếu kho', plural: 'Phiếu kho' },
   disableDuplicate: true,
   // Posting, cancelling and copying go through the voucher service (src/lib/inventory/vouchers.ts).
-  endpoints: [voucherPostEndpoint, voucherCancelEndpoint, voucherCopyEndpoint],
+  endpoints: [voucherPostEndpoint, voucherCancelEndpoint, voucherCopyEndpoint, voucherTemplateEndpoint, voucherImportEndpoint],
   admin: { group: 'Kho', useAsTitle: 'code', defaultColumns: ['code', 'type', 'docDate', 'status', 'supplier', 'total'] },
   access: { read: loggedIn, create: loggedIn, update: draftsOnly, delete: draftsOnly },
   hooks: {

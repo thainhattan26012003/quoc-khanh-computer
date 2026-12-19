@@ -17,10 +17,10 @@ async function ExcelContent() {
     <section style={{ maxWidth: 640, margin: '0 auto' }}>
       <h1 style={{ fontSize: 24, margin: '0 0 8px' }}>Nhập / xuất Excel</h1>
       <p style={{ color: 'var(--c-muted)', margin: '0 0 24px' }}>
-        Tải file sản phẩm về, sửa giá hoặc tồn kho, rồi tải lên lại. Dòng khớp SKU sẽ được cập nhật.
+        Tải file sản phẩm về, sửa giá, tên, trạng thái, rồi tải lên lại. Dòng khớp SKU sẽ được cập nhật.
       </p>
       <p style={{ color: 'var(--c-muted)', margin: '0 0 24px' }}>
-        Cột <b>Tồn lúc xuất</b> là số tồn tại thời điểm tải file, đừng sửa. Khi nhập, hệ thống chỉ cộng/trừ phần chênh giữa cột <b>Tồn</b> và cột này, nên các đơn đã chốt sau lúc tải file vẫn được giữ. Sửa số lượng thì sửa cột <b>Tồn</b>; để nguyên thì tồn kho không đổi. Chỉ file tải từ hệ thống mới đổi được tồn kho của sản phẩm đã có; file tự soạn, chép sang file khác hoặc thiếu cột <b>Tồn lúc xuất</b> thì bỏ qua tồn kho (sản phẩm tạo mới vẫn nhận tồn trong file). Mỗi file tải về chỉ áp phần chênh một lần: nhập lại cùng file không cộng thêm, sửa tiếp rồi nhập lại thì chỉ áp phần mới sửa. Dòng để Tồn bằng Tồn lúc xuất thì không đụng tới tồn kho; muốn bỏ một lần nhập đã áp thì sửa tồn trong trang quản trị. Ô giá ghi <b>Liên hệ</b> giữ chế độ báo giá và giữ nguyên giá đã lưu; nhập số thì đặt giá và tắt báo giá. Sản phẩm mới cần cột <b>Trạng thái</b> = Đã đăng, nếu không sẽ ở Nháp.
+        Cột <b>Tồn</b> chỉ để xem: khi nhập, hệ thống bỏ qua cột này (dòng có Tồn khác tồn hiện tại sẽ có cảnh báo) và sản phẩm tạo mới luôn có tồn 0. Muốn đổi tồn thì lập phiếu kho trong admin, hoặc dùng hai khối bên dưới: <b>Tồn đầu kỳ</b> (nhập số lượng và giá nhập ban đầu) và <b>Kiểm kê</b> (nhập số đếm thực tế). Cả hai chỉ tạo phiếu nháp; bạn kiểm lại trong admin rồi bấm Ghi sổ. Ô giá ghi <b>Liên hệ</b> giữ chế độ báo giá và giữ nguyên giá đã lưu; nhập số thì đặt giá và tắt báo giá. Sản phẩm mới cần cột <b>Trạng thái</b> = Đã đăng, nếu không sẽ ở Nháp.
       </p>
       <ExcelPanel />
     </section>

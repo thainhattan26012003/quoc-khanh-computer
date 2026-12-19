@@ -18,7 +18,7 @@ describe('parseVndCell', () => {
 describe('rowToProduct', () => {
   it('has the agreed columns', () => {
     expect(EXCEL_COLUMNS).toEqual([
-      'SKU', 'Tên', 'Danh mục', 'Hãng', 'Giá bán', 'Giá gốc', 'Tồn', 'Tồn lúc xuất', 'Bảo hành (tháng)', 'Thông số ngắn', 'Trạng thái',
+      'SKU', 'Tên', 'Danh mục', 'Hãng', 'Giá bán', 'Giá gốc', 'Tồn', 'Bảo hành (tháng)', 'Thông số ngắn', 'Trạng thái',
     ])
   })
 
@@ -85,11 +85,17 @@ describe('formula-injection guard', () => {
 })
 
 describe('stock columns', () => {
-  it('accepts negative stock (oversold) in Tồn and Tồn lúc xuất, and rejects non-integers', () => {
-    const r = rowToProduct({ SKU: 'A', Tồn: -3, 'Tồn lúc xuất': '-3' })
+  it('still reads Tồn (negative allowed, to warn on a mismatch) and rejects non-integers', () => {
+    const r = rowToProduct({ SKU: 'A', Tồn: -3 })
     expect(r.errors).toEqual([])
-    expect(r.data).toMatchObject({ stockQty: -3, stockAtExport: -3 })
-    expect(rowToProduct({ SKU: 'A', 'Tồn lúc xuất': 'x' }).errors).toContain('Tồn lúc xuất không hợp lệ')
+    expect(r.data).toMatchObject({ stockQty: -3 })
+    expect(rowToProduct({ SKU: 'A', Tồn: 'x' }).errors).toContain('Tồn không hợp lệ')
+  })
+
+  it('ignores the old "Tồn lúc xuất" column of files exported before', () => {
+    const r = rowToProduct({ SKU: 'A', Tồn: 4, 'Tồn lúc xuất': 'x' })
+    expect(r.errors).toEqual([])
+    expect(r.data).not.toHaveProperty('stockAtExport')
   })
 })
 

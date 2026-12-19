@@ -97,6 +97,28 @@ Ghi chú:
 - `down` của migration này **xóa cột** cùng mọi ngày hết giá đã nhập. Chỉ chạy `pnpm payload migrate:down` khi thật sự muốn bỏ dữ liệu đó; muốn quay lại thì chỉ cần deploy lại code cũ.
 - DB dev (chế độ push): `pnpm dev` tự thêm cột, không cần chạy migrate.
 
+### Chuyển sang kho có giá vốn (phiếu kho, tồn chỉ đổi qua phiếu)
+
+Bản này thêm sổ kho có giá vốn bình quân, phiếu kho (nhập mua, xuất hủy, trả nhà cung cấp, khách trả hàng, tồn đầu kỳ, kiểm kê) và migration `20261219_163329_kho_gia_von`. Từ bản này **số tồn chỉ đổi qua phiếu**: cột Tồn trong Excel sản phẩm và ô Tồn kho trên trang sản phẩm chỉ để xem.
+
+Điều kiện và thứ tự:
+
+1. **Chạy `pnpm payload migrate` trước `pnpm dev` kế tiếp** trên mọi DB đã có dòng trong sổ kho (`stock_movements`), gồm cả DB dev. Chế độ push của `pnpm dev` không thêm được cột `occurred_at` (NOT NULL) vào bảng đã có dữ liệu; chỉ migration điền giá trị cho các dòng cũ.
+2. Migration cần **Postgres 12 trở lên** (Supabase đạt yêu cầu).
+3. Sao lưu DB production trước khi migrate, rồi `pnpm payload migrate:status` và `pnpm payload migrate` với `DATABASE_URL` là chuỗi kết nối trực tiếp (như mục 4).
+
+Nhập tồn đầu kỳ (làm một lần):
+
+1. Nhập sản phẩm vào hệ thống (Excel sản phẩm, mục 8). Sản phẩm tạo bằng Excel luôn có tồn 0.
+2. Mở `/nhanh/excel`, khối **Tồn đầu kỳ**, bấm tải mẫu.
+3. Điền **Số lượng** và **Giá nhập (chưa VAT)** của từng mã từ file Excel của kế toán. Ô số lượng để trống thì mã đó bị bỏ qua.
+4. Tải file lên. Hệ thống tạo **phiếu Tồn đầu kỳ (DK) ở trạng thái nháp**, không ghi sổ. Có lỗi (SKU lạ, thiếu giá, số âm) thì không tạo gì và báo từng dòng.
+5. Mở phiếu DK nháp trong admin, kiểm lại số lượng và giá nhập.
+6. Bấm **Ghi sổ**.
+7. Mở báo cáo nhập–xuất–tồn: không còn cảnh báo "chưa có giá vốn".
+
+Kiểm kê hằng kỳ làm tương tự với khối **Kiểm kê** (mẫu có cột Tồn hệ thống và Số đếm); phiếu kiểm kê nháp cũng phải kiểm rồi Ghi sổ.
+
 ## 5. Vercel
 
 1. Import repo; **Root Directory = `web`**. Framework: Next.js. Build command mặc định theo `package.json` (`pnpm build`), package manager pnpm.
@@ -146,7 +168,7 @@ Chỉ làm khi đã có **file Excel sản phẩm thật**. Chưa đạt toàn b
 3. Nhập Excel thật: đăng nhập, mở `/nhanh/excel`, chọn file `.xlsx`, **tick "Tạo mới nếu chưa có"** (lần nhập đầu DB chưa có sản phẩm nào) rồi bấm "Tải lên và nhập". Không có bước xem trước hay xác nhận: file được nhập ngay và trang hiện kết quả (đã cập nhật, tạo mới, danh sách dòng lỗi và cảnh báo theo số dòng; dòng lỗi bị bỏ qua, dòng đúng vẫn được nhập, sửa file rồi nhập lại an toàn). Lưu ý khi chuẩn bị file:
    - Cột bắt buộc có tiêu đề đúng: `SKU` (khóa, dòng đầu). Sản phẩm mới cần thêm `Tên`. Các cột khác: `Danh mục`, `Hãng` (phải trùng tên đã có), `Giá bán` (số hoặc chữ `Liên hệ`), `Giá gốc`, `Tồn`, `Bảo hành (tháng)`, `Thông số ngắn`.
    - **Phải có cột `Trạng thái` với giá trị `Đang bán` (hoặc `Đã đăng`)**; thiếu cột này thì sản phẩm mới mặc định là **Nháp** và không hiện trên website.
-   - **Tồn kho theo phần chênh, không ghi đè.** Cột `Tồn lúc xuất` là số tồn tại thời điểm tải file từ hệ thống; đừng sửa. Khi nhập, nếu `Tồn` khác `Tồn lúc xuất` thì tồn mới = tồn hiện tại + (`Tồn` − `Tồn lúc xuất`) (ghi chú kho: `Nhập Excel (điều chỉnh +n)`), nên các đơn đã chốt sau lúc tải file không bị hoàn lại. Nếu hai cột bằng nhau, tồn kho không đổi. File tự soạn (không có cột `Tồn lúc xuất`): sản phẩm **tạo mới** nhận đúng số `Tồn` trong file; sản phẩm **đã có** bị bỏ qua phần tồn kho kèm cảnh báo "Thiếu cột Tồn lúc xuất — bỏ qua tồn kho". Mỗi file tải từ hệ thống mang một mã xuất (trang tính ẩn); file tự soạn hoặc chép sang workbook khác không có mã này nên sản phẩm **đã có** cũng bị bỏ qua phần tồn kho, kèm cảnh báo "File không phải bản xuất từ hệ thống". Một bản xuất chỉ được áp phần chênh lệch tồn **một lần**: nhập lại cùng file (bấm hai lần, nhập lại sau khi mạng lỗi) không cộng thêm; sửa tiếp chính file đó rồi nhập lại thì chỉ áp phần vừa sửa thêm. Dòng để `Tồn` bằng `Tồn lúc xuất` không đụng tới tồn kho, nên hai người cùng sửa hai bản chép của một file không hoàn tác lẫn nhau; muốn bỏ một lần nhập đã áp thì sửa tồn trong trang quản trị (có ghi lý do). Lần nhập đầu trên DB trống thì mọi dòng là tạo mới nên `Tồn` được nhận nguyên.
+   - **Cột `Tồn` chỉ để xem.** Khi nhập, cột này bị bỏ qua: dòng có `Tồn` khác tồn hiện tại thêm cảnh báo "Cột Tồn chỉ để xem. Đổi tồn bằng phiếu kiểm kê.", và sản phẩm **tạo mới** luôn có tồn 0 dù file ghi số nào. Đổi tồn bằng phiếu kho (nhập mua, xuất hủy, kiểm kê...) hoặc nhập tồn đầu kỳ từ file Excel qua khối "Tồn đầu kỳ" (mục "Chuyển sang kho có giá vốn" ở mục 4). File xuất từ bản cũ còn cột `Tồn lúc xuất` vẫn nhập được (cột này bị bỏ qua).
    - `Giá bán` ghi `Liên hệ` bật chế độ "Liên hệ báo giá" và giữ nguyên giá đã lưu; ghi số thì đặt giá và tắt chế độ này.
 4. Thay **trang chính sách** và **bài viết** mẫu bằng nội dung thật. `purge:sample` xóa luôn các trang mẫu, nên phải tạo lại trong `/admin`, mục Pages, với đúng slug để liên kết ở chân trang không bị 404: `bao-hanh`, `doi-tra`, `giao-hang`, `bao-mat` (hiển thị tại `/chinh-sach/<slug>`). Bài viết tư vấn tạo ở mục Posts (hiển thị tại `/tu-van/<slug>`). Nội dung thật do chủ cửa hàng/luật sư duyệt; không để nội dung mẫu.
 5. Điền site-settings đủ (mục 7).

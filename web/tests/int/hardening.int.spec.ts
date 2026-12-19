@@ -8,7 +8,6 @@ import { productImportEndpoint } from '@/endpoints/excel'
 import { orderLookupEndpoint } from '@/endpoints/orderLookup'
 import { EXCEL_COLUMNS } from '@/lib/excel/rowToProduct'
 import { notifyNewOrder } from '@/lib/notify/notifyNewOrder'
-import { stampExport } from '../helpers/excel'
 
 const scheduled: (() => unknown)[] = []
 vi.mock('next/server', async (importOriginal) => ({
@@ -58,12 +57,11 @@ const productOf = (id: number | string) => payload.findByID({ collection: 'produ
 const orderOf = (id: number | string) => payload.findByID({ collection: 'orders', id, overrideAccess: true, depth: 0 })
 const confirm = (id: number | string) => payload.update({ collection: 'orders', id, data: { status: 'confirmed' }, overrideAccess: true })
 
-async function importRows(rows: { sku: string; stock: number; atExport: number }[]) {
+async function importRows(rows: { sku: string; stock: number }[]) {
   const wb = new ExcelJS.Workbook()
   const ws = wb.addWorksheet('S')
   ws.addRow([...EXCEL_COLUMNS])
-  for (const r of rows) ws.addRow([r.sku, null, null, null, null, null, r.stock, r.atExport, null, null, null])
-  stampExport(wb)
+  for (const r of rows) ws.addRow([r.sku, null, null, null, null, null, r.stock, null, null, null])
   const fd = new FormData()
   fd.set('file', new File([(await wb.xlsx.writeBuffer()) as ArrayBuffer], 'x.xlsx'))
   const req = { payload, context: {}, user, formData: async () => fd } as unknown as PayloadRequest
@@ -90,11 +88,11 @@ describe('stock and money hardening', () => {
     delete process.env.ZALO_BOT_CHAT_ID
   })
 
-  it('excel import rejects every row of a SKU that appears twice instead of applying its delta twice', async () => {
+  it('excel import rejects every row of a SKU that appears twice, and never moves stock', async () => {
     const p = await product(10)
     const body = await importRows([
-      { sku: p.sku, stock: 15, atExport: 10 },
-      { sku: p.sku, stock: 15, atExport: 10 },
+      { sku: p.sku, stock: 15 },
+      { sku: p.sku, stock: 15 },
     ])
     expect((await productOf(p.id)).stockQty).toBe(10)
     expect(body.updated).toBe(0)
@@ -129,19 +127,6 @@ describe('stock and money hardening', () => {
     const after = await productOf(p.id)
     expect(after.stockQty).toBe(42)
     expect(after.soldCount).toBe(8)
-  })
-
-  it('an excel stock edit made while an order confirm is in flight keeps both changes', async () => {
-    const p = await product(20)
-    const o = await newOrder(p.id, 2)
-    const staff = await createLocalReq({}, payload)
-    await initTransaction(staff)
-    await payload.update({ collection: 'orders', id: o.id, data: { status: 'confirmed' }, req: staff, overrideAccess: true })
-    const importing = importRows([{ sku: p.sku, stock: 25, atExport: 20 }])
-    await sleep(1000)
-    await commitTransaction(staff)
-    expect((await importing).errors).toEqual([])
-    expect((await productOf(p.id)).stockQty).toBe(23)
   })
 
   it('a staff price edit made while an order confirm is in flight does not put the sold units back', async () => {

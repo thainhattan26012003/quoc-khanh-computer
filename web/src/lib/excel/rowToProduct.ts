@@ -8,17 +8,10 @@ export const EXCEL_COLUMNS = [
   'Giá bán',
   'Giá gốc',
   'Tồn',
-  'Tồn lúc xuất',
   'Bảo hành (tháng)',
   'Thông số ngắn',
   'Trạng thái',
 ] as const
-
-/**
- * Every export carries an id in a hidden sheet. Stock edits from one export apply at most once in total:
- * a re-import applies only what that export has not applied yet.
- */
-export const EXPORT_ID_SHEET = '_xuat'
 
 export type ProductInput = {
   sku: string
@@ -29,8 +22,6 @@ export type ProductInput = {
   compareAtPrice?: number | null
   contactForPrice?: boolean
   stockQty?: number
-  /** Stock at export time (read-only column): the base for the delta rule on import. */
-  stockAtExport?: number
   warrantyMonths?: number
   shortSpecs?: string
   status?: 'draft' | 'published'
@@ -52,7 +43,7 @@ function parseIntCell(v: unknown): number | undefined {
   return Number.isInteger(n) && n >= 0 ? n : NaN
 }
 
-/** Stock cells may be negative: oversold or pre-order items export as such and must re-import cleanly. */
+/** The Tồn column is view-only on import, but may be negative (oversold or pre-order items export as such) and must still parse. */
 function parseStockCell(v: unknown): number | undefined {
   if (isBlank(v)) return undefined
   const n = typeof v === 'number' ? v : Number(String(v).trim())
@@ -118,10 +109,6 @@ export function rowToProduct(row: Record<string, unknown>): { data: ProductInput
   const stock = parseStockCell(row['Tồn'])
   if (Number.isNaN(stock)) errors.push('Tồn không hợp lệ')
   else if (stock !== undefined) data.stockQty = stock
-
-  const atExport = parseStockCell(row['Tồn lúc xuất'])
-  if (Number.isNaN(atExport)) errors.push('Tồn lúc xuất không hợp lệ')
-  else if (atExport !== undefined) data.stockAtExport = atExport
 
   const warranty = parseIntCell(row['Bảo hành (tháng)'])
   if (Number.isNaN(warranty)) errors.push('Bảo hành không hợp lệ')

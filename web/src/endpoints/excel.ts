@@ -1,8 +1,8 @@
 import ExcelJS from 'exceljs'
-import { commitTransaction, createLocalReq, initTransaction, killTransaction, type Endpoint, type PayloadRequest } from 'payload'
+import type { Endpoint, PayloadRequest } from 'payload'
 
-import { EXCEL_COLUMNS, EXPORT_ID_SHEET, escapeCell, resolveByName, rowToProduct, type ProductInput } from '@/lib/excel/rowToProduct'
-import { recordMovements } from '@/lib/inventory/ledger'
+import { cellValue } from '@/lib/excel/cell'
+import { EXCEL_COLUMNS, escapeCell, resolveByName, rowToProduct, type ProductInput } from '@/lib/excel/rowToProduct'
 import { revalidateAfterCommit } from '@/hooks/revalidate'
 import { json } from './shared'
 
@@ -10,18 +10,6 @@ const MAX_BYTES = 5 * 1024 * 1024
 const MAX_ROWS = 3000
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-
-/** exceljs cells can be rich text, formulas, hyperlinks, dates: flatten to a plain value. */
-function cellValue(v: ExcelJS.CellValue): unknown {
-  if (v === null || v === undefined) return undefined
-  if (typeof v === 'object' && !(v instanceof Date)) {
-    if ('result' in v) return cellValue(v.result as ExcelJS.CellValue)
-    if ('richText' in v) return v.richText.map((r) => r.text).join('')
-    if ('text' in v) return String(v.text)
-    return undefined
-  }
-  return v
-}
 
 const statusLabel = (s?: string | null) => (s === 'published' ? 'Đã đăng' : 'Nháp')
 const nameOf = (v: unknown): string => (v && typeof v === 'object' ? String((v as { name?: string }).name ?? '') : '')
@@ -44,8 +32,8 @@ export const productExportEndpoint: Endpoint = {
     ws.addRow([...EXCEL_COLUMNS])
     ws.getRow(1).font = { bold: true }
     ws.views = [{ state: 'frozen', ySplit: 1 }]
-    ws.columns = [14, 48, 22, 16, 14, 14, 8, 12, 16, 40, 12].map((width) => ({ width }))
-    ws.getCell('H1').note = 'Chỉ để đối chiếu, không sửa cột này. Khi nhập lại, hệ thống chỉ cộng/trừ phần chênh giữa cột Tồn và cột này, nên đơn đã chốt sau lúc xuất không bị ghi đè.'
+    ws.columns = [14, 48, 22, 16, 14, 14, 8, 12, 40, 12].map((width) => ({ width }))
+    ws.getCell('G1').note = 'Chỉ để xem. Khi nhập lại, cột này bị bỏ qua. Đổi tồn bằng phiếu kiểm kê.'
     for (const p of docs) {
       ws.addRow([
         escapeCell(p.sku),
@@ -55,14 +43,12 @@ export const productExportEndpoint: Endpoint = {
         p.contactForPrice || p.price == null ? 'Liên hệ' : p.price,
         p.compareAtPrice ?? null,
         p.stockQty ?? 0,
-        p.stockQty ?? 0,
         p.warrantyMonths ?? null,
         escapeCell(p.shortSpecs ?? ''),
         statusLabel(p.status),
       ])
     }
     for (const col of ['E', 'F']) ws.getColumn(col).numFmt = '#,##0'
-    wb.addWorksheet(EXPORT_ID_SHEET, { state: 'veryHidden' }).getCell('A1').value = crypto.randomUUID()
     const buf = await wb.xlsx.writeBuffer()
     return new Response(buf as ArrayBuffer, {
       status: 200,
@@ -77,7 +63,7 @@ export const productExportEndpoint: Endpoint = {
 
 type RowError = { row: number; message: string }
 
-const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
+const STOCK_VIEW_ONLY = 'Cột Tồn chỉ để xem. Đổi tồn bằng phiếu kiểm kê.'
 
 function messageOf(e: unknown): string {
   const errs = (e as { data?: { errors?: { message?: string }[] } })?.data?.errors
@@ -85,7 +71,7 @@ function messageOf(e: unknown): string {
   return e instanceof Error ? e.message : 'Lỗi không xác định'
 }
 
-async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMissing: boolean, exportId: string | undefined) {
+async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMissing: boolean) {
   const payload = req.payload
   const header = new Map<string, number>()
   ws.getRow(1).eachCell((cell, col) => {
@@ -110,7 +96,7 @@ async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMiss
     const { data, errors: rowErrors } = rowToProduct(raw)
     parsed.push({ r, data, rowErrors })
   }
-  // A SKU on two rows is ambiguous (which stock edit wins?) and would apply its delta twice: reject all of them.
+  // A SKU on two rows is ambiguous (which row wins?): reject all of them.
   const rowsBySku = new Map<string, number[]>()
   for (const { r, data } of parsed) if (data.sku) rowsBySku.set(data.sku, [...(rowsBySku.get(data.sku) ?? []), r])
 
@@ -146,19 +132,9 @@ async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMiss
       const existing = found.docs[0]
       const patch = buildPatch(data, categoryId, brandId)
       if (existing) {
-        // Stock is a delta against the export-time value, never an overwrite: sales confirmed since the export must survive.
-        let stock: StockEdit | undefined
-        if (data.stockQty !== undefined) {
-          if (data.stockAtExport === undefined) {
-            warnings.push({ row: r, message: 'Thiếu cột Tồn lúc xuất — bỏ qua tồn kho' })
-          } else if (!exportId) {
-            warnings.push({ row: r, message: 'File không phải bản xuất từ hệ thống — bỏ qua tồn kho. Hãy xuất file mới rồi sửa trên đó.' })
-          } else if (data.stockQty !== data.stockAtExport) {
-            // A row left at its export value says nothing about stock: it must not undo what another copy of this export applied.
-            stock = { exportId, change: data.stockQty - data.stockAtExport }
-          }
-        }
-        await updateRow(req, existing.id, patch, stock)
+        // Tồn is view-only: a different number warns and changes nothing.
+        if (data.stockQty !== undefined && data.stockQty !== existing.stockQty) warnings.push({ row: r, message: STOCK_VIEW_ONLY })
+        await payload.update({ collection: 'products', id: existing.id, data: patch, req, context: { skipRevalidate: true }, overrideAccess: true })
         updated += 1
       } else if (createMissing) {
         if (!data.name) {
@@ -167,7 +143,7 @@ async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMiss
         }
         await payload.create({
           collection: 'products',
-          data: { stockQty: data.stockQty ?? 0, ...patch, sku: data.sku, name: data.name, status: data.status ?? 'draft' },
+          data: { stockQty: 0, ...patch, sku: data.sku, name: data.name, status: data.status ?? 'draft' },
           req,
           context: { skipRevalidate: true },
           overrideAccess: true,
@@ -181,52 +157,6 @@ async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMiss
     }
   }
   return { updated, created, errors, warnings }
-}
-
-/** The stock change this export asks for, relative to its "Tồn lúc xuất" column. */
-type StockEdit = { exportId: string; change: number }
-
-/**
- * The row's fields and its stock change commit together, so the ledger never misses a stock change.
- * An export's change is applied at most once in total: ledger rows carry the export id, and only what
- * that export has not applied yet moves stock. Re-uploading a file (double submit, retry after a
- * timeout) therefore changes nothing, and a file edited again after an import applies only the new part.
- * The sum is read after payload.update has locked the product row, so two uploads at once see each other.
- */
-async function updateRow(req: PayloadRequest, id: number, patch: Record<string, unknown>, stock: StockEdit | undefined) {
-  const context = { skipRevalidate: true }
-  const rowReq = await createLocalReq({ user: req.user ?? undefined, context }, req.payload)
-  await initTransaction(rowReq)
-  try {
-    await req.payload.update({ collection: 'products', id, data: patch, req: rowReq, context, overrideAccess: true })
-    if (stock) {
-      const applied = await req.payload.find({
-        collection: 'stock-movements',
-        where: { product: { equals: id }, importRef: { equals: stock.exportId } },
-        pagination: false,
-        depth: 0,
-        req: rowReq,
-        overrideAccess: true,
-      })
-      const delta = stock.change - applied.docs.reduce((sum, m) => sum + m.qtyChange, 0)
-      if (delta !== 0) {
-        await recordMovements(rowReq, [
-          {
-            product: id,
-            kind: 'manual_adjust',
-            qtyChange: delta,
-            note: `Nhập Excel (điều chỉnh ${signed(delta)})`,
-            importRef: stock.exportId,
-            occurredAt: new Date().toISOString(),
-          },
-        ])
-      }
-    }
-    await commitTransaction(rowReq)
-  } catch (e) {
-    await killTransaction(rowReq)
-    throw e
-  }
 }
 
 function buildPatch(d: ProductInput, categoryId?: number, brandId?: number) {
@@ -273,8 +203,7 @@ export const productImportEndpoint: Endpoint = {
     if (!ws) return json({ error: 'bad_file', message: 'File không có trang tính' }, 400)
     if (ws.rowCount > MAX_ROWS) return json({ error: 'too_large', message: `Tối đa ${MAX_ROWS} dòng` }, 413)
 
-    const stamp = wb.getWorksheet(EXPORT_ID_SHEET)?.getCell('A1').value
-    const result = await importRows(req, ws, createMissing, typeof stamp === 'string' && stamp.trim() ? stamp.trim() : undefined)
+    const result = await importRows(req, ws, createMissing)
     revalidateAfterCommit(['products'])
     return json(result)
   },
