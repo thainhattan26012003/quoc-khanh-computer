@@ -12,6 +12,7 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
         <span style={{ color: 'var(--c-muted)', fontWeight: 500 }}>Nhân viên</span>
         <Link href="/nhanh/tao-don">Tạo đơn nhanh</Link>
         <Link href="/nhanh/excel">Excel</Link>
+        <Link href="/nhanh/bao-cao">Báo cáo</Link>
         {/* Payload admin has its own root layout: a plain link (full page load) is what Link would do anyway. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/admin" style={{ marginLeft: 'auto' }}>

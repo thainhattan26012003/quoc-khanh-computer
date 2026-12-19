@@ -63,7 +63,7 @@ const text = (v: unknown): string => (typeof v === 'string' ? v : '')
 
 type ProductLite = { id: number; sku?: string | null; name?: string | null; stockQty?: number | null }
 
-async function company(payload: Payload): Promise<PrintDoc['company']> {
+export async function company(payload: Payload): Promise<PrintDoc['company']> {
   const s = await payload.findGlobal({ slug: 'site-settings', depth: 0, overrideAccess: true })
   return {
     legalName: text(s.legalName) || text(s.brandName) || 'Quốc Khánh Computer',

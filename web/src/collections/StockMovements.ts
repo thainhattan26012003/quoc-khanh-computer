@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
+import { reportEndpoint } from '@/endpoints/reports'
 import { ledgerBeforeChange, ledgerBeforeDelete } from '@/hooks/ledgerGuards'
 import { loggedIn } from './access'
 
@@ -9,6 +10,7 @@ export const StockMovements: CollectionConfig = {
   admin: { group: 'Kho', defaultColumns: ['occurredAt', 'product', 'reason', 'qtyChange', 'valueChange', 'qtyAfter'] },
   // Rows are written only by the ledger service (src/lib/inventory/ledger.ts); nobody edits or deletes them.
   access: { create: () => false, read: loggedIn, update: () => false, delete: () => false },
+  endpoints: [reportEndpoint],
   hooks: { beforeChange: [ledgerBeforeChange], beforeDelete: [ledgerBeforeDelete] },
   fields: [
     { name: 'product', type: 'relationship', relationTo: 'products', required: true, index: true },
