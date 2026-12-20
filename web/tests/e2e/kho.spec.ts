@@ -23,13 +23,22 @@ async function getJson(page: Page, url: string) {
   }
 }
 
+/** Đợi trình soạn hiện hẳn (Suspense còn giữ một bản ẩn trong ~0,5s đầu). */
+async function openDoc(page: Page, url: string) {
+  await page.goto(url)
+  await expect(page.locator('[hidden] [data-voucher-doc]')).toHaveCount(0)
+  await expect(page.locator('[data-voucher-doc]')).toBeVisible()
+}
+
 async function createDoc(page: Page, collection: string, data: Record<string, unknown>) {
   const res = await page.request.post(`/api/${collection}`, { data })
   expect(res.ok(), await res.text()).toBe(true)
   return (await res.json()).doc as { id: number }
 }
 
-test('accountant posts, cancels and copies a purchase voucher in the admin', async ({ page }) => {
+// Phiếu kho mở ở trình soạn /admin/kho/phieu/:id (T7); collection inventory-vouchers ẩn khỏi giao diện Payload.
+// Luồng đủ (bàn phím, dán Excel, kiểm kê, 1.100 dòng, hai tab) ở phieu-kho-editor.spec.ts.
+test('accountant posts, cancels and copies a purchase voucher on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 })
   await adminLogin(page)
 
@@ -42,35 +51,33 @@ test('accountant posts, cancels and copies a purchase voucher in the admin', asy
     lines: [{ product: product.id, qty: 3, unitCost: 1000000, vatRate: 10 }],
   })
 
+  // The old Payload form is gone: the collection is hidden from the admin.
   await page.goto(`/admin/collections/inventory-vouchers/${voucher.id}`)
-  const post = page.getByRole('button', { name: 'Ghi sổ', exact: true })
-  await expect(post).toBeVisible()
+  await expect(page.locator('.not-found')).toBeVisible()
+
+  await openDoc(page, `/admin/kho/phieu/${voucher.id}`)
+  const bar = page.getByTestId('edit-bar').filter({ visible: true })
+  const post = bar.getByRole('button', { name: 'Ghi sổ', exact: true })
   await expect(post).toBeEnabled()
   // A draft prints too (with the NHÁP mark): the preview before posting.
-  await expect(page.getByRole('link', { name: 'In phiếu' })).toHaveAttribute('href', `/nhanh/in/phieu/${voucher.id}`)
+  await expect(page.getByRole('link', { name: 'In' })).toHaveAttribute('href', `/nhanh/in/phieu/${voucher.id}`)
   // Unsaved edits would be left out of the posting: the button waits for Save.
-  await page.locator('#field-lines__0__qty').fill('4')
+  await page.getByRole('textbox', { name: 'Số lượng dòng 1' }).fill('4')
   await expect(post).toBeDisabled()
-  await expect(page.getByText('Lưu phiếu trước khi ghi sổ')).toBeVisible()
-  await page.getByRole('button', { name: /^(Lưu|Save)$/ }).first().click()
+  await bar.getByRole('button', { name: 'Lưu nháp' }).click()
   await expect(post).toBeEnabled()
-  await expect(page.getByText('Lưu phiếu trước khi ghi sổ')).toHaveCount(0)
-  await page.locator('#field-lines__0__qty').fill('3')
-  await page.getByRole('button', { name: /^(Lưu|Save)$/ }).first().click()
+  await page.getByRole('textbox', { name: 'Số lượng dòng 1' }).fill('3')
+  await bar.getByRole('button', { name: 'Lưu nháp' }).click()
   await expect(post).toBeEnabled()
-  await expect(page.getByRole('button', { name: 'Hủy phiếu' })).toHaveCount(0)
   await post.click()
+  await page.getByRole('dialog', { name: /Ghi sổ/ }).getByRole('button', { name: 'Ghi sổ', exact: true }).click()
 
-  await expect(page.getByText('Đã ghi sổ').first()).toBeVisible()
+  await expect(page.getByTestId('voucher-stamp').filter({ visible: true })).toHaveText('Đã ghi sổ')
   const saved = (await getJson(page, `/api/inventory-vouchers/${voucher.id}?depth=0`)) as { code: string; status: string }
   expect(saved.status).toBe('posted')
-  expect(saved.code).toMatch(/^NM-/)
-  await expect(page.getByText(/NM-\d{4}-\d{4}/).first()).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Ghi sổ', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /^(Lưu|Save)$/ })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'In phiếu' })).toHaveAttribute('href', `/nhanh/in/phieu/${voucher.id}`)
-
-  // The action bar stays inside the phone viewport.
+  expect(saved.code).toMatch(/^NM-\d{4}-\d{4}$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Phiếu nhập mua ${saved.code}`)
+  await expect(page.getByRole('button', { name: 'Lưu nháp' })).toHaveCount(0)
   const overflow = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }))
   expect(overflow.w).toBeLessThanOrEqual(overflow.c)
 
@@ -82,32 +89,30 @@ test('accountant posts, cancels and copies a purchase voucher in the admin', asy
   await expect(page.locator('#field-avgCost')).toHaveValue(/1[.,]?000[.,]?000/)
   await expect(page.locator('#field-stockQty')).toBeDisabled()
 
-  await page.goto(`/admin/collections/inventory-vouchers/${voucher.id}`)
+  await openDoc(page, `/admin/kho/phieu/${voucher.id}`)
   await page.getByRole('button', { name: 'Hủy phiếu' }).click()
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('dialog', { name: /Hủy phiếu/ })
   await dialog.getByRole('button', { name: 'Xác nhận hủy' }).click()
   await expect(dialog.getByRole('alert')).toHaveText('Cần lý do hủy phiếu') // reason is required
   await dialog.getByLabel('Lý do hủy').fill('Nhập nhầm')
   await dialog.getByRole('button', { name: 'Xác nhận hủy' }).click()
 
-  await expect(page.getByText('Đã hủy: Nhập nhầm')).toBeVisible()
+  await expect(page.getByTestId('voucher-stamp').filter({ visible: true })).toHaveText('Đã hủy')
+  await expect(page.getByText('Lý do: Nhập nhầm').first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Hủy phiếu' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Ghi sổ', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'In phiếu' })).toBeVisible()
   const o2 = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }))
   expect(o2.w).toBeLessThanOrEqual(o2.c)
 
   await page.getByRole('button', { name: 'Chép thành phiếu mới' }).click()
-  await page.waitForURL((url) => /\/inventory-vouchers\/\d+$/.test(url.pathname) && !url.pathname.endsWith(`/${voucher.id}`))
-  const newId = Number(page.url().match(/(\d+)$/)![1])
-  expect(newId).not.toBe(voucher.id)
+  await page.waitForURL((url) => /\/admin\/kho\/phieu\/\d+$/.test(url.pathname) && !url.pathname.endsWith(`/${voucher.id}`))
+  const newId = Number(new URL(page.url()).pathname.match(/(\d+)$/)![1])
   const copy = (await getJson(page, `/api/inventory-vouchers/${newId}?depth=0`)) as { status: string; lines: unknown[] }
   expect(copy.status).toBe('draft')
   expect(copy.lines).toHaveLength(1)
-  await expect(page.getByRole('button', { name: 'Ghi sổ', exact: true })).toBeVisible()
+  await expect(page.getByTestId('edit-bar').filter({ visible: true }).getByRole('button', { name: 'Ghi sổ', exact: true })).toBeVisible()
 })
 
-test('a failed post shows the API error as-is', async ({ page }) => {
+test('a voucher that cannot be posted lists the problems and keeps the button off', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 })
   await adminLogin(page)
   const product = await createDoc(page, 'products', { name: `Hàng lỗi e2e ${RUN}`, sku: `KHO-ERR-${RUN}`, price: 1000, status: 'draft' })
@@ -115,8 +120,9 @@ test('a failed post shows the API error as-is', async ({ page }) => {
     type: 'purchase',
     lines: [{ product: product.id, qty: 1, unitCost: 1000, vatRate: 10 }],
   })
-  await page.goto(`/admin/collections/inventory-vouchers/${out.id}`)
-  await page.getByRole('button', { name: 'Ghi sổ', exact: true }).click()
-  await expect(page.getByRole('alert').filter({ hasText: 'Thiếu nhà cung cấp' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Ghi sổ', exact: true })).toBeVisible()
+  await openDoc(page, `/admin/kho/phieu/${out.id}`)
+  await page.getByTestId('edit-bar').filter({ visible: true }).getByRole('button', { name: 'Ghi sổ', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: /Ghi sổ/ })
+  await expect(dialog.getByRole('alert').filter({ hasText: 'Thiếu nhà cung cấp' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Ghi sổ', exact: true })).toBeDisabled()
 })

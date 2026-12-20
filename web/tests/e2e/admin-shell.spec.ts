@@ -140,8 +140,8 @@ async function checkNav(page: Page) {
 const STAFF_SCREENS: [string, string][] = [
   ['/admin', 'Tổng quan'],
   ['/admin/kho/phieu', 'Phiếu kho'],
-  ['/admin/kho/phieu/moi?type=purchase', 'Phiếu kho'],
-  ['/admin/kho/phieu/1', 'Phiếu kho'],
+  ['/admin/kho/phieu/moi?type=purchase', 'Phiếu nhập mua'],
+  ['/admin/kho/phieu/999999999', 'Không tìm thấy phiếu'],
   ['/admin/kho/ton-kho', 'Tồn kho'],
   ['/admin/kho/so-kho', 'Sổ kho'],
   ['/admin/bao-cao', 'Báo cáo'],

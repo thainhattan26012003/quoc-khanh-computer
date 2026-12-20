@@ -77,3 +77,18 @@ describe('parsePastedLines', () => {
     expect(parsePastedLines('  \n\n', 'purchase', index)).toEqual({ lines: [], errors: [] })
   })
 })
+
+describe('parsePastedLines: dòng tiêu đề', () => {
+  it('bỏ dòng có ô đầu chứa "sku" (không phân biệt hoa thường, dấu) hoặc là "Mã hàng"', () => {
+    for (const head of ['SKU', 'Mã SKU', 'sku sản phẩm', 'Mã SKU (bắt buộc)', 'SKU\u00a0', 'Mã hàng', 'mã hàng', 'MA HANG']) {
+      const r = parsePastedLines(`${head}\tSố lượng\tĐơn giá\nG304-BK\t2\t5`, 'purchase', index)
+      expect(r.errors, head).toEqual([])
+      expect(r.lines.map((l) => l.sku), head).toEqual(['G304-BK'])
+    }
+  })
+
+  it('ô đầu là SKU thật không bị coi là tiêu đề', () => {
+    const r = parsePastedLines('Mã hàng hóa\t2', 'write_off', index)
+    expect(r.errors).toEqual([{ row: 1, message: 'Không tìm thấy SKU Mã hàng hóa' }])
+  })
+})
