@@ -1,0 +1,59 @@
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+  padding: var(--sp-3) 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--c-ink);
+}
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+.body {
+  flex: 1 1 240px;
+  min-width: 0;
+  max-width: 75ch;
+  overflow-wrap: anywhere;
+}
+.title {
+  margin: 0 0 2px;
+  font-weight: 600;
+}
+.body a {
+  font-weight: 500;
+}
+.action {
+  flex: none;
+  margin-left: auto;
+  align-self: center;
+}
+.info {
+  background: var(--c-info-soft);
+}
+.info > .icon {
+  color: var(--c-info);
+}
+.warn {
+  background: var(--c-warn-soft);
+}
+.warn > .icon {
+  color: var(--c-preorder);
+}
+.danger {
+  background: var(--c-danger-soft);
+}
+.danger > .icon {
+  color: var(--c-sale);
+}
+.ok {
+  background: var(--c-ok-soft);
+}
+.ok > .icon {
+  color: var(--c-stock);
+}

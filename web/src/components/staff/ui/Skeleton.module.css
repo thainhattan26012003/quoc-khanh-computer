@@ -1,0 +1,48 @@
+.wrap {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4) 0;
+  /* Tải nhanh hơn 300ms thì không thấy khung xương nhấp nháy. */
+  animation: appear 1ms linear 300ms backwards;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.bar {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--c-neutral-soft);
+}
+/* Vệt sáng chạy ngang bằng transform, nhịp linear 1,2 giây (H7). */
+.bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--c-bg) 50%, transparent);
+  opacity: 0.7;
+  transform: translateX(-100%);
+  animation: shimmer 1.2s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar::after {
+    animation: none;
+    opacity: 0;
+  }
+}

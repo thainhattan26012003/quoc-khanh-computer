@@ -1,0 +1,45 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 22px;
+  padding: 0 var(--sp-2);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ok {
+  background: var(--c-ok-soft);
+  color: var(--c-stock);
+}
+.danger {
+  background: var(--c-danger-soft);
+  color: var(--c-sale);
+}
+.info {
+  background: var(--c-info-soft);
+  color: var(--c-info);
+}
+.warn {
+  background: var(--c-warn-soft);
+  color: var(--c-preorder);
+}
+.neutral {
+  background: var(--c-neutral-soft);
+  color: var(--c-out);
+}
+
+/* Con dấu: viền mực đôi (vòng trong bằng màu nền), góc vuông hơn, nghiêng −3° như dấu đóng tay. */
+.stamp {
+  min-height: 24px;
+  padding: 0 var(--sp-3);
+  border-radius: 5px;
+  border: 1.5px solid currentColor;
+  box-shadow:
+    inset 0 0 0 2px var(--c-bg),
+    inset 0 0 0 3px currentColor;
+  transform: rotate(-3deg);
+}

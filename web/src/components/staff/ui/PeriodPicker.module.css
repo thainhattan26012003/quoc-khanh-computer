@@ -1,0 +1,101 @@
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+.quick {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+}
+.opt {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 var(--sp-3);
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-muted);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+.opt[aria-current='true'],
+.on {
+  background: var(--c-ink);
+  color: var(--c-bg);
+}
+.opt:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .opt:not([aria-current='true']):not(.on):hover {
+    color: var(--c-ink);
+    background: var(--c-canvas);
+  }
+}
+@media (pointer: coarse) {
+  .opt {
+    min-height: 44px;
+  }
+}
+.custom {
+  position: relative;
+}
+.custom > summary {
+  list-style: none;
+  border: 1px solid var(--c-border);
+  background: var(--c-bg);
+}
+.custom > summary::-webkit-details-marker {
+  display: none;
+}
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sp-2) var(--sp-3);
+  margin-top: var(--sp-2);
+}
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-muted);
+}
+.form input[type='date'] {
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--c-control);
+  border-radius: var(--radius-input);
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font: 400 14.5px var(--font-sans, inherit);
+}
+.form input[type='date']:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 0;
+  border-color: var(--c-info);
+}
+@media (max-width: 719px) {
+  .form input[type='date'] {
+    height: 44px;
+    font-size: 16px;
+  }
+}
+.span {
+  font-size: 13.5px;
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+}

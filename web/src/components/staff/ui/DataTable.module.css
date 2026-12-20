@@ -1,0 +1,163 @@
+/* Khung cuộn ngang riêng: trang không cuộn ngang ở 390px, bảng cuộn trong khung. */
+.wrap {
+  min-width: 0;
+  overflow: auto;
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+}
+.wrap:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: -2px;
+}
+.caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+  color: var(--c-ink);
+}
+.table th,
+.table td {
+  height: var(--row-h);
+  padding: 0 var(--sp-3);
+  border-bottom: 1px solid var(--c-border);
+  text-align: left;
+  vertical-align: middle;
+  background: var(--c-bg);
+}
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 40px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-muted);
+  white-space: nowrap;
+  border-bottom-color: var(--c-border-strong);
+}
+.table th:first-child,
+.table td:first-child {
+  padding-left: 20px;
+}
+.table th:last-child,
+.table td:last-child {
+  padding-right: 20px;
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.table .right {
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+/* Sắp xếp: liên kết thật trên tiêu đề cột. */
+.sortLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: inherit;
+  text-decoration: none;
+}
+.sortLink:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+th[aria-sort] .sortLink {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+.sortIcon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Hàng mở được (H11): liên kết ở một ô phủ cả hàng; nền đổi khi rê chuột, vạch cam 3px bên trái. */
+.linkRow {
+  position: relative;
+  cursor: pointer;
+}
+.linkRow td {
+  transition: background-color 100ms ease;
+}
+.linkRow td:first-child {
+  box-shadow: inset 3px 0 0 transparent;
+  transition:
+    background-color 100ms ease,
+    box-shadow 100ms ease;
+}
+.rowLink {
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+}
+.rowLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.rowLink:focus-visible::after {
+  outline: 2px solid var(--c-info);
+  outline-offset: -2px;
+}
+/* Nút, ô chọn, liên kết khác trong ô nằm trên lớp phủ để vẫn bấm được. */
+.linkRow td :is(a, button, input, select, label, textarea):not(.rowLink) {
+  position: relative;
+  z-index: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .linkRow:hover td {
+    background: var(--c-canvas);
+  }
+  .linkRow:hover td:first-child {
+    box-shadow: inset 3px 0 0 var(--c-accent);
+  }
+}
+
+/* Khóa cột đầu khi cuộn ngang. Trong hàng mở được, ô dính không bắt chuột để cú bấm rơi xuống lớp phủ của hàng. */
+.sticky th:first-child,
+.sticky td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-shadow: inset -1px 0 0 var(--c-border);
+}
+.sticky th:first-child {
+  z-index: 3;
+}
+.sticky .linkRow td:first-child {
+  pointer-events: none;
+}
+.sticky .linkRow td:first-child :is(a, button, input, select, label, textarea) {
+  pointer-events: auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sticky .linkRow:hover td:first-child {
+    box-shadow:
+      inset 3px 0 0 var(--c-accent),
+      inset -1px 0 0 var(--c-border);
+  }
+}
+
+/* Hàng tổng: đậm, kẻ đôi phía trên như sổ. */
+.table tfoot td {
+  border-top: 3px double var(--c-border-strong);
+  border-bottom: 0;
+  font-weight: 600;
+}
+.table .empty {
+  height: auto;
+  padding: 0;
+  text-align: center;
+}

@@ -1,0 +1,22 @@
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-6) var(--sp-4);
+  text-align: center;
+}
+.title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.body {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 14px;
+  color: var(--c-muted);
+}
+.action {
+  margin-top: var(--sp-3);
+}

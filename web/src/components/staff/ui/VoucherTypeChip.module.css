@@ -1,0 +1,38 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 9px 0 6px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  color: var(--c-ink);
+  white-space: nowrap;
+  background: var(--c-neutral-soft);
+}
+.icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.prefix {
+  font: 500 12.5px var(--font-mono, monospace);
+}
+.in {
+  background: var(--c-ok-soft);
+}
+.in .icon {
+  color: var(--c-stock);
+}
+.out {
+  background: var(--c-danger-soft);
+}
+.out .icon {
+  color: var(--c-sale);
+}
+.set {
+  background: var(--c-info-soft);
+}
+.set .icon {
+  color: var(--c-info);
+}

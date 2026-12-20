@@ -1,0 +1,86 @@
+.box {
+  position: relative;
+  min-width: 0;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.icon {
+  position: absolute;
+  left: var(--sp-3);
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  transform: translateY(-50%);
+  color: var(--c-muted);
+  pointer-events: none;
+}
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 46px;
+  padding: 0 var(--sp-3) 0 42px;
+  border: 1.5px solid var(--c-control);
+  border-radius: 10px;
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font: 400 15px var(--font-sans, inherit);
+}
+.input::placeholder {
+  color: var(--c-muted);
+}
+.input:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 0;
+  border-color: var(--c-info);
+}
+@media (max-width: 719px) {
+  .input {
+    font-size: 16px;
+  }
+}
+/* Hiện ngay khi gõ (H6: mở do gõ phím thì không có hoạt ảnh). */
+.list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: var(--z-popover);
+  max-height: 340px;
+  margin: 0;
+  padding: var(--sp-1);
+  overflow: auto;
+  list-style: none;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-2);
+}
+.option {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  padding: var(--sp-2) 10px;
+  border-radius: 7px;
+  font-size: 14px;
+  color: var(--c-ink);
+  cursor: pointer;
+}
+.option[aria-selected='true'] {
+  background: var(--c-info-soft);
+}
+@media (pointer: coarse) {
+  .option {
+    min-height: 44px;
+  }
+}
+.none {
+  padding: 10px;
+  font-size: 14px;
+  color: var(--c-muted);
+}

@@ -1,0 +1,108 @@
+/* Nút: nhấn lún (H2). Rê chuột chỉ khi có chuột thật. */
+.btn {
+  --bg: var(--c-bg);
+  --fg: var(--c-ink);
+  --bd: var(--c-border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: 40px;
+  padding: 0 var(--sp-4);
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--bd);
+  background: var(--bg);
+  color: var(--fg);
+  font: 500 14.5px/1.2 var(--font-sans, inherit);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.btn:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 2px;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn[aria-busy='true'] {
+  cursor: wait;
+}
+
+.primary {
+  --bg: var(--c-accent);
+  --fg: var(--c-on-accent);
+  --bd: var(--c-accent);
+  font-weight: 600;
+}
+.ghost {
+  --bd: transparent;
+  --bg: transparent;
+}
+.danger {
+  --bg: var(--c-sale);
+  --fg: var(--c-bg);
+  --bd: var(--c-sale);
+  font-weight: 600;
+}
+.lg {
+  min-height: 48px;
+  padding: 0 var(--sp-5);
+  font-size: 16px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    --bg: var(--c-canvas);
+  }
+  .primary:hover:not(:disabled) {
+    --bg: var(--c-accent-hover);
+    --bd: var(--c-accent-hover);
+  }
+  .danger:hover:not(:disabled) {
+    --bg: color-mix(in srgb, var(--c-sale) 86%, var(--c-ink));
+    --bd: var(--bg);
+  }
+}
+@media (pointer: coarse) {
+  .btn {
+    min-height: 44px;
+  }
+}
+
+.icon {
+  display: inline-flex;
+  font-size: 20px;
+}
+.spin {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+  }
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+  .spin {
+    animation-duration: 1.6s;
+  }
+}
