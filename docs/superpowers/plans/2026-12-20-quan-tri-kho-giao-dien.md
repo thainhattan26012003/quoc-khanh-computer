@@ -1042,13 +1042,13 @@ export function postWarnings(s: EditorState, index: ProductIndexItem[]): string[
 - Modify: `tests/e2e/{kho,in-phieu}.spec.ts` (URL `/admin/collections/inventory-vouchers/…` → `/admin/kho/phieu/…`, thao tác qua trình soạn mới), `tests/int/dashboard.int.spec.ts` (chuyển sang `loadOverview` hoặc xóa nếu `staffOverview.int.spec.ts` đã phủ), `docs/deploy.md` (URL mới, ghi chú "không có migration"), `docs/spec.md` (mục màn hình quản trị), `src/app/(payload)/admin/importMap.js` (sinh lại)
 - Test: toàn bộ
 
-- [ ] Tìm mọi chỗ còn trỏ URL cũ: `grep -rn "nhanh/bao-cao\|nhanh/excel\|nhanh/tao-don\|collections/inventory-vouchers\|collections/stock-movements" src tests docs` → chỉ còn 3 trang chuyển hướng và tài liệu lịch sử.
-- [ ] Rà hiệu ứng: mỗi mã H1–H12 có ở đúng chỗ; bật "giảm chuyển động" trong DevTools và xem lại; không còn `transition: all` (`grep -rn "transition: all" src/components/staff`).
-- [ ] Rà truy cập: chạy `AxeBuilder` trên 8 màn hình; đi hết luồng nhập mua chỉ bằng bàn phím.
-- [ ] Rà điện thoại: 8 màn hình ở 390px, không cuộn ngang trang.
-- [ ] `pnpm generate:importmap`, `pnpm verify:code` (unit, int, check:migrations, e2e bản production, perf). Trang khách không được chậm đi: so LCP trang chủ với số trong `docs/superpowers/ledger-kho-gia-von.md`.
-- [ ] Nhờ một agent rà soát độc lập toàn nhánh (skill `superpowers:requesting-code-review`), xử lý điểm Quan trọng, ghi điểm để sau vào `docs/superpowers/ledger-quan-tri.md`.
-- [ ] Commit. Báo cáo cho chủ: ảnh 8 màn hình (1440px và 390px), kết quả test, danh sách điểm để sau.
+- [x] Tìm mọi chỗ còn trỏ URL cũ: `grep -rn "nhanh/bao-cao\|nhanh/excel\|nhanh/tao-don\|collections/inventory-vouchers\|collections/stock-movements" src tests docs` → chỉ còn 3 trang chuyển hướng và tài liệu lịch sử.
+- [x] Rà hiệu ứng: mỗi mã H1–H12 có ở đúng chỗ; bật "giảm chuyển động" trong DevTools và xem lại; không còn `transition: all` (`grep -rn "transition: all" src/components/staff`).
+- [x] Rà truy cập: chạy `AxeBuilder` trên 8 màn hình; đi hết luồng nhập mua chỉ bằng bàn phím.
+- [x] Rà điện thoại: 8 màn hình ở 390px, không cuộn ngang trang.
+- [x] `pnpm generate:importmap`, `pnpm verify:code` (unit, int, check:migrations, e2e bản production, perf). Trang khách không được chậm đi: so LCP trang chủ với số trong `docs/superpowers/ledger-kho-gia-von.md`.
+- [x] Nhờ một agent rà soát độc lập toàn nhánh (skill `superpowers:requesting-code-review`), xử lý điểm Quan trọng, ghi điểm để sau vào `docs/superpowers/ledger-quan-tri.md`.
+- [x] Commit. Báo cáo cho chủ: ảnh 8 màn hình (1440px và 390px), kết quả test, danh sách điểm để sau.
 
 ---
 
@@ -1120,4 +1120,4 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T14 | Xong, đã rà soát, đã gộp | e09d856, 9cf5ba2, 083e48b | Bảng lệnh Ctrl+K, tìm toàn cục, danh mục nạp lại sau 60 giây, bản mẫu t14-bang-lenh.html |
 | T12 | Xong, đã rà soát, đã gộp | caabd4a, 60b6c52, 153241c | Tạo đơn nhanh trong vỏ quản trị, dấu tích H12, bản mẫu t12-tao-don.html |
 | T15 | Xong, đã rà soát | 4aa22d9, 24855a2 | Trang in tách khỏi khung trang khách, đường dẫn cũ chuyển 307 ở server |
-| T16 | Đang làm |  |  |
+| T16 | Xong (rà soát cùng lượt toàn nhánh) | 88197b2, 4d23711, d245880, 435c104 | Dọn, chặn tham số bẩn, a11y menu, e2e mỗi worker một admin, verify:code xanh, ảnh final-* |
