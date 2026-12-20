@@ -2,6 +2,8 @@ import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google'
 import type { ReactNode } from 'react'
 
 import '@/styles/tokens.css'
+import '@/styles/staff-tokens.css'
+import './print.css'
 
 const plexSans = IBM_Plex_Sans({
   weight: ['400', '500', '600'],
@@ -25,15 +27,9 @@ export const metadata = { robots: { index: false, follow: false } }
  */
 export default function PrintLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="vi"
-      className={`${plexSans.variable} ${plexMono.variable}`}
-      style={{ fontFamily: 'var(--font-sans), system-ui, sans-serif', background: 'var(--c-bg)', color: 'var(--c-ink)', WebkitFontSmoothing: 'antialiased' }}
-    >
-      <body style={{ margin: 0, lineHeight: 1.55 }}>
-        <main id="main" style={{ padding: 16 }}>
-          {children}
-        </main>
+    <html lang="vi" className={`${plexSans.variable} ${plexMono.variable}`}>
+      <body>
+        <main id="main">{children}</main>
       </body>
     </html>
   )

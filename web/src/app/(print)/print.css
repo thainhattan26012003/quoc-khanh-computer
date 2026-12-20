@@ -1,0 +1,34 @@
+/* Globals of the print pages. The shop's styles.css is not loaded here, so the few rules PrintSheet relies on live here. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  background: var(--c-bg);
+  color: var(--c-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  line-height: 1.55;
+}
+
+h1 {
+  font-weight: 500;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 2px;
+}
+
+/* Screen only: on paper the sheet starts at the @page margin (PrintSheet.module.css). */
+@media screen {
+  main {
+    padding: 16px;
+  }
+}

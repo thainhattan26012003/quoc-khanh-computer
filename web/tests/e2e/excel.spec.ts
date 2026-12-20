@@ -62,6 +62,10 @@ test('/nhanh/excel chuyển tới /admin/excel, giữ nguyên query', async ({ p
   const res = await page.request.get('/nhanh/excel?tu=menu', { maxRedirects: 0 })
   expect(res.status()).toBe(307)
   expect(res.headers().location).toMatch(/^(https?:\/\/[^/]+)?\/admin\/excel\?tu=menu$/)
+  // Tham số lặp vẫn giữ đủ, đúng thứ tự.
+  const rep = await page.request.get('/nhanh/excel?a=1&a=2', { maxRedirects: 0 })
+  expect(rep.status()).toBe(307)
+  expect(rep.headers().location).toMatch(/^(https?:\/\/[^/]+)?\/admin\/excel\?a=1&a=2$/)
   await page.goto('/nhanh/excel')
   await expect(page).toHaveURL(/\/admin\/excel$/)
   await page.goto('/nhanh/excel?tu=menu')

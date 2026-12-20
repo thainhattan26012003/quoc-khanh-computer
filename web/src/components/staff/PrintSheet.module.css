@@ -160,12 +160,7 @@
 }
 
 @media print {
-  /* Only the sheet prints: no store header, footer, staff nav, toolbar or screen frame. */
-  body:has(.page) > *:not(main) {
-    display: none !important;
-  }
-
-  body:has(.page) main nav,
+  /* Only the sheet prints: the print layout (src/app/(print)) has no site chrome; hide the toolbar and the screen frame. */
   .toolbar {
     display: none !important;
   }

@@ -27,6 +27,11 @@ async function expectBarePrintPage(page: Page, shot: string) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
     if (SHOTS) await page.screenshot({ path: `${SHOTS}t15-${shot}-${width}.png`, fullPage: true })
   }
+  // On paper the sheet starts at the @page margin: the screen padding of <main> must not reach the printout.
+  await page.emulateMedia({ media: 'print' })
+  expect(await page.locator('#main').evaluate((el) => getComputedStyle(el).paddingLeft)).toBe('0px')
+  await page.emulateMedia({ media: 'screen' })
+  expect(await page.locator('#main').evaluate((el) => getComputedStyle(el).paddingLeft)).toBe('16px')
 }
 
 async function createDoc(page: Page, collection: string, data: Record<string, unknown>) {

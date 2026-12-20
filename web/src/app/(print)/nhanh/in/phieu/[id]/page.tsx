@@ -1,6 +1,7 @@
 import config from '@payload-config'
 import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
+import { connection } from 'next/server'
 import { Suspense } from 'react'
 import { getPayload } from 'payload'
 
@@ -11,6 +12,8 @@ export const metadata = { title: 'In phiếu kho', robots: { index: false, follo
 
 async function VoucherContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  // Request-time only: without this, Payload's session check (new Date()) runs during a prerender and logs an error.
+  await connection()
   const payload = await getPayload({ config })
   const { user } = await payload.auth({ headers: await headers() })
   if (!user) redirect('/admin/login')

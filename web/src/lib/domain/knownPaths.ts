@@ -3,7 +3,7 @@ export type KnownPaths = { categories: string[]; products: string[]; pages: stri
 
 /**
  * First path segments that belong to other routes, never to the category catch-all. Keep in step with
- * src/app/(frontend) (a unit test lists its folders and fails when one is missing here).
+ * src/app/(frontend) and src/app/(print) (a unit test lists their folders and fails when one is missing here).
  */
 export const NON_CATALOG_ROOTS = new Set([
   'admin',
