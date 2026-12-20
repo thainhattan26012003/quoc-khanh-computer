@@ -2,6 +2,7 @@ import { postgresAdapter } from '@payloadcms/db-postgres'
 import { resendAdapter } from '@payloadcms/email-resend'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { s3Storage } from '@payloadcms/storage-s3'
+import { vi } from '@payloadcms/translations/languages/vi'
 import path from 'path'
 
 import { resolvePoolMax } from '@/lib/dbPool'
@@ -55,9 +56,18 @@ if (process.env.S3_BUCKET) {
 export default buildConfig({
   admin: {
     user: Users.slug,
-    components: { beforeDashboard: ['/components/admin/DashboardBlocks#DashboardBlocks'] },
+    // Chỉ nền sáng, theo bảng màu trang khách (app/(payload)/custom.scss).
+    theme: 'light',
+    dateFormat: 'dd/MM/yyyy',
+    meta: { titleSuffix: ' · Quốc Khánh Computer' },
+    components: {
+      beforeDashboard: ['/components/admin/DashboardBlocks#DashboardBlocks'],
+      graphics: { Logo: '/components/staff/shell/AdminLogo#AdminLogo', Icon: '/components/staff/shell/AdminIcon#AdminIcon' },
+      providers: ['/components/staff/shell/FontVars#FontVars'],
+    },
     importMap: { baseDir: path.resolve(dirname) },
   },
+  i18n: { supportedLanguages: { vi }, fallbackLanguage: 'vi' },
   collections: [
     Users,
     Media,

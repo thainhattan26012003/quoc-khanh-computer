@@ -16,10 +16,11 @@ export const StockMovements: CollectionConfig = {
   // field and cannot join a compound index; ties within one instant are few and Postgres sorts them on top.
   indexes: [{ fields: ['product', 'occurredAt'] }],
   fields: [
-    { name: 'product', type: 'relationship', relationTo: 'products', required: true, index: true },
-    { name: 'qtyChange', type: 'number', required: true, admin: { description: 'Âm là xuất kho' } },
+    { name: 'product', label: 'Sản phẩm', type: 'relationship', relationTo: 'products', required: true, index: true },
+    { name: 'qtyChange', label: 'Số lượng đổi', type: 'number', required: true, admin: { description: 'Âm là xuất kho' } },
     {
       name: 'reason',
+      label: 'Lý do',
       type: 'select',
       required: true,
       options: [
@@ -34,15 +35,16 @@ export const StockMovements: CollectionConfig = {
         { label: 'Kiểm kê', value: 'stocktake' },
       ],
     },
-    { name: 'order', type: 'relationship', relationTo: 'orders', index: true },
-    { name: 'note', type: 'text' },
+    { name: 'order', label: 'Đơn hàng', type: 'relationship', relationTo: 'orders', index: true },
+    { name: 'note', label: 'Ghi chú', type: 'text' },
     {
       name: 'importRef',
+      label: 'Mã bản xuất Excel',
       type: 'text',
       index: true,
       admin: { description: 'Mã bản xuất Excel đã tạo dòng này: một bản xuất chỉ được áp chênh lệch tồn một lần' },
     },
-    { name: 'user', type: 'relationship', relationTo: 'users' },
+    { name: 'user', label: 'Người thực hiện', type: 'relationship', relationTo: 'users' },
     { name: 'voucher', label: 'Phiếu kho', type: 'relationship', relationTo: 'inventory-vouchers', index: true },
     {
       name: 'occurredAt',

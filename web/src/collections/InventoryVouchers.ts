@@ -102,6 +102,7 @@ export const InventoryVouchers: CollectionConfig = {
     {
       name: 'lines',
       label: 'Dòng phiếu',
+      labels: { singular: 'Dòng phiếu', plural: 'Dòng phiếu' },
       type: 'array',
       required: true,
       minRows: 1,

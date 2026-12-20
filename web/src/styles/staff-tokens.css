@@ -1,0 +1,42 @@
+/* Token riêng của quản trị (/admin), nạp sau tokens.css trong app/(payload)/custom.scss.
+   Cặp chữ/nền được kiểm ở tests/unit/tokens.spec.ts (chữ 4.5:1, chữ mực 7:1). */
+:root {
+  /* Trạng thái trong quản trị. */
+  --c-info: #1d4ed8;
+  --c-info-soft: #eaf1fc; /* đặt bằng: DK, KK; thông tin */
+  --c-ok-soft: #e6f4ef; /* nền cho --c-stock: nhập, đã ghi sổ */
+  --c-warn-soft: #fff2e0; /* nền cho --c-preorder: nháp, cảnh báo. #fff0dc chỉ đạt 4,48:1 (đo ở T0), #fff2e0 đạt 4,55:1 */
+  --c-danger-soft: #fdecea; /* nền cho --c-sale: xuất, hủy */
+  --c-neutral-soft: #eceff5; /* nền cho --c-out: đã hủy, không đổi */
+
+  /* Biểu đồ: kỳ này, lãi gộp, kỳ trước. */
+  --c-chart-a: #2563eb;
+  --c-chart-b: #0f7d45;
+  --c-chart-prev: #cfd5de;
+
+  /* Nhịp chuyển động của quản trị. */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 120ms;
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --dur-sheet: 280ms;
+
+  /* Khoảng cách 4/8. */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --row-h: 44px; /* hàng bảng; 40px khi có chuột */
+  --z-sticky: 10;
+  --z-popover: 40;
+  --z-dialog: 100;
+  --z-toast: 1000;
+}
+
+@media (pointer: fine) {
+  :root {
+    --row-h: 40px;
+  }
+}

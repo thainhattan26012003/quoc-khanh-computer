@@ -12,8 +12,9 @@ import { loggedIn } from './access'
 
 export const Orders: CollectionConfig = {
   slug: 'orders',
+  labels: { singular: 'Đơn hàng', plural: 'Đơn hàng' },
   disableDuplicate: true,
-  admin: { useAsTitle: 'code', defaultColumns: ['code', 'status', 'customerName', 'phone', 'total', 'createdAt'] },
+  admin: { group: 'Bán hàng', useAsTitle: 'code', defaultColumns: ['code', 'status', 'customerName', 'phone', 'total', 'createdAt'] },
   // Public checkout/lookup are custom endpoints; REST on orders is staff-only.
   access: { create: loggedIn, read: loggedIn, update: loggedIn, delete: loggedIn },
   endpoints: [checkoutEndpoint, orderLookupEndpoint],
@@ -31,9 +32,10 @@ export const Orders: CollectionConfig = {
       type: 'ui',
       admin: { components: { Field: '/components/admin/OrderStatusAction#OrderStatusAction' } },
     },
-    { name: 'code', type: 'text', required: true, unique: true, index: true, admin: { readOnly: true } },
+    { name: 'code', label: 'Mã đơn', type: 'text', required: true, unique: true, index: true, admin: { readOnly: true } },
     {
       name: 'source',
+      label: 'Nguồn',
       type: 'select',
       defaultValue: 'web',
       required: true,
@@ -45,25 +47,28 @@ export const Orders: CollectionConfig = {
     },
     {
       name: 'status',
+      label: 'Trạng thái',
       type: 'select',
       defaultValue: 'new',
       required: true,
       index: true,
       options: ORDER_STATUS_OPTIONS,
     },
-    { name: 'customerName', type: 'text', required: true },
+    { name: 'customerName', label: 'Tên khách', type: 'text', required: true },
     {
       name: 'phone',
+      label: 'Số điện thoại',
       type: 'text',
       index: true,
       // Only web checkout must carry a phone; staff-made zalo/store orders may omit it.
       validate: (val: string | null | undefined, { siblingData }: { siblingData: { source?: string } }) =>
         !val && siblingData?.source === 'web' ? 'Vui lòng nhập số điện thoại' : true,
     },
-    { name: 'address', type: 'text' },
-    { name: 'note', type: 'textarea' },
+    { name: 'address', label: 'Địa chỉ', type: 'text' },
+    { name: 'note', label: 'Ghi chú', type: 'textarea' },
     {
       name: 'payment',
+      label: 'Thanh toán',
       type: 'select',
       required: true,
       options: [
@@ -73,31 +78,39 @@ export const Orders: CollectionConfig = {
     },
     {
       name: 'lines',
+      label: 'Dòng hàng',
+      labels: { singular: 'Dòng hàng', plural: 'Dòng hàng' },
       type: 'array',
       required: true,
       fields: [
-        { name: 'product', type: 'relationship', relationTo: 'products', required: true },
-        { name: 'nameSnapshot', type: 'text', required: true },
-        { name: 'unitPrice', type: 'number', required: true, min: 0 },
-        { name: 'qty', type: 'number', required: true, min: 1 },
+        { name: 'product', label: 'Sản phẩm', type: 'relationship', relationTo: 'products', required: true },
+        { name: 'nameSnapshot', label: 'Tên lúc đặt', type: 'text', required: true },
+        { name: 'unitPrice', label: 'Đơn giá', type: 'number', required: true, min: 0 },
+        { name: 'qty', label: 'Số lượng', type: 'number', required: true, min: 1 },
         // Snapshot when the line is made or its product changes (product rate, else the default table); never recomputed otherwise.
         { name: 'vatRate', label: 'Thuế suất GTGT (%)', type: 'number', validate: validateVatRate, admin: { readOnly: true } },
       ],
     },
-    { name: 'subtotal', type: 'number', admin: { readOnly: true } },
-    { name: 'total', type: 'number', admin: { readOnly: true } },
-    { name: 'trackingCode', type: 'text' },
+    { name: 'subtotal', label: 'Tạm tính', type: 'number', admin: { readOnly: true } },
+    { name: 'total', label: 'Tổng cộng', type: 'number', admin: { readOnly: true } },
+    { name: 'trackingCode', label: 'Mã vận đơn', type: 'text' },
     {
       name: 'notifyStatus',
+      label: 'Báo đơn',
       type: 'select',
       defaultValue: 'pending',
       // Written only by notifyNewOrder (a one-column SQL update): a staff save must not put back the value it loaded.
       access: { create: () => false, update: () => false },
       admin: { readOnly: true },
-      options: ['pending', 'zalo_ok', 'email_only', 'failed'].map((v) => ({ label: v, value: v })),
+      options: [
+        { label: 'Đang chờ', value: 'pending' },
+        { label: 'Đã báo Zalo', value: 'zalo_ok' },
+        { label: 'Chỉ email', value: 'email_only' },
+        { label: 'Lỗi', value: 'failed' },
+      ],
     },
-    { name: 'idempotencyKey', type: 'text', unique: true, index: true, admin: { readOnly: true } },
-    { name: 'confirmedAt', type: 'date', admin: { readOnly: true } },
-    { name: 'cancelledAt', type: 'date', admin: { readOnly: true } },
+    { name: 'idempotencyKey', label: 'Khóa chống gửi trùng', type: 'text', unique: true, index: true, admin: { readOnly: true } },
+    { name: 'confirmedAt', label: 'Chốt lúc', type: 'date', admin: { readOnly: true } },
+    { name: 'cancelledAt', label: 'Hủy lúc', type: 'date', admin: { readOnly: true } },
   ],
 }

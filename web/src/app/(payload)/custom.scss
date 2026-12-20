@@ -1,0 +1,139 @@
+// Vỏ quản trị chỉ nền sáng (admin.theme: 'light'), theo bảng màu trang khách.
+// Payload đặt mọi style trong @layer payload-default: luật không thuộc layer ở đây luôn thắng, không cần !important.
+// Ưu tiên ghi đè biến của Payload; chỗ phải ghi đè class nội bộ có một dòng ghi lý do.
+@use '../../styles/tokens';
+@use '../../styles/staff-tokens';
+
+:root {
+  // Thang xám của Payload (0 = nền, 1000 = chữ) đổi sang token: nền trắng, canvas, viền, chữ phụ, mực.
+  // Mức 400 là chữ phụ của Payload (mô tả trường, ô chỉ đọc, chữ gợi ý) nên dùng --c-muted để đủ 4.5:1.
+  --theme-elevation-0: var(--c-bg);
+  --theme-elevation-50: var(--c-canvas);
+  --theme-elevation-100: var(--c-neutral-soft);
+  --theme-elevation-150: var(--c-border);
+  --theme-elevation-200: var(--c-border-strong);
+  --theme-elevation-250: var(--c-border-strong);
+  --theme-elevation-300: var(--c-faint);
+  --theme-elevation-350: var(--c-control);
+  --theme-elevation-400: var(--c-muted);
+  --theme-elevation-450: var(--c-muted);
+  --theme-elevation-500: var(--c-muted);
+  --theme-elevation-550: var(--c-muted);
+  --theme-elevation-600: var(--c-muted);
+  --theme-elevation-650: var(--c-ink);
+  --theme-elevation-700: var(--c-ink);
+  --theme-elevation-750: var(--c-ink);
+  --theme-elevation-800: var(--c-ink);
+  --theme-elevation-850: var(--c-ink);
+  --theme-elevation-900: var(--c-ink);
+  --theme-elevation-950: var(--c-ink);
+  --theme-elevation-1000: var(--c-ink);
+
+  --theme-bg: var(--c-canvas);
+  --theme-input-bg: var(--c-bg);
+  --theme-text: var(--c-ink);
+  --theme-border-color: var(--c-border);
+  --theme-overlay: var(--c-scrim);
+
+  --color-success-250: var(--c-info-soft); // nền khi bôi đen chữ (::selection)
+
+  --style-radius-s: var(--radius-input);
+  --style-radius-m: var(--radius-btn);
+  --style-radius-l: var(--radius-card);
+
+  --accessibility-outline: 2px solid var(--c-info);
+
+  // Trình soạn bài (Mô tả, Nội dung) dùng --font-serif: Georgia không có dấu chồng tiếng Việt ("ắ", "ầ" tách rời).
+  --font-serif: var(--font-body);
+
+  // Chữ thân 15px. Payload tính khoảng cách --base theo cỡ chữ gốc: đổi cùng lúc để khoảng cách giữ 20px.
+  --base-body-size: 15;
+}
+
+// Payload thu chữ gốc xuống 12px dưới 1024px; luật này không có media query nên giữ 15px cả trên điện thoại.
+html {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+:focus-visible {
+  outline: var(--accessibility-outline);
+  outline-offset: 2px;
+}
+
+// Nút chính của Payload (Lưu, Đăng nhập, Tạo mới): Payload không có biến riêng cho nút chính, chỉ biến trên class.
+.btn--style-primary:not(.btn--disabled) {
+  --bg-color: var(--c-accent);
+  --color: var(--c-on-accent);
+  --hover-bg: var(--c-accent-hover);
+  --hover-color: var(--c-on-accent);
+  font-weight: 600;
+}
+
+// Ô nhập: viền --c-control (3:1 với nền) thay cho viền nhạt dùng chung với đường kẻ. Payload viết viền thẳng trên
+// class của từng loại ô (mixin formInput), không qua biến riêng.
+.field-type.text:not(.has-many) input,
+.field-type.number:not(.has-many) input,
+.field-type.email input,
+.field-type.password input,
+.field-type.confirm-password input,
+.field-type.textarea textarea,
+.date-time-picker .react-datepicker__input-container input,
+.react-select .rs__control,
+.checkbox-input__input,
+.search-filter__input {
+  border-color: var(--c-control);
+
+  &:focus,
+  &:focus-within {
+    border-color: var(--c-info);
+    box-shadow: 0 0 0 1px var(--c-info);
+  }
+
+  // Ô nhập trên máy cảm ứng 16px để iOS không tự phóng to khi chạm vào.
+  @media (pointer: coarse) {
+    font-size: 16px;
+  }
+}
+
+// Ô đánh dấu giữ góc vuông nhỏ: bo theo --radius-input (8px) làm nó trông như nút tròn.
+.checkbox-input__input {
+  border-radius: 4px;
+}
+
+// Bảng danh sách 14px (thân 15px). Payload không có biến cỡ chữ cho bảng.
+.table {
+  font-size: 14px;
+}
+
+// Logo cửa hàng (components/staff/shell/AdminLogo, AdminIcon): dấu màu gốc --c-logo.
+.qk-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--c-ink);
+}
+
+.qk-logo__mark {
+  display: block;
+  width: 45px;
+  height: 36px;
+  flex: none;
+  color: var(--c-logo);
+}
+
+.qk-logo__name {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.qk-icon {
+  display: inline-flex;
+  align-items: center;
+
+  .qk-logo__mark {
+    width: 23px;
+    height: 18px;
+  }
+}

@@ -6,17 +6,19 @@ import { loggedIn, publishedRead } from './access'
 
 export const Posts: CollectionConfig = {
   slug: 'posts',
-  admin: { useAsTitle: 'title' },
+  labels: { singular: 'Bài viết', plural: 'Bài viết' },
+  admin: { group: 'Nội dung', useAsTitle: 'title' },
   access: { read: publishedRead, create: loggedIn, update: loggedIn, delete: loggedIn },
   hooks: { afterChange: [revalidatePostChange], afterDelete: [revalidatePostDelete] },
   fields: [
-    { name: 'title', type: 'text', required: true },
-    { name: 'slug', type: 'text', unique: true, index: true, hooks: { beforeValidate: [autoSlug('title')] } },
-    { name: 'excerpt', type: 'textarea' },
-    { name: 'cover', type: 'upload', relationTo: 'media' },
-    { name: 'content', type: 'richText' },
+    { name: 'title', label: 'Tiêu đề', type: 'text', required: true },
+    { name: 'slug', label: 'Đường dẫn', type: 'text', unique: true, index: true, hooks: { beforeValidate: [autoSlug('title')] } },
+    { name: 'excerpt', label: 'Tóm tắt', type: 'textarea' },
+    { name: 'cover', label: 'Ảnh bìa', type: 'upload', relationTo: 'media' },
+    { name: 'content', label: 'Nội dung', type: 'richText' },
     {
       name: 'status',
+      label: 'Trạng thái',
       type: 'select',
       defaultValue: 'draft',
       required: true,
@@ -26,6 +28,6 @@ export const Posts: CollectionConfig = {
         { label: 'Đã đăng', value: 'published' },
       ],
     },
-    { name: 'isSample', type: 'checkbox', defaultValue: false },
+    { name: 'isSample', label: 'Dữ liệu mẫu', type: 'checkbox', defaultValue: false },
   ],
 }

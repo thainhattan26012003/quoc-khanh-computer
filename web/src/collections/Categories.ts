@@ -7,19 +7,21 @@ import { loggedIn } from './access'
 
 export const Categories: CollectionConfig = {
   slug: 'categories',
-  admin: { useAsTitle: 'name' },
+  labels: { singular: 'Danh mục', plural: 'Danh mục' },
+  admin: { group: 'Hàng hóa', useAsTitle: 'name' },
   access: { read: () => true, create: loggedIn, update: loggedIn, delete: loggedIn },
   hooks: {
     afterChange: [auditAfterChange('categories'), revalidateProduct],
     afterDelete: [auditAfterDelete('categories')],
   },
   fields: [
-    { name: 'name', type: 'text', required: true },
-    { name: 'slug', type: 'text', unique: true, index: true, hooks: { beforeValidate: [autoSlug('name')] } },
-    { name: 'parent', type: 'relationship', relationTo: 'categories' },
-    { name: 'order', type: 'number', defaultValue: 0 },
+    { name: 'name', label: 'Tên', type: 'text', required: true },
+    { name: 'slug', label: 'Đường dẫn', type: 'text', unique: true, index: true, hooks: { beforeValidate: [autoSlug('name')] } },
+    { name: 'parent', label: 'Danh mục cha', type: 'relationship', relationTo: 'categories' },
+    { name: 'order', label: 'Thứ tự', type: 'number', defaultValue: 0 },
     {
       name: 'theme',
+      label: 'Kiểu trang',
       type: 'select',
       defaultValue: 'light',
       options: [
@@ -29,14 +31,16 @@ export const Categories: CollectionConfig = {
     },
     {
       name: 'filterDefinitions',
+      label: 'Bộ lọc',
+      labels: { singular: 'Bộ lọc', plural: 'Bộ lọc' },
       type: 'array',
       fields: [
-        { name: 'key', type: 'text', required: true },
-        { name: 'label', type: 'text', required: true },
-        { name: 'kind', type: 'text', required: true },
-        { name: 'unit', type: 'text' },
+        { name: 'key', label: 'Mã thuộc tính', type: 'text', required: true },
+        { name: 'label', label: 'Tên hiển thị', type: 'text', required: true },
+        { name: 'kind', label: 'Kiểu lọc', type: 'text', required: true },
+        { name: 'unit', label: 'Đơn vị', type: 'text' },
       ],
     },
-    { name: 'image', type: 'upload', relationTo: 'media' },
+    { name: 'image', label: 'Ảnh', type: 'upload', relationTo: 'media' },
   ],
 }

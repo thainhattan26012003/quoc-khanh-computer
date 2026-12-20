@@ -178,6 +178,9 @@ export interface User {
  */
 export interface Media {
   id: number;
+  /**
+   * Câu ngắn tả ảnh, cho người dùng trình đọc màn hình
+   */
   alt: string;
   updatedAt: string;
   createdAt: string;
@@ -289,7 +292,7 @@ export interface Product {
   badges?: ('hot' | 'new')[] | null;
   isPrebuiltPc?: boolean | null;
   /**
-   * Mốc giá PC (triệu): 10, 15, 20 hoặc 30
+   * Chỉ nhận 10, 15, 20 hoặc 30
    */
   priceTier?: number | null;
   /**

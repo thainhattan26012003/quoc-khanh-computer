@@ -3,7 +3,8 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const SRC = path.resolve(__dirname, '../../src')
-const tokensCss = readFileSync(path.join(SRC, 'styles/tokens.css'), 'utf8')
+// Trang khách (tokens.css) và quản trị (staff-tokens.css, chỉ nạp ở /admin) dùng chung một bảng tên.
+const tokensCss = ['styles/tokens.css', 'styles/staff-tokens.css'].map((f) => readFileSync(path.join(SRC, f), 'utf8')).join('\n')
 
 const tokens = new Map<string, string>()
 for (const m of tokensCss.matchAll(/(--c-[\w-]+):\s*(#[0-9a-f]{6})\b/gi)) tokens.set(m[1], m[2].toLowerCase())
@@ -11,7 +12,7 @@ for (const m of tokensCss.matchAll(/(--c-[\w-]+):\s*(#[0-9a-f]{6})\b/gi)) tokens
 const hex = (name: string): string => {
   if (name.startsWith('#')) return name
   const v = tokens.get(name)
-  if (!v) throw new Error(`token ${name} không có trong tokens.css`)
+  if (!v) throw new Error(`token ${name} không có trong tokens.css hay staff-tokens.css`)
   return v
 }
 
@@ -48,6 +49,14 @@ const PAIRS: [fg: string, bg: string, min: number][] = [
   ...(['--c-stage', '--c-tint-1', '--c-tint-2', '--c-tint-3', '--c-tint-4', '--c-tint-5', '--c-tint-6'] as const).flatMap((bg) =>
     ([['--c-ink', 7], ['--c-muted', 4.5], ['--c-accent-text', 4.5], ['--c-sale', 4.5]] as const).map((p): [string, string, number] => [p[0], bg, p[1]]),
   ),
+  // Quản trị (staff-tokens.css): chữ thông tin trên nền trắng, canvas và nền nhạt của nó; mỗi màu trạng thái trên nền nhạt
+  // cùng nghĩa (huy hiệu, con dấu); chữ mực trên cả 5 nền nhạt.
+  ...(['--c-bg', '--c-canvas', '--c-info-soft'] as const).map((bg): [string, string, number] => ['--c-info', bg, 4.5]),
+  ['--c-stock', '--c-ok-soft', 4.5],
+  ['--c-preorder', '--c-warn-soft', 4.5],
+  ['--c-sale', '--c-danger-soft', 4.5],
+  ['--c-out', '--c-neutral-soft', 4.5],
+  ...(['--c-info-soft', '--c-ok-soft', '--c-warn-soft', '--c-danger-soft', '--c-neutral-soft'] as const).map((bg): [string, string, number] => ['--c-ink', bg, 7]),
 ]
 
 describe('bảng màu sáng (tokens.css)', () => {

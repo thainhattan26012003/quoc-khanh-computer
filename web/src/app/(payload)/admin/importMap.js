@@ -23,7 +23,10 @@ import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { OrderStatusAction as OrderStatusAction_09c0527e2304ef82a2aca795e909efb9 } from '../../../components/admin/OrderStatusAction'
 import { VoucherActions as VoucherActions_069dda28e968d9e78aaebea00d906acb } from '../../../components/admin/VoucherActions'
+import { AdminIcon as AdminIcon_699bf2a5060b362770f3cb2f3e0ff67a } from '../../../components/staff/shell/AdminIcon'
+import { AdminLogo as AdminLogo_10752ad976f1be68ec88ce3d97853c1e } from '../../../components/staff/shell/AdminLogo'
 import { DashboardBlocks as DashboardBlocks_bc123866645e9eb22eeadb13d6ac3191 } from '../../../components/admin/DashboardBlocks'
+import { FontVars as FontVars_f34ff1c1442c1ffc89ff8fb5e0d1b659 } from '../../../components/staff/shell/FontVars'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -53,6 +56,9 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/admin/OrderStatusAction#OrderStatusAction": OrderStatusAction_09c0527e2304ef82a2aca795e909efb9,
   "/components/admin/VoucherActions#VoucherActions": VoucherActions_069dda28e968d9e78aaebea00d906acb,
+  "/components/staff/shell/AdminIcon#AdminIcon": AdminIcon_699bf2a5060b362770f3cb2f3e0ff67a,
+  "/components/staff/shell/AdminLogo#AdminLogo": AdminLogo_10752ad976f1be68ec88ce3d97853c1e,
   "/components/admin/DashboardBlocks#DashboardBlocks": DashboardBlocks_bc123866645e9eb22eeadb13d6ac3191,
+  "/components/staff/shell/FontVars#FontVars": FontVars_f34ff1c1442c1ffc89ff8fb5e0d1b659,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }
