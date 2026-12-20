@@ -125,8 +125,8 @@ Thử phiếu tồn đầu kỳ cỡ thật trên staging (cổng ra mắt, làm
 Phiếu tồn đầu kỳ đầu tiên có khoảng 1.100 dòng và chưa được thử ở cỡ đó. Ghi sổ chạy trong **một transaction**, khóa mọi sản phẩm trên phiếu (khách chốt đơn trong lúc đó phải chờ), và tính lại giá vốn từng sản phẩm (khoảng 6–7 truy vấn mỗi dòng). Trên DB staging, với bản build production (không phải `pnpm dev`):
 
 1. Tạo khoảng 1.100 sản phẩm (nhập file Excel sản phẩm thật vào staging).
-2. Tải mẫu Tồn đầu kỳ ở `/nhanh/excel`, điền giá nhập cho mọi dòng, tải lên (`POST /api/inventory-vouchers/import`). Ghi thời gian.
-3. Mở phiếu nháp `/admin/collections/inventory-vouchers/<id>`: đo thời gian hiện trang lần đầu; sửa một dòng, Lưu, đo thời gian.
+2. Tải mẫu Tồn đầu kỳ ở `/admin/excel`, điền giá nhập cho mọi dòng, tải lên (`POST /api/inventory-vouchers/import`). Ghi thời gian.
+3. Mở phiếu nháp `/admin/kho/phieu/<id>` (trình soạn phiếu): đo thời gian hiện trang lần đầu; sửa một dòng, bấm **Lưu nháp**, đo thời gian. Phiếu trên 200 dòng hiện 100 dòng một trang, có ô tìm trong phiếu; lưu vẫn gửi đủ mọi dòng.
 4. Bấm **Ghi sổ** (`POST /api/inventory-vouchers/<id>/post`): đo thời gian, so với giới hạn thời gian chạy hàm của gói Vercel đang dùng.
 5. Đặt **Function Region** của Vercel cùng vùng với Supabase (Singapore, `sin1`; Project Settings, Functions). Hàm ở vùng khác thì mỗi truy vấn thêm một lượt đi về xa, 7.000 truy vấn sẽ rất chậm.
 
@@ -142,22 +142,43 @@ Ngày chứng từ của phiếu tồn đầu kỳ (DK):
 Nhập tồn đầu kỳ (làm một lần, xem thêm bước 4 của mục 8):
 
 1. Nhập sản phẩm vào hệ thống (Excel sản phẩm, mục 8). Sản phẩm tạo bằng Excel luôn có tồn 0.
-2. Mở `/nhanh/excel`, khối **Tồn đầu kỳ**, bấm tải mẫu.
+2. Mở `/admin/excel` (menu **Báo cáo › Nhập / xuất Excel**), khối **Tồn đầu kỳ**, bấm tải mẫu.
 3. Điền **Giá nhập (chưa VAT)** cho mọi dòng có số lượng (mẫu điền sẵn Số lượng bằng tồn hiện tại; mã tồn 0 để trống). Số lượng lấy từ file Excel của kế toán. Dòng không cần thì để trống ô Số lượng. Dòng có số lượng mà thiếu giá nhập là lỗi và cả file bị từ chối.
-4. Tải file lên. Hệ thống tạo **phiếu Tồn đầu kỳ (DK) ở trạng thái nháp**, không ghi sổ. Có lỗi (SKU lạ, thiếu giá, số âm) thì không tạo gì và báo từng dòng.
-5. Mở phiếu DK nháp trong admin, kiểm lại số lượng, giá nhập và ngày chứng từ (xem trên). Nút **In phiếu** in bản nháp để soát.
-6. Bấm **Ghi sổ**.
+4. Tải file lên. Hệ thống tạo **phiếu Tồn đầu kỳ (DK) ở trạng thái nháp**, không ghi sổ. Có lỗi (SKU lạ, thiếu giá, số âm) thì không tạo gì và báo từng dòng (bảng Dòng / Lỗi, có nút chép danh sách lỗi).
+5. Bấm **Mở phiếu nháp** (hoặc menu **Kho › Phiếu kho**, tab Nháp), kiểm lại số lượng, giá nhập và ngày chứng từ (xem trên). Nút **In** in bản nháp để soát.
+6. Bấm **Ghi sổ**: hộp thoại tóm tắt tác động (tồn và giá trị tồn tăng bao nhiêu, phiếu lùi ngày) rồi mới ghi.
 7. Mở báo cáo nhập–xuất–tồn: không còn cảnh báo "chưa có giá vốn đầu kỳ". Mã nào còn trong cảnh báo là mã chưa có trên phiếu DK có giá.
 
 Kiểm kê hằng kỳ làm tương tự với khối **Kiểm kê** (mẫu có cột Tồn hệ thống và Số đếm; ô Số lượng là **số đếm được**, không phải số chênh); phiếu kiểm kê nháp cũng phải kiểm rồi Ghi sổ.
 
 Khóa sổ tháng (kế toán làm sau khi đã nộp số liệu một tháng):
 
-1. Admin, Globals, **Site settings**, ô **"Khóa sổ đến hết ngày"**: chọn ngày cuối tháng đã nộp, Lưu. Chỉ khóa được đến hôm qua.
+1. Admin, menu **Hệ thống › Cài đặt cửa hàng** (Site settings), ô **"Khóa sổ đến hết ngày"**: chọn ngày cuối tháng đã nộp, Lưu. Chỉ khóa được đến hôm qua.
 2. Từ đó không ghi sổ, không hủy phiếu có ngày chứng từ đến hết ngày khóa, không sửa dòng hàng của đơn có dòng sổ kho trong những ngày đó, và giá vốn những ngày đó không bị tính lại: báo cáo tháng đã khóa không đổi.
 3. Cần sửa số của tháng đã khóa: lùi ngày khóa, sửa bằng phiếu (hủy rồi chép thành phiếu mới), tải lại báo cáo, rồi khóa lại. Mọi lần lưu Site settings có trong nhật ký.
 
 Bảng thuế suất GTGT mặc định (Site settings): migration điền sẵn 8 % từ 01/07/2025 (NĐ 174/2025) và **10 % từ 01/01/2027**. Dòng 2027 là suy ra (giảm thuế hết hạn 31/12/2026), chưa có văn bản: nếu có văn bản gia hạn, sửa dòng này **trước 01/01/2027**. Thuế suất của dòng đơn chụp lúc tạo dòng và không tính lại, nên sửa muộn thì các đơn đã tạo giữ thuế suất cũ.
+
+### Đợt "giao diện quản trị" (nhánh `quan-tri`): không có migration
+
+Bản này chỉ đổi giao diện quản trị (Payload admin): menu trái tiếng Việt, nền sáng, các màn hình nghiệp vụ mới và vài endpoint đọc `/api/staff/*` (đều đòi đăng nhập). **Không đổi schema, không có migration**: deploy như bình thường, không cần `migrate` cho bản này (`pnpm check:migrations` vẫn chạy trong `verify:code`).
+
+Đường dẫn mới (menu trái của quản trị dẫn tới tất cả):
+
+| Màn hình | Đường dẫn |
+|---|---|
+| Tổng quan | `/admin` |
+| Phiếu kho (danh sách, soạn, xem) | `/admin/kho/phieu`, `/admin/kho/phieu/moi?type=…`, `/admin/kho/phieu/<id>` |
+| Tồn kho | `/admin/kho/ton-kho` |
+| Sổ kho | `/admin/kho/so-kho` |
+| Báo cáo kho và lãi gộp | `/admin/bao-cao` |
+| Nhập / xuất Excel | `/admin/excel` |
+| Tạo đơn nhanh | `/admin/tao-don` |
+
+- Đường dẫn cũ `/nhanh/bao-cao`, `/nhanh/excel`, `/nhanh/tao-don` chuyển hướng (307, giữ nguyên query) sang đường dẫn mới; dấu trang cũ vẫn dùng được.
+- Trang in giữ đường dẫn `/nhanh/in/phieu/<id>` và `/nhanh/in/don/<mã đơn>`, nay không còn khung trang khách.
+- Form Payload cũ của phiếu kho và sổ kho (`/admin/collections/inventory-vouchers/…`, `/admin/collections/stock-movements`) đã ẩn: mở là "Không tìm thấy". REST và Local API của hai collection không đổi.
+- **Máy dev sau khi pull:** xóa các thư mục `.next*/dev` cũ (`web/.next/dev`, `web/.next-e2e/dev`…) trước khi chạy `pnpm dev` hoặc `pnpm exec tsc`. Kiểu sinh sẵn trong đó còn trỏ tới các file `(frontend)/nhanh/*` đã xóa nên kiểm kiểu và build báo lỗi giả.
 
 ## 5. Vercel
 
@@ -179,7 +200,7 @@ Bảng thuế suất GTGT mặc định (Site settings): migration điền sẵn
 ## 7. Tài khoản admin đầu tiên và cài đặt cửa hàng
 
 1. Sau khi deploy, mở `<NEXT_PUBLIC_SITE_URL>/admin`. DB trống thì Payload hiện màn hình "Create first user": tạo tài khoản quản trị đầu tiên với email thật và mật khẩu mạnh, lưu trong trình quản lý mật khẩu. Làm ngay sau deploy vì ai vào trước sẽ tạo được admin.
-2. Mở Globals, **Site settings** (cài đặt cửa hàng) và điền:
+2. Mở menu **Hệ thống › Cài đặt cửa hàng** (Site settings) và điền:
 
 | Trường | Ghi chú |
 |---|---|
@@ -205,7 +226,7 @@ Chỉ làm khi đã có **file Excel sản phẩm thật**. Chưa đạt toàn b
 
 1. Làm trên môi trường production (DB production đã `migrate`, mục 4). Xác nhận `DATABASE_URL` trỏ đúng DB cần dọn.
 2. `pnpm purge:sample`: xóa sản phẩm, bài viết, trang mẫu (script không push schema vào DB đã migrate). **Chạy trước khi lập bất kỳ phiếu kho nào**: phiếu kho là chứng từ kế toán, nên purge từ chối (và không xóa gì) khi có phiếu, kể cả phiếu nháp, nhắc tới sản phẩm mẫu; nó cũng từ chối khi đơn hàng dùng sản phẩm mẫu.
-3. Nhập Excel thật: đăng nhập, mở `/nhanh/excel`, chọn file `.xlsx`, **tick "Tạo mới nếu chưa có"** (lần nhập đầu DB chưa có sản phẩm nào) rồi bấm "Tải lên và nhập". Không có bước xem trước hay xác nhận: file được nhập ngay và trang hiện kết quả (đã cập nhật, tạo mới, danh sách dòng lỗi và cảnh báo theo số dòng; dòng lỗi bị bỏ qua, dòng đúng vẫn được nhập, sửa file rồi nhập lại an toàn). Lưu ý khi chuẩn bị file:
+3. Nhập Excel thật: đăng nhập, mở `/admin/excel`, khối **Sản phẩm**, **tick "Tạo mới nếu chưa có"** (lần nhập đầu DB chưa có sản phẩm nào) rồi thả hoặc chọn file `.xlsx`. Trang **xem trước** trước khi ghi: "Sẽ cập nhật n mã, tạo mới m mã, k dòng lỗi" kèm bảng dòng lỗi; chưa ghi gì cho tới khi bấm **Áp dụng** (bấm **Bỏ** để thôi). Dòng lỗi bị bỏ qua, dòng đúng vẫn được nhập; sửa file rồi nhập lại an toàn. Lưu ý khi chuẩn bị file:
    - Cột bắt buộc có tiêu đề đúng: `SKU` (khóa, dòng đầu). Sản phẩm mới cần thêm `Tên`. Các cột khác: `Danh mục`, `Hãng` (phải trùng tên đã có), `Giá bán` (số hoặc chữ `Liên hệ`), `Giá gốc`, `Tồn`, `Bảo hành (tháng)`, `Thông số ngắn`.
    - **Phải có cột `Trạng thái` với giá trị `Đang bán` (hoặc `Đã đăng`)**; thiếu cột này thì sản phẩm mới mặc định là **Nháp** và không hiện trên website.
    - **Cột `Tồn` chỉ để xem.** Khi nhập, cột này bị bỏ qua: dòng có `Tồn` khác tồn hiện tại thêm cảnh báo "Cột Tồn chỉ để xem. Đổi tồn bằng phiếu kiểm kê.", và sản phẩm **tạo mới** luôn có tồn 0 dù file ghi số nào. Đổi tồn bằng phiếu kho (nhập mua, xuất hủy, kiểm kê...) hoặc nhập tồn đầu kỳ từ file Excel qua khối "Tồn đầu kỳ" (mục "Chuyển sang kho có giá vốn" ở mục 4). File xuất từ bản cũ còn cột `Tồn lúc xuất` vẫn nhập được (cột này bị bỏ qua).

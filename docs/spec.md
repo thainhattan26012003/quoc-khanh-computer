@@ -75,6 +75,15 @@ Chốt ngày 13/12/2026, qua phỏng vấn từng vòng (Q1–Q46).
   - Đổi trạng thái chỉ một chạm.
   - **Tạo đơn nhanh:** cho đơn Zalo và đơn tại quầy. Kế toán nhập cuối mỗi ngày.
 - **Dashboard:** đơn mới chưa xử lý, doanh thu hôm nay/tháng, hàng sắp hết/hết, top 10 bán chạy trong tháng.
+- **Màn hình quản trị (đợt "giao diện quản trị", 12/2026; kế hoạch `docs/superpowers/plans/2026-12-20-quan-tri-kho-giao-dien.md`):** một vỏ là Payload admin, chỉ nền sáng, chữ tiếng Việt, menu trái theo việc (Bán hàng, Kho, Báo cáo, Hàng hóa, Nội dung, Hệ thống) có huy hiệu đơn mới, phiếu nháp, mã sắp hết; Ctrl+K tìm mã hàng, số phiếu, mã đơn, nhà cung cấp.
+  - **Tổng quan** `/admin`: việc hôm nay, doanh thu (gồm VAT), lãi gộp (chưa VAT), số đơn, giá trị tồn theo kỳ (hôm nay, 7 ngày, tháng này, tháng trước) có so kỳ trước, biểu đồ theo ngày, cần nhập hàng, bán chạy, tồn theo danh mục, vừa xảy ra; "Bắt đầu dùng kho" 5 bước khi chưa có phiếu tồn đầu kỳ.
+  - **Phiếu kho** `/admin/kho/phieu`: danh sách theo trạng thái, lọc theo loại, ngày, nhà cung cấp, số phiếu; trình soạn phiếu một màn hình (gõ SKU hoặc tên để thêm dòng, dán từ Excel, tổng tính ngay, kiểm kê có tab Khớp/Thừa/Thiếu/Chưa đếm, xem trước tác động trước khi ghi sổ, in, chép, hủy có lý do).
+  - **Tồn kho** `/admin/kho/ton-kho`: tồn, giá vốn bình quân, giá trị tồn, bán 30 ngày, số ngày đủ bán; lọc sắp hết (ngưỡng mặc định 3), hết, tồn âm, tồn lâu (90 ngày không nhập không xuất), chưa có giá vốn; chọn nhiều mã để tạo phiếu nhập hoặc kiểm kê; tải Excel.
+  - **Sổ kho** `/admin/kho/so-kho`: mọi dòng sổ theo kỳ, sản phẩm, lý do, chứng từ; tải Excel.
+  - **Báo cáo** `/admin/bao-cao`: nhập–xuất–tồn, thẻ kho, lãi gộp (có biểu đồ), bảng kê mua vào; chọn kỳ nhanh; tải Excel.
+  - **Nhập / xuất Excel** `/admin/excel`: sản phẩm (xem trước rồi mới áp dụng), tồn đầu kỳ và kiểm kê (tạo phiếu nháp).
+  - **Tạo đơn nhanh** `/admin/tao-don`. Nhà cung cấp và sản phẩm dùng form Payload, thêm khối "Mua hàng" và "Tồn kho" chỉ đọc.
+  - Đường dẫn cũ `/nhanh/bao-cao`, `/nhanh/excel`, `/nhanh/tao-don` chuyển sang đường dẫn mới; trang in `/nhanh/in/*` giữ đường dẫn.
 - **Nguồn dữ liệu:** trang quản trị là nguồn chính. Excel dùng để nhập ban đầu và xuất/nhập khi sửa hàng loạt.
 - **Kho đầy đủ (đợt 2):**
   - **Thiết kế chi tiết (chốt 19/12/2026):** `docs/superpowers/specs/2026-12-19-kho-ke-toan-design.md`. Đợt 2 làm thêm hóa đơn điện tử.
