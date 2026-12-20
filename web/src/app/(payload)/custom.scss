@@ -80,7 +80,6 @@ html {
 .field-type.textarea textarea,
 .date-time-picker .react-datepicker__input-container input,
 .react-select .rs__control,
-.checkbox-input__input,
 .search-filter__input {
   border-color: var(--c-control);
 
@@ -96,12 +95,13 @@ html {
   }
 }
 
-// Ô đánh dấu giữ góc vuông nhỏ: bo theo --radius-input (8px) làm nó trông như nút tròn.
+// Ô đánh dấu: viền --c-control như ô nhập, góc vuông nhỏ (bo theo --radius-input 8px làm nó trông như nút tròn).
 .checkbox-input__input {
+  border-color: var(--c-control);
   border-radius: 4px;
 }
 
-// Bảng danh sách 14px (thân 15px). Payload không có biến cỡ chữ cho bảng.
+// Bảng danh sách 14px (thân 15px). `.table` là class của Payload (elements/Table); Payload không có biến cỡ chữ cho bảng.
 .table {
   font-size: 14px;
 }

@@ -110,7 +110,7 @@ export const Orders: CollectionConfig = {
       ],
     },
     { name: 'idempotencyKey', label: 'Khóa chống gửi trùng', type: 'text', unique: true, index: true, admin: { readOnly: true } },
-    { name: 'confirmedAt', label: 'Chốt lúc', type: 'date', admin: { readOnly: true } },
-    { name: 'cancelledAt', label: 'Hủy lúc', type: 'date', admin: { readOnly: true } },
+    { name: 'confirmedAt', label: 'Chốt lúc', type: 'date', admin: { readOnly: true, date: { displayFormat: 'dd/MM/yyyy HH:mm' } } },
+    { name: 'cancelledAt', label: 'Hủy lúc', type: 'date', admin: { readOnly: true, date: { displayFormat: 'dd/MM/yyyy HH:mm' } } },
   ],
 }

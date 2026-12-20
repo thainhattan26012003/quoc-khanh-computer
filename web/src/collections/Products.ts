@@ -62,7 +62,7 @@ export const Products: CollectionConfig = {
       type: 'date',
       admin: {
         description: 'Hiện "Giá giảm đến hết …" trên web khi còn hạn. Để trống thì không hiện.',
-        date: { pickerAppearance: 'dayOnly' },
+        date: { pickerAppearance: 'dayOnly', displayFormat: 'dd/MM/yyyy' },
       },
     },
     { name: 'contactForPrice', label: 'Liên hệ báo giá', type: 'checkbox', defaultValue: false },
