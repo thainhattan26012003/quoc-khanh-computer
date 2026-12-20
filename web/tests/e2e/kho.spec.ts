@@ -59,6 +59,8 @@ test('accountant posts, cancels and copies a purchase voucher on a phone', async
   const bar = page.getByTestId('edit-bar').filter({ visible: true })
   const post = bar.getByRole('button', { name: 'Ghi sổ', exact: true })
   await expect(post).toBeEnabled()
+  // A draft is not cancelled: it is posted, or deleted.
+  await expect(page.getByRole('button', { name: 'Hủy phiếu' })).toHaveCount(0)
   // A draft prints too (with the NHÁP mark): the preview before posting.
   await expect(page.getByRole('link', { name: 'In' })).toHaveAttribute('href', `/nhanh/in/phieu/${voucher.id}`)
   // Unsaved edits would be left out of the posting: the button waits for Save.

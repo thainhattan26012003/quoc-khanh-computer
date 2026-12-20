@@ -87,6 +87,15 @@ export function PostDialog({
         onPosted(body.code)
         return // nút vẫn khóa cho tới khi trang hiện phiếu đã ghi sổ
       }
+      if (res.ok) {
+        // Server nhận nhưng thân trả về thiếu số phiếu: hỏi lại trạng thái thật của phiếu.
+        const again = await fetch(`/api/inventory-vouchers/${id}?depth=0&select[status]=true&select[code]=true`, { credentials: 'include', cache: 'no-store' })
+        const v = (await again.json().catch(() => null)) as { status?: string; code?: string | null } | null
+        if (again.ok && v?.status === 'posted') {
+          onPosted(v.code ?? '')
+          return
+        }
+      }
       setError(errorText(body, 'Ghi sổ không thành công. Thử lại sau.'))
     } catch {
       setError('Mất kết nối, phiếu chưa được ghi sổ. Thử lại sau.')

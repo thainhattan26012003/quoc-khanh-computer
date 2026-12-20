@@ -79,6 +79,8 @@ type Props = {
   sold: number | undefined
   /** Đổi số thì dòng loé nền một lần (H3). */
   flash: number | undefined
+  /** Loé xong: cha xóa cờ để dòng dựng lại (đổi tab, tìm, sang trang) không loé lần nữa. */
+  onFlashed: (key: string) => void
   onChange: (key: string, patch: LinePatch) => void
   onRemove: (key: string) => void
   onEnterQty: (key: string) => void
@@ -86,7 +88,7 @@ type Props = {
 }
 
 /** Một dòng của lưới soạn phiếu. Cột theo loại phiếu (kế hoạch mục 4.7c). */
-export const LineRow = memo(function LineRow({ type, line: l, n, lastCost, sold, flash, onChange, onRemove, onEnterQty, onEnterCost }: Props) {
+export const LineRow = memo(function LineRow({ type, line: l, n, lastCost, sold, flash, onFlashed, onChange, onRemove, onEnterQty, onEnterCost }: Props) {
   const tr = useRef<HTMLTableRowElement>(null)
   const kk = type === 'stocktake'
   const priced = isPriced(type)
@@ -96,13 +98,23 @@ export const LineRow = memo(function LineRow({ type, line: l, n, lastCost, sold,
 
   useEffect(() => {
     const el = tr.current
-    if (!flash || !el || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!flash || !el) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      onFlashed(l.key)
+      return
+    }
     el.dataset.flash = ''
     let raf = requestAnimationFrame(() => {
-      raf = requestAnimationFrame(() => delete el.dataset.flash)
+      raf = requestAnimationFrame(() => {
+        delete el.dataset.flash
+        onFlashed(l.key)
+      })
     })
-    return () => cancelAnimationFrame(raf)
-  }, [flash])
+    return () => {
+      cancelAnimationFrame(raf)
+      delete el.dataset.flash
+    }
+  }, [flash, l.key, onFlashed])
 
   const sub =
     type === 'purchase' || type === 'purchase_return'

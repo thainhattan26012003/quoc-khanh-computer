@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { Button } from '@/components/staff/ui/Button'
 import { qty as fmtQty } from '@/components/staff/ui/fmt'
@@ -69,12 +69,20 @@ export function Pager({ page, pages, total, unit, onPage }: { page: number; page
   )
 }
 
-/** Mã chưa đếm (tab "Chưa đếm" của phiếu kiểm kê): gõ số đếm rồi Enter (hoặc rời ô) thì mã thành một dòng phiếu. */
-function UncountedRow({ p, onCount }: { p: ProductIndexItem; onCount: (p: ProductIndexItem, qty: number, el: HTMLInputElement) => void }) {
+/**
+ * Mã chưa đếm (tab "Chưa đếm" của phiếu kiểm kê): gõ số đếm rồi Enter (hoặc rời ô) thì mã thành một dòng phiếu.
+ * Chỉ Enter mới đưa tiêu điểm sang mã kế tiếp; rời ô bằng chuột thì tiêu điểm ở nguyên chỗ người dùng bấm.
+ */
+function UncountedRow({ p, onCount }: { p: ProductIndexItem; onCount: (p: ProductIndexItem, qty: number) => void }) {
   const [text, setText] = useState('')
-  const commit = (el: HTMLInputElement) => {
+  // Đã ghi bằng Enter: dòng sắp biến mất, blur theo sau (nếu có) không được ghi lần nữa.
+  const done = useRef(false)
+  const commit = () => {
     const q = parseQty(text)
-    if (q != null) onCount(p, q, el)
+    if (q == null || done.current) return false
+    done.current = true
+    onCount(p, q)
+    return true
   }
   return (
     <tr className={`${styles.uncounted} ${styles.kk}`}>
@@ -100,12 +108,18 @@ function UncountedRow({ p, onCount }: { p: ProductIndexItem; onCount: (p: Produc
           value={text}
           onChange={(e) => setText(e.target.value.replace(/\D/g, '').slice(0, 9))}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              commit(e.currentTarget)
-            }
+            if (e.key !== 'Enter') return
+            e.preventDefault()
+            if (parseQty(text) == null) return
+            // Sang ô mã kế tiếp trước khi dòng này rời khỏi lưới, để đếm liền tay.
+            const all = Array.from(document.querySelectorAll<HTMLInputElement>('input[data-uncounted]'))
+            const next = all[all.indexOf(e.currentTarget) + 1]
+            commit()
+            next?.focus()
           }}
-          onBlur={(e) => commit(e.currentTarget)}
+          onBlur={() => {
+            commit()
+          }}
         />
       </td>
       <td className={styles.cDiff} />
@@ -125,6 +139,7 @@ type Props = {
   soldOf: Map<number, number> | null
   uncountedList: ProductIndexItem[]
   flash: { key: string; n: number } | null
+  onFlashed: (key: string) => void
   onChange: (key: string, patch: LinePatch) => void
   onRemove: (key: string) => void
   onEnterQty: (key: string) => void
@@ -135,7 +150,7 @@ type Props = {
 }
 
 /** Lưới dòng của trình soạn: tab kiểm kê, ô tìm trong phiếu, phân trang khi trên 200 dòng. */
-export function LineGrid({ type, lines, view, setView, title, lastCostOf, soldOf, uncountedList, flash, onChange, onRemove, onEnterQty, onEnterCost, onCount, addBox }: Props) {
+export function LineGrid({ type, lines, view, setView, title, lastCostOf, soldOf, uncountedList, flash, onFlashed, onChange, onRemove, onEnterQty, onEnterCost, onCount, addBox }: Props) {
   const kk = type === 'stocktake'
   const showSearch = kk || lines.length > PAGED_FROM
   const uncountedTab = kk && view.tab === 'uncounted'
@@ -155,14 +170,6 @@ export function LineGrid({ type, lines, view, setView, title, lastCostOf, soldOf
 
   const cols = 4 + 1 + (isPriced(type) ? 2 : 0) + (isTaxed(type) ? 1 : 0) + (kk ? 2 : 0) + 1
   const tabsId = 'kk-tabpanel'
-
-  const countIt = (p: ProductIndexItem, n: number, el: HTMLInputElement) => {
-    // Tiêu điểm sang mã chưa đếm kế tiếp để đếm liền tay.
-    const all = Array.from(document.querySelectorAll<HTMLInputElement>('input[data-uncounted]'))
-    const next = all[all.indexOf(el) + 1]?.dataset.uncounted
-    onCount(p, n)
-    if (next) requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`input[data-uncounted="${next}"]`)?.focus())
-  }
 
   return (
     <section className={styles.panel} aria-labelledby="lines-h">
@@ -258,7 +265,7 @@ export function LineGrid({ type, lines, view, setView, title, lastCostOf, soldOf
                 <td colSpan={cols}>Mã có tồn nhưng chưa nằm trên phiếu. Gõ số đếm rồi Enter là mã đó thành một dòng phiếu; để trống thì tồn giữ nguyên khi ghi sổ.</td>
               </tr>
             )}
-            {uncountedTab && extra.slice(from, to).map((p) => <UncountedRow key={p.id} p={p} onCount={countIt} />)}
+            {uncountedTab && extra.slice(from, to).map((p) => <UncountedRow key={p.id} p={p} onCount={onCount} />)}
             {uncountedTab && total === 0 && (
               <tr className={styles.emptyRow}>
                 <td colSpan={cols}>{q ? 'Không có mã chưa đếm nào khớp.' : 'Mọi mã có tồn đã nằm trên phiếu.'}</td>
@@ -274,6 +281,7 @@ export function LineGrid({ type, lines, view, setView, title, lastCostOf, soldOf
                   lastCost={lastCostOf.get(line.productId)}
                   sold={soldOf?.get(line.productId)}
                   flash={flash?.key === line.key ? flash.n : undefined}
+                  onFlashed={onFlashed}
                   onChange={onChange}
                   onRemove={onRemove}
                   onEnterQty={onEnterQty}

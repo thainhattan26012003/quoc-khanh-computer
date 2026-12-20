@@ -48,6 +48,16 @@
 .cancelBtn.cancelBtn {
   --fg: var(--c-sale);
 }
+.remoteErr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-1) 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-sale);
+}
 
 /* Con dấu trạng thái (H1: đóng xuống khi vừa ghi sổ). */
 .stamp {
@@ -1004,6 +1014,14 @@ select.cellIn {
 @media (pointer: coarse) {
   .ptabs button {
     min-height: 44px;
+  }
+  .cellIn {
+    height: 44px;
+    font-size: 16px;
+  }
+  .delBtn {
+    width: 44px;
+    height: 44px;
   }
 }
 

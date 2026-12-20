@@ -162,6 +162,8 @@ function RemotePicker({ label, placeholder, value, search, onPick }: { label: st
   const id = useId()
   const [q, setQ] = useState('')
   const [items, setItems] = useState<Ref[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [act, setAct] = useState(0)
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -172,14 +174,23 @@ function RemotePicker({ label, placeholder, value, search, onPick }: { label: st
     let live = true
     const t = setTimeout(() => {
       search(term)
-        .then((r) => live && (setItems(r), setAct(0)))
-        .catch(() => live && setItems([]))
+        .then((r) => {
+          if (!live) return
+          setFailed(false)
+          setItems(r)
+          setAct(0)
+        })
+        .catch(() => {
+          if (!live) return
+          setItems(null)
+          setFailed(true)
+        })
     }, 250)
     return () => {
       live = false
       clearTimeout(t)
     }
-  }, [q, search])
+  }, [q, search, attempt])
 
   if (value) {
     return (
@@ -198,7 +209,7 @@ function RemotePicker({ label, placeholder, value, search, onPick }: { label: st
       </div>
     )
   }
-  const shown = q.trim() ? items : null
+  const shown = q.trim() && !failed ? items : null
   const expanded = open && shown !== null
   return (
     <div className={styles.remote} ref={box}>
@@ -216,6 +227,7 @@ function RemotePicker({ label, placeholder, value, search, onPick }: { label: st
         onChange={(e) => {
           setQ(e.target.value)
           setOpen(true)
+          setFailed(false)
         }}
         onBlur={() => setOpen(false)}
         onKeyDown={(e) => {
@@ -261,6 +273,21 @@ function RemotePicker({ label, placeholder, value, search, onPick }: { label: st
             </li>
           )}
         </ul>
+      )}
+      {failed && q.trim() !== '' && (
+        <p className={styles.remoteErr} role="alert">
+          Không tải được danh sách. Thử lại.
+          <Button
+            onClick={() => {
+              setFailed(false)
+              setOpen(true)
+              setAttempt((n) => n + 1)
+              box.current?.querySelector('input')?.focus()
+            }}
+          >
+            Thử lại
+          </Button>
+        </p>
       )}
     </div>
   )

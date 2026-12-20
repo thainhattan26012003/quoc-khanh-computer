@@ -1,6 +1,6 @@
 'use client'
 
-import { Printer } from '@phosphor-icons/react/dist/ssr'
+import { Printer, Trash } from '@phosphor-icons/react/dist/ssr'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -14,6 +14,7 @@ import type { ProductIndexItem } from '@/lib/staff/productIndex'
 import type { VoucherDoc } from '@/lib/staff/voucherDoc'
 
 import { AddLineBox } from './AddLineBox'
+import { DeleteDraftDialog } from './CancelDialog'
 import {
   addBlank,
   addCounted,
@@ -97,7 +98,7 @@ function DraftEditor({ doc, type, today, defaultVat, prefillIds, copied }: Omit<
   const [soldOf, setSoldOf] = useState<Map<number, number> | null>(null)
   const [view, setView] = useState<GridView>({ tab: 'all', query: '', page: 1 })
   const [flash, setFlash] = useState<{ key: string; n: number } | null>(null)
-  const [dialog, setDialog] = useState<'post' | 'paste' | null>(null)
+  const [dialog, setDialog] = useState<'post' | 'paste' | 'delete' | null>(null)
   const [postSeq, setPostSeq] = useState(0)
   const pendingFocus = useRef<{ key: string; field: 'qty' | 'cost' } | null>(null)
   const [toast, setToast] = useState<{ text: string; n: number } | null>(null)
@@ -199,6 +200,7 @@ function DraftEditor({ doc, type, today, defaultVat, prefillIds, copied }: Omit<
   const onEnterQty = useCallback((key: string) => (priced ? focusCell(key, 'cost') : focusAdd()), [priced, focusCell, focusAdd])
   const onEnterCost = useCallback(() => focusAdd(), [focusAdd])
   const onCount = useCallback((p: ProductIndexItem, n: number) => setS((cur) => (cur.lines.some((l) => l.productId === p.id) ? cur : addCounted(cur, p, n).state)), [])
+  const onFlashed = useCallback((key: string) => setFlash((f) => (f?.key === key ? null : f)), [])
   const onOrderLines = useCallback((sold: Map<number, number> | null) => setSoldOf(sold), [])
 
   const onPaste = (lines: PastedLine[]) => {
@@ -351,7 +353,7 @@ function DraftEditor({ doc, type, today, defaultVat, prefillIds, copied }: Omit<
   const onPosted = (code: string) => {
     if (id == null) return
     skipGuard.current = true
-    say(`Đã ghi sổ ${code}`)
+    say(code ? `Đã ghi sổ ${code}` : 'Đã ghi sổ')
     // Đóng hộp thoại trước rồi mới điều hướng: Next giữ trang cũ (ẩn) trong bộ nhớ, một <dialog> modal còn mở ở đó
     // sẽ chặn mọi cú bấm trên trang mới. 160ms: hết hoạt ảnh thoát của hộp thoại (140ms).
     setDialog(null)
@@ -362,6 +364,13 @@ function DraftEditor({ doc, type, today, defaultVat, prefillIds, copied }: Omit<
   const openPost = () => {
     setPostSeq((n) => n + 1)
     setDialog('post')
+  }
+
+  const onDeleted = () => {
+    skipGuard.current = true
+    setDialog(null)
+    // Như sau khi ghi sổ: đóng hộp thoại trước, rồi về danh sách (có thông báo "Đã xóa phiếu nháp").
+    setTimeout(() => router.push('/admin/kho/phieu?da-xoa=1'), 160)
   }
 
   const cs = canSave(s)
@@ -385,6 +394,11 @@ function DraftEditor({ doc, type, today, defaultVat, prefillIds, copied }: Omit<
             {id != null && (
               <Button variant="ghost" href={`/nhanh/in/phieu/${id}`} {...NEW_TAB} icon={<Printer />}>
                 In
+              </Button>
+            )}
+            {id != null && (
+              <Button variant="ghost" className={styles.cancelBtn} icon={<Trash />} disabled={saving} onClick={() => setDialog('delete')}>
+                Xóa phiếu nháp
               </Button>
             )}
             <Button className={styles.hideSm} disabled={saveDisabled} busy={saving} onClick={save} aria-describedby={why ? 'why-top' : undefined}>
@@ -442,6 +456,7 @@ function DraftEditor({ doc, type, today, defaultVat, prefillIds, copied }: Omit<
         soldOf={soldOf}
         uncountedList={uncountedList}
         flash={flash}
+        onFlashed={onFlashed}
         onChange={onChange}
         onRemove={onRemove}
         onEnterQty={onEnterQty}
@@ -490,6 +505,7 @@ function DraftEditor({ doc, type, today, defaultVat, prefillIds, copied }: Omit<
       </div>
 
       <PasteDialog open={dialog === 'paste'} onClose={() => setDialog(null)} type={s.type} index={index ?? []} onAdd={onPaste} />
+      {id != null && <DeleteDraftDialog open={dialog === 'delete'} onClose={() => setDialog(null)} id={id} onDeleted={onDeleted} />}
       {id != null && <PostDialog key={postSeq} open={dialog === 'post'} onClose={() => setDialog(null)} id={id} type={s.type} docDate={s.docDate} warnings={warnings} onPosted={onPosted} />}
 
       <div className={styles.toast} role="status" aria-live="polite" data-hidden={toast ? undefined : ''}>

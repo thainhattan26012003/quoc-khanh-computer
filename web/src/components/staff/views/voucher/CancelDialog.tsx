@@ -91,3 +91,56 @@ export function CancelDialog({ open, onClose, id, code, onCancelled }: { open: b
     </Dialog>
   )
 }
+
+/** Xóa phiếu nháp đã lưu (`DELETE /api/inventory-vouchers/:id`): hỏi lại, "Xóa phiếu" màu đỏ, nút kia là "Giữ phiếu". */
+export function DeleteDraftDialog({ open, onClose, id, onDeleted }: { open: boolean; onClose: () => void; id: number; onDeleted: () => void }) {
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const running = useRef(false)
+
+  const confirm = async () => {
+    if (running.current) return
+    running.current = true
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await fetch(`/api/inventory-vouchers/${id}`, { method: 'DELETE', credentials: 'include' })
+      const body = await res.json().catch(() => null)
+      if (res.ok) {
+        onDeleted()
+        return // nút vẫn khóa cho tới khi rời trang
+      }
+      setError(errorText(body, 'Xóa phiếu không thành công. Thử lại sau.'))
+    } catch {
+      setError('Mất kết nối, phiếu chưa được xóa. Thử lại sau.')
+    }
+    running.current = false
+    setBusy(false)
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onClose={() => !busy && onClose()}
+      tone="danger"
+      title="Xóa phiếu nháp này?"
+      footer={
+        <>
+          <Button onClick={onClose} disabled={busy}>
+            Giữ phiếu
+          </Button>
+          <Button variant="danger" busy={busy} onClick={confirm}>
+            Xóa phiếu
+          </Button>
+        </>
+      }
+    >
+      <p className={styles.small}>Không hoàn tác được. Phiếu nháp chưa ghi sổ nên tồn kho không đổi.</p>
+      {error && (
+        <p className={styles.errText} role="alert">
+          {error}
+        </p>
+      )}
+    </Dialog>
+  )
+}

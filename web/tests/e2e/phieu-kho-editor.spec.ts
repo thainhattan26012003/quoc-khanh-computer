@@ -54,6 +54,7 @@ async function stockUp(page: Page, productId: number, qty: number, cost: number)
   })
   const res = await page.request.post(`/api/inventory-vouchers/${v.id}/post`)
   expect(res.ok(), await res.text()).toBe(true)
+  return { id: v.id, code: ((await res.json()) as { code: string }).code }
 }
 
 const stockOf = async (page: Page, id: number) => (await getJson<{ stockQty: number }>(page, `/api/products/${id}?depth=0`)).stockQty
@@ -412,4 +413,150 @@ test('không tìm thấy phiếu và loại phiếu lạ: báo rõ, không lỗi
   await page.goto('/admin/kho/phieu/moi?type=abc')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tạo phiếu kho')
   await expect(page.getByRole('link', { name: /Nhập mua/ })).toHaveAttribute('href', '/admin/kho/phieu/moi?type=purchase')
+})
+
+test('kiểm kê, mã chưa đếm: rời ô bằng chuột thì ghi số nhưng không dời tiêu điểm sang mã khác', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await adminLogin(page)
+  const tag = `KKBLUR${RUN}`
+  const ps = [await newProduct(page, { name: `${tag} một` }), await newProduct(page, { name: `${tag} hai` }), await newProduct(page, { name: `${tag} ba` })]
+  for (const p of ps) await stockUp(page, p.id, 3, 1000)
+
+  await open(page, '/admin/kho/phieu/moi?type=stocktake')
+  await page.getByRole('tablist', { name: 'Lọc dòng kiểm kê' }).getByRole('tab', { name: /^Chưa đếm/ }).click()
+  const search = page.getByRole('searchbox', { name: 'Tìm trong phiếu' })
+  await search.fill(tag)
+  const count = (p: P) => page.getByRole('textbox', { name: `Thực đếm ${p.sku}` })
+  await expect(count(ps[0])).toBeVisible()
+  await expect(count(ps[2])).toBeVisible()
+  await count(ps[1]).fill('4')
+  await search.click()
+  await expect(search).toBeFocused()
+  // Mã ở giữa đã thành dòng phiếu (rời khỏi tab Chưa đếm); hai mã kia không có số nào.
+  await expect(count(ps[1])).toHaveCount(0)
+  await expect(count(ps[0])).toHaveValue('')
+  await expect(count(ps[2])).toHaveValue('')
+  await page.keyboard.type('x')
+  await expect(search).toHaveValue(`${tag}x`)
+  // Chữ gõ tiếp vào ô tìm (không lọt sang ô đếm); xóa chữ thừa để thấy lại các mã.
+  await page.keyboard.press('Backspace')
+  await expect(search).toHaveValue(tag)
+  await expect(count(ps[0])).toHaveValue('')
+  await expect(count(ps[2])).toHaveValue('')
+  await search.fill('')
+  await page.getByRole('tab', { name: /^Tất cả/ }).click()
+  await expect(lineRows(page)).toHaveCount(1)
+  await expect(page.getByRole('textbox', { name: 'Thực đếm dòng 1' })).toHaveValue('4')
+
+  // Enter thì sang mã kế tiếp để đếm liền tay.
+  await page.getByRole('tab', { name: /^Chưa đếm/ }).click()
+  await search.fill(tag)
+  await count(ps[0]).fill('2')
+  await count(ps[0]).press('Enter')
+  await expect(count(ps[2])).toBeFocused()
+})
+
+test('trả nhà cung cấp: chọn phiếu nhập gốc, lấy dòng (mã và đơn giá, số lượng trống)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await adminLogin(page)
+  const p = await newProduct(page)
+  const src = await stockUp(page, p.id, 5, 123000)
+  await open(page, '/admin/kho/phieu/moi?type=purchase_return')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Phiếu trả nhà cung cấp')
+  const picker = page.getByRole('combobox', { name: 'Phiếu nhập gốc' })
+  await picker.fill(src.code)
+  await page.getByRole('option', { name: new RegExp(src.code) }).click()
+  await page.getByRole('button', { name: 'Lấy dòng từ phiếu gốc' }).click()
+  await expect(lineRows(page)).toHaveCount(1)
+  await expect(lineRows(page).first()).toContainText(p.sku)
+  await expect(page.getByRole('textbox', { name: 'Đơn giá dòng 1' })).toHaveValue('123.000')
+  await expect(page.getByRole('textbox', { name: 'Số lượng dòng 1' })).toHaveValue('')
+})
+
+test('khách trả hàng: chọn đơn gốc thì ô thêm chỉ gợi ý mã của đơn, kèm số đã bán; lỗi tải danh sách có nút thử lại', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await adminLogin(page)
+  const a = await newProduct(page)
+  const b = await newProduct(page)
+  const c = await newProduct(page)
+  const order = (await createDoc(page, 'orders', {
+    source: 'store',
+    status: 'confirmed',
+    customerName: `Khách trả ${RUN}`,
+    payment: 'cod',
+    lines: [
+      { product: a.id, nameSnapshot: a.name, unitPrice: 1000, qty: 2 },
+      { product: b.id, nameSnapshot: b.name, unitPrice: 1000, qty: 1 },
+    ],
+  })) as { id: number; code?: string }
+  const code = order.code ?? (await getJson<{ code: string }>(page, `/api/orders/${order.id}?depth=0`)).code
+
+  await open(page, '/admin/kho/phieu/moi?type=customer_return')
+  const picker = page.getByRole('combobox', { name: 'Đơn hàng gốc' })
+  // Lỗi tải: báo rõ, không giả là "không có mục nào khớp"; Thử lại thì tải lại.
+  const fail = (u: URL) => u.pathname === '/api/orders'
+  await page.route(fail, (route) => route.fulfill({ status: 500, body: '{}' }))
+  await picker.fill(code)
+  await expect(page.getByRole('alert').filter({ hasText: 'Không tải được danh sách. Thử lại.' })).toBeVisible()
+  await expect(page.getByText('Không có mục nào khớp')).toHaveCount(0)
+  await page.unroute(fail)
+  await page.getByRole('button', { name: 'Thử lại' }).click()
+  await page.getByRole('option', { name: new RegExp(code) }).click()
+
+  await addBox(page).fill(c.sku)
+  await expect(page.getByRole('option', { name: new RegExp(c.sku) })).toHaveCount(0)
+  await addBox(page).fill(a.sku)
+  const opt = page.getByRole('option', { name: new RegExp(a.sku) })
+  await expect(opt).toContainText('Đã bán 2')
+  await addBox(page).press('Enter')
+  await expect(lineRows(page)).toHaveCount(1)
+  await expect(lineRows(page).first()).toContainText('Đã bán 2 trên đơn gốc')
+})
+
+test('xóa phiếu nháp: hỏi lại, xóa, về danh sách có thông báo', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await adminLogin(page)
+  const p = await newProduct(page)
+  await open(page, '/admin/kho/phieu/moi?type=write_off')
+  // Phiếu chưa lưu thì chưa có gì để xóa.
+  await expect(page.getByRole('button', { name: 'Xóa phiếu nháp' })).toHaveCount(0)
+  await addBySku(page, p.sku)
+  await page.getByLabel('Lý do xuất hủy').filter({ visible: true }).fill('Thử xóa')
+  await page.getByRole('button', { name: 'Lưu nháp' }).click()
+  await page.waitForURL(/\/admin\/kho\/phieu\/\d+$/)
+  const id = Number(new URL(page.url()).pathname.match(/(\d+)$/)![1])
+
+  await page.getByRole('button', { name: 'Xóa phiếu nháp' }).click()
+  const dlg = page.getByRole('dialog', { name: 'Xóa phiếu nháp này?' })
+  await expect(dlg.getByText('Không hoàn tác được.', { exact: false })).toBeVisible()
+  await dlg.getByRole('button', { name: 'Giữ phiếu' }).click()
+  await expect(dlg).toBeHidden()
+  expect((await page.request.get(`/api/inventory-vouchers/${id}?depth=0`)).ok()).toBe(true)
+
+  await page.getByRole('button', { name: 'Xóa phiếu nháp' }).click()
+  await dlg.getByRole('button', { name: 'Xóa phiếu' }).click()
+  await page.waitForURL(/\/admin\/kho\/phieu\?da-xoa=1$/)
+  await expect(page.getByRole('status').filter({ hasText: 'Đã xóa phiếu nháp.' })).toBeVisible()
+  expect((await page.request.get(`/api/inventory-vouchers/${id}?depth=0`)).status()).toBe(404)
+})
+
+test('ghi sổ bị server từ chối: hộp thoại hiện nguyên văn lời báo, nút bấm lại được', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await adminLogin(page)
+  const p = await newProduct(page)
+  const v = await createDoc(page, 'inventory-vouchers', {
+    type: 'purchase',
+    supplier: await supplier(page),
+    lines: [{ product: p.id, qty: 1, unitCost: 1000, vatRate: 8 }],
+  })
+  const msg = 'Ngày chứng từ nằm trong kỳ đã khóa sổ (đến 30/11/2026)'
+  await page.route(`**/api/inventory-vouchers/${v.id}/post`, (route) => route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: msg }) }))
+  await open(page, `/admin/kho/phieu/${v.id}`)
+  await page.getByRole('button', { name: 'Ghi sổ', exact: true }).click()
+  const dlg = page.getByRole('dialog', { name: /Ghi sổ/ })
+  const confirm = dlg.getByRole('button', { name: 'Ghi sổ', exact: true })
+  await confirm.click()
+  await expect(dlg.getByRole('alert').filter({ hasText: msg })).toHaveText(msg)
+  await expect(confirm).toBeEnabled()
+  await expect(page.getByTestId('voucher-stamp').filter({ visible: true })).toHaveText('Nháp')
 })
