@@ -4,6 +4,7 @@ import {
   ClipboardText,
   Coins,
   Package,
+  Prohibit,
   Receipt,
   Warning,
 } from '@phosphor-icons/react/dist/ssr'
@@ -26,7 +27,9 @@ type Item = {
 const b = (n: number) => <b>{qty(n)}</b>
 
 /** Danh sách việc tồn đọng; việc có số 0 không hiện. */
-function itemsOf(t: Todo): Item[] {
+function itemsOf(t: Todo, now: Date): Item[] {
+  // Như loadTodo: đơn 7 ngày qua chưa báo được qua Zalo.
+  const weekAgo = encodeURIComponent(new Date(now.getTime() - 7 * 86400_000).toISOString())
   const items: (Item | false)[] = [
     t.newOrders > 0 && {
       key: 'orders',
@@ -42,21 +45,19 @@ function itemsOf(t: Todo): Item[] {
       href: '/admin/kho/phieu?status=draft',
       text: <>{b(t.draftVouchers)} phiếu kho nháp chưa ghi sổ</>,
     },
-    (t.lowStock > 0 || t.outOfStock > 0) && {
-      key: 'stock',
+    t.lowStock > 0 && {
+      key: 'low',
       tone: 'warn',
       icon: <Package />,
-      href: `/admin/kho/ton-kho?filter=${t.lowStock > 0 ? 'low' : 'out'}`,
-      text:
-        t.lowStock > 0 && t.outOfStock > 0 ? (
-          <>
-            {b(t.lowStock)} mã sắp hết, {b(t.outOfStock)} mã hết hàng
-          </>
-        ) : t.lowStock > 0 ? (
-          <>{b(t.lowStock)} mã sắp hết</>
-        ) : (
-          <>{b(t.outOfStock)} mã hết hàng</>
-        ),
+      href: '/admin/kho/ton-kho?filter=low',
+      text: <>{b(t.lowStock)} mã sắp hết</>,
+    },
+    t.outOfStock > 0 && {
+      key: 'out',
+      tone: 'danger',
+      icon: <Prohibit />,
+      href: '/admin/kho/ton-kho?filter=out',
+      text: <>{b(t.outOfStock)} mã hết hàng</>,
     },
     t.negativeStock > 0 && {
       key: 'negative',
@@ -76,7 +77,10 @@ function itemsOf(t: Todo): Item[] {
       key: 'notify',
       tone: 'danger',
       icon: <ChatCircleDots />,
-      href: '/admin/collections/orders?where[notifyStatus][in][0]=failed&where[notifyStatus][in][1]=email_only',
+      href:
+        '/admin/collections/orders?where[and][0][notifyStatus][in][0]=failed' +
+        '&where[and][0][notifyStatus][in][1]=email_only' +
+        `&where[and][1][createdAt][greater_than_equal]=${weekAgo}`,
       text: <>{b(t.notifyFailed)} đơn 7 ngày qua chưa báo được qua Zalo</>,
     },
   ]
@@ -84,8 +88,8 @@ function itemsOf(t: Todo): Item[] {
 }
 
 /** Khối "Việc hôm nay": mỗi việc là một câu, bấm ra danh sách đã lọc. */
-export function TodoStrip({ todo }: { todo: Todo }) {
-  const items = itemsOf(todo)
+export function TodoStrip({ todo, now }: { todo: Todo; now: Date }) {
+  const items = itemsOf(todo, now)
   return (
     <section className={`${styles.panel} ${styles.todo}`} aria-labelledby="ov-todo-h">
       <div className={styles.panelHead}>

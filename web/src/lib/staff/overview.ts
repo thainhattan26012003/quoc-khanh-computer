@@ -28,7 +28,7 @@ export type Overview = {
   skuCount: number
   /** Mỗi ngày trong kỳ, ngày trống = 0; kỳ > 62 ngày gộp theo tháng (day = 'YYYY-MM'). */
   series: { day: string; revenue: number; profit: number }[]
-  /** Tối đa 8 mã tồn ≤ ngưỡng sắp hết, ít ngày đủ bán nhất trước, chưa bán (null) xếp cuối. */
+  /** Tối đa 8 mã tồn ≤ ngưỡng sắp hết, theo restockOrder: mã có bán 30 ngày trước, ít ngày đủ bán trước. */
   restock: {
     id: number
     sku: string
@@ -195,6 +195,24 @@ function daysLeftOf(qty: number, sold30: number): number | null {
   return Math.floor(qty / (sold30 / 30))
 }
 
+type RestockRow = Overview['restock'][number]
+
+/**
+ * Thứ tự "Cần nhập hàng": mã có bán trong 30 ngày trước (mã hết mà không ai mua thì chưa cần nhập), rồi ít ngày đủ bán
+ * trước (null cuối), rồi bán nhiều trước, rồi SKU.
+ */
+export function restockOrder(a: RestockRow, b: RestockRow): number {
+  const sa = a.sold30 > 0 ? 0 : 1
+  const sb = b.sold30 > 0 ? 0 : 1
+  if (sa !== sb) return sa - sb
+  if (a.daysLeft !== b.daysLeft) {
+    if (a.daysLeft == null) return 1
+    if (b.daysLeft == null) return -1
+    return a.daysLeft - b.daysLeft
+  }
+  return b.sold30 - a.sold30 || a.sku.localeCompare(b.sku)
+}
+
 const SOURCE_TEXT: Record<string, string> = {
   web: 'từ website',
   zalo: 'qua Zalo',
@@ -355,14 +373,7 @@ export async function loadOverview(
         daysLeft: daysLeftOf(p.stockQty, sold),
       }
     })
-    .sort((a, b) => {
-      if (a.daysLeft !== b.daysLeft) {
-        if (a.daysLeft == null) return 1
-        if (b.daysLeft == null) return -1
-        return a.daysLeft - b.daysLeft
-      }
-      return a.stockQty - b.stockQty || a.sku.localeCompare(b.sku)
-    })
+    .sort(restockOrder)
     .slice(0, RESTOCK_MAX)
 
   const sold = new Map<

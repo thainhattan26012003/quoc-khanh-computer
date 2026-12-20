@@ -35,6 +35,14 @@
   outline: 2px solid var(--c-info);
   outline-offset: 2px;
 }
+@media (pointer: coarse) {
+  .headLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -12px;
+  }
+}
 .panelBody {
   padding: var(--sp-1) 20px 18px;
 }
@@ -101,6 +109,11 @@
 .periodBtn:active {
   transform: scale(0.97);
 }
+@media (prefers-reduced-motion: reduce) {
+  .periodBtn:active {
+    transform: none;
+  }
+}
 .periodBtn:focus-visible {
   outline: 2px solid var(--c-info);
   outline-offset: 1px;
@@ -142,7 +155,7 @@
   color: var(--c-ink);
   font-size: 15px;
   text-decoration: none;
-  transition: background-color 100ms ease;
+  transition: background-color var(--dur-fast) ease;
 }
 .todoLink:focus-visible {
   outline: 2px solid var(--c-info);

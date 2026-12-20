@@ -4,9 +4,9 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import config from '@/payload.config'
 import { loadSaleLines } from '@/lib/inventory/reportData'
 import { grossProfit } from '@/lib/inventory/reports'
-import { loadOverview, type Overview } from '@/lib/staff/overview'
+import { loadOverview, restockOrder, type Overview } from '@/lib/staff/overview'
 import { resolveRange } from '@/lib/staff/period'
-import { newProduct, postPurchase, type StaffUser } from '../helpers/inventory'
+import { newProduct, postPurchase, vnDayAgo, type StaffUser } from '../helpers/inventory'
 
 let payload: Payload
 let staff: StaffUser
@@ -59,7 +59,8 @@ describe('loadOverview', () => {
 
     const p = await newProduct(payload)
     await postPurchase(payload, staff, [{ product: p.id, qty: 10, unitCost: 400000 }])
-    const o1 = await confirmedOrder(p, 650000, 2)
+    // Giá lớn để mã này chắc chắn nằm trong 8 mã bán chạy dù CSDL dùng chung có đơn khác.
+    const o1 = await confirmedOrder(p, 45_000_000, 2)
     const o2 = await confirmedOrder(p, 990000, 1)
     // Đơn chốt tháng trước: đặt confirmedAt thẳng vào CSDL (hook luôn đóng dấu "bây giờ").
     const o3 = await confirmedOrder(p, 500000, 1)
@@ -111,15 +112,26 @@ describe('loadOverview', () => {
     expect(after.topSellers.length).toBeLessThanOrEqual(8)
     const tops = after.topSellers.map((t) => t.revenue)
     expect(tops).toEqual([...tops].sort((a, b) => b - a))
+    // Mã vừa bán: 2 + 1 chiếc trong kỳ (đơn tháng trước không tính), doanh thu theo đơn giá gồm VAT.
+    expect(after.topSellers.find((t) => t.id === p.id)).toEqual({
+      id: p.id,
+      sku: p.sku,
+      name: p.name,
+      qty: 3,
+      revenue: 2 * 45_000_000 + 990000,
+    })
   })
 
-  it('cần nhập hàng: chỉ mã tồn ≤ ngưỡng, ít ngày đủ bán nhất trước, chưa bán xếp cuối', async () => {
+  it('cần nhập hàng: chỉ mã tồn ≤ ngưỡng, mã có bán trước, ít ngày đủ bán trước', async () => {
     const now = new Date()
-    // Một mã có bán (tồn 2 ≤ ngưỡng 3) và một mã chưa bán (tồn 0): cả hai đủ điều kiện.
-    const sold = await newProduct(payload)
-    await postPurchase(payload, staff, [{ product: sold.id, qty: 5, unitCost: 100000 }])
-    await confirmedOrder(sold, 200000, 3)
-    await newProduct(payload, { stockQty: 0 })
+    // Hết hàng vì bán chạy (bán nhiều để đứng đầu dù CSDL dùng chung), sắp hết có bán, hết mà chưa từng bán.
+    const soldOut = await newProduct(payload)
+    await postPurchase(payload, staff, [{ product: soldOut.id, qty: 500, unitCost: 100000 }])
+    await confirmedOrder(soldOut, 200000, 500)
+    const lowSeller = await newProduct(payload)
+    await postPurchase(payload, staff, [{ product: lowSeller.id, qty: 5, unitCost: 100000 }])
+    await confirmedOrder(lowSeller, 200000, 3)
+    const neverSold = await newProduct(payload, { stockQty: 0 })
 
     const ov = await loadOverview(payload, resolveRange('month', undefined, undefined, now), now)
     expect(ov.restock.length).toBeGreaterThan(0)
@@ -142,9 +154,45 @@ describe('loadOverview', () => {
       else if (r.sold30 <= 0) expect(r.daysLeft).toBeNull()
       else expect(r.daysLeft).toBe(Math.floor(r.stockQty / (r.sold30 / 30)))
     }
-    // daysLeft tăng dần, null ở cuối.
-    const keyed = ov.restock.map((r) => r.daysLeft ?? Number.POSITIVE_INFINITY)
-    expect(keyed).toEqual([...keyed].sort((a, b) => a - b))
+    // Danh sách đúng thứ tự restockOrder: mọi mã có bán đứng trước mọi mã chưa bán.
+    expect(ov.restock).toEqual([...ov.restock].sort(restockOrder))
+    const firstUnsold = ov.restock.findIndex((r) => r.sold30 <= 0)
+    if (firstUnsold >= 0)
+      expect(ov.restock.slice(firstUnsold).every((r) => r.sold30 <= 0)).toBe(true)
+
+    const at = (id: number) => {
+      const i = ids.indexOf(id)
+      return i < 0 ? Number.POSITIVE_INFINITY : i
+    }
+    // Mã hết vì bán 500 chiếc trong 30 ngày có mặt và đứng trước mã hết mà chưa từng bán.
+    const soldRow = ov.restock.find((r) => r.id === soldOut.id)
+    expect(soldRow).toMatchObject({ stockQty: 0, sold30: 500, daysLeft: 0 })
+    expect(at(soldOut.id)).toBeLessThan(at(neverSold.id))
+    // Mã sắp hết có bán đứng trước mã hết mà chưa bán: nếu mã chưa bán lọt vào danh sách thì mã có bán cũng phải có, ở trên.
+    if (at(neverSold.id) < Number.POSITIVE_INFINITY) {
+      expect(at(lowSeller.id)).toBeLessThan(at(neverSold.id))
+    }
+    const row = (
+      id: number,
+      sku: string,
+      stockQty: number,
+      sold30: number,
+      daysLeft: number | null,
+    ) => ({
+      id,
+      sku,
+      name: sku,
+      stockQty,
+      sold30,
+      daysLeft,
+    })
+    const sorted = [
+      row(3, 'C', 0, 0, 0), // hết, chưa từng bán
+      row(2, 'B', 2, 3, 20), // sắp hết, có bán
+      row(1, 'A', 0, 9, 0), // hết, có bán
+      row(4, 'D', 1, 0, null), // sắp hết, chưa bán
+    ].sort(restockOrder)
+    expect(sorted.map((r) => r.sku)).toEqual(['A', 'B', 'C', 'D'])
   })
 
   it('kỳ trước không có số liệu: deltaPct null', async () => {
@@ -173,6 +221,15 @@ describe('loadOverview', () => {
       '2001-05',
       '2001-06',
     ])
+
+    // Kỳ dài có dữ liệu (90 ngày tới hôm nay): tổng theo tháng vẫn khớp chỉ số.
+    const long = resolveRange('custom', vnDayAgo(90), vnDayAgo(0), now)
+    expect(long.key).toBe('custom')
+    const lv = await loadOverview(payload, long, now)
+    expect(lv.series.every((d) => d.day.length === 7)).toBe(true)
+    expect(lv.revenue.value).toBeGreaterThan(0)
+    expect(lv.series.reduce((a, d) => a + d.revenue, 0)).toBe(lv.revenue.value)
+    expect(lv.series.reduce((a, d) => a + d.profit, 0)).toBeCloseTo(lv.grossProfit.value, 2)
   })
 
   it('vừa xảy ra: tối đa 10, mới nhất trước, có phiếu vừa ghi sổ và đơn vừa chốt', async () => {
@@ -222,6 +279,37 @@ describe('loadOverview', () => {
     expect(named.length).toBeLessThanOrEqual(6)
     const values = named.map((c) => c.value)
     expect(values).toEqual([...values].sort((a, b) => b - a))
+
+    // "Khác" = tổng các danh mục còn lại (có giá trị dương) ngoài 6 nhóm lớn nhất.
+    const [products, categories] = await Promise.all([
+      payload.find({
+        collection: 'products',
+        pagination: false,
+        depth: 0,
+        overrideAccess: true,
+        select: { stockValue: true, category: true },
+      }),
+      payload.find({
+        collection: 'categories',
+        pagination: false,
+        depth: 0,
+        overrideAccess: true,
+        select: { name: true },
+      }),
+    ])
+    const nameOf = new Map(categories.docs.map((c) => [c.id, c.name]))
+    const byName = new Map<string, number>()
+    for (const p of products.docs) {
+      const id = typeof p.category === 'object' ? p.category?.id : p.category
+      const name = (id != null && nameOf.get(id)) || 'Chưa phân loại'
+      byName.set(name, (byName.get(name) ?? 0) + (p.stockValue ?? 0))
+    }
+    const groups = [...byName.values()].filter((v) => v > 0).sort((a, b) => b - a)
+    expect(values).toEqual(groups.slice(0, 6))
+    const rest = groups.slice(6).reduce((a, v) => a + v, 0)
+    const other = ov.stockByCategory.find((c) => c.category === 'Khác')
+    if (rest > 0) expect(other?.value).toBeCloseTo(rest, 2)
+    else expect(other).toBeUndefined()
   })
 
   it('bắt đầu dùng kho: openingPosted theo phiếu DK đã ghi sổ; null khi đủ 5 bước', async () => {
