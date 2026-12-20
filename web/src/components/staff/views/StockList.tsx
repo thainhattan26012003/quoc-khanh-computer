@@ -138,7 +138,7 @@ export async function StockList(props: AdminViewServerProps) {
             <input type="search" name="q" defaultValue={q.q ?? ''} placeholder="SKU hoặc tên hàng" maxLength={60} />
           </label>
         </FilterBar>
-        <section className={styles.panel} id={TABLE_ID} aria-label="Danh sách tồn kho">
+        <section className={styles.panel} id={TABLE_ID}>
           <DataTable
             caption="Bảng tồn kho"
             columns={COLUMNS}
