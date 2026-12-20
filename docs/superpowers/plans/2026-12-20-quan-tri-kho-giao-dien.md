@@ -954,9 +954,9 @@ export function postWarnings(s: EditorState, index: ProductIndexItem[]): string[
 **Interfaces:**
 - Produces: `loadLedgerList` (mục 5.2), `ledgerWorkbook(company, from, to, rows)`, endpoint `export/so-kho`.
 
-- [ ] Test int: sau chuỗi nhập mua → bán → hủy phiếu: mặc định không có dòng `cancelled`; `showCancelled: true` có cả dòng gốc và dòng đảo; lọc `productId`, `reason: 'purchase'`, `code` (số phiếu và mã đơn) đúng; `docHref` của dòng phiếu là `/admin/kho/phieu/<id>`, của dòng bán là `/admin/collections/orders/<id>`; thứ tự mới nhất trước; `qtyAfter` của dòng mới nhất = `stockQty` sản phẩm. Xuất quá 20.000 dòng → 413 (giả lập bằng cách hạ ngưỡng qua tham số hàm trong test).
-- [ ] Test e2e: lọc theo sản phẩm bằng ô gõ tìm; bấm số phiếu mở phiếu; cột "Đổi" có `+`/`−`; bật "Hiện dòng đã hủy" thì dòng hủy có gạch ngang; 390px.
-- [ ] Đỏ → viết → xanh → ảnh → commit.
+- [x] Test int: sau chuỗi nhập mua → bán → hủy phiếu: mặc định không có dòng `cancelled`; `showCancelled: true` có cả dòng gốc và dòng đảo; lọc `productId`, `reason: 'purchase'`, `code` (số phiếu và mã đơn) đúng; `docHref` của dòng phiếu là `/admin/kho/phieu/<id>`, của dòng bán là `/admin/collections/orders/<id>`; thứ tự mới nhất trước; `qtyAfter` của dòng mới nhất = `stockQty` sản phẩm. Xuất quá 20.000 dòng → 413 (giả lập bằng cách hạ ngưỡng qua tham số hàm trong test).
+- [x] Test e2e: lọc theo sản phẩm bằng ô gõ tìm; bấm số phiếu mở phiếu; cột "Đổi" có `+`/`−`; bật "Hiện dòng đã hủy" thì dòng hủy có gạch ngang; 390px.
+- [x] Đỏ → viết → xanh → ảnh → commit.
 
 ### T10. Báo cáo
 
@@ -1114,8 +1114,8 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T8 | Xong, đã rà soát, đã gộp | a9442a2, 32df8e3, b078b04 | Tồn kho: tab tình trạng, tìm không dấu, khóa cột SKU, chọn mã lập phiếu, tải Excel |
 | T7 | Đang làm |  |  |
 | T11 | Xong, đã rà soát, đã gộp | 2b08a4a, 60e999d | Màn Excel, xem trước dryRun, bản mẫu t11-excel.html |
-| T10 | Đang làm (đợt 2, lượt B) |  |  |
-| T9 | Đang làm (đợt 2, lượt B) |  |  |
+| T10 | Code xong, đang rà soát | e4beb27, cdddc5f |  |
+| T9 | Xong, đã rà soát, đã gộp | 8cb6709, 6536084, a32935c, bb97350 | Sổ kho chỉ đọc, lọc kỳ/sản phẩm/lý do/chứng từ, Excel tối đa 20.000 dòng, bản mẫu t9-so-kho.html |
 | T13 | Đang làm (đợt 2, lượt B) |  |  |
 | T14 | Đang làm (đợt 2, lượt B) |  |  |
 | T12 | Đang làm (đợt 2, lượt B) |  |  |
