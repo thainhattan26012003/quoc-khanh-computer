@@ -42,6 +42,9 @@ describe('quick order pricing', () => {
   it('merges duplicates and validates qty/ids', () => {
     expect(price([{ productId: '1', qty: 60 }, { productId: '1', qty: 60 }])).toMatchObject({ lines: [{ qty: 99 }] })
     expect(price([{ productId: 'x', qty: 1 }]).ok).toBe(false)
+    // Id dài hơn 9 chữ số làm truy vấn Postgres lỗi (integer): từ chối trước khi đọc DB.
+    expect(normalizeQuickLines([{ productId: '1234567890', qty: 1 }]).ok).toBe(false)
+    expect(normalizeQuickLines([{ productId: '123456789', qty: 1 }]).ok).toBe(true)
     expect(price([{ productId: '1', qty: 0 }]).ok).toBe(false)
     expect(price([]).ok).toBe(false)
   })

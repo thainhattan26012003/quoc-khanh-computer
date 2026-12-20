@@ -12,7 +12,7 @@ export type Normalized = { ok: true; lines: Map<string, { qty: number; unitPrice
 export function normalizeQuickLines(input: QuickLineInput[] | undefined): Normalized {
   const merged = new Map<string, { qty: number; unitPrice?: number }>()
   for (const l of input ?? []) {
-    if (!Number.isInteger(l.qty) || l.qty < 1 || l.qty > 99 || !/^\d+$/.test(String(l.productId))) {
+    if (!Number.isInteger(l.qty) || l.qty < 1 || l.qty > 99 || !/^\d{1,9}$/.test(String(l.productId))) {
       return { ok: false, error: 'Số lượng phải từ 1 đến 99' }
     }
     if (l.unitPrice !== undefined && (!Number.isInteger(l.unitPrice) || l.unitPrice < 0 || l.unitPrice > MAX_UNIT_PRICE)) {

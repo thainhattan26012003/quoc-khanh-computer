@@ -3,6 +3,8 @@ import type { Payload } from 'payload'
 
 import { dbOf } from '@/lib/inventory/ledger'
 
+import { DEFAULT_LOW_STOCK } from './stockList'
+
 /** Việc tồn đọng: huy hiệu ở menu trái và khối "Việc hôm nay" ở Tổng quan. */
 export type Todo = {
   newOrders: number
@@ -17,7 +19,6 @@ export type Todo = {
   notifyFailed: number
 }
 
-const DEFAULT_LOW_STOCK = 3
 const WEEK_MS = 7 * 86400_000
 
 const count = (v: unknown) => Number(v ?? 0)

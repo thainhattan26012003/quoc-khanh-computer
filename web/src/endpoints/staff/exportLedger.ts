@@ -15,7 +15,7 @@ const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
  */
 export async function exportLedgerResponse(req: PayloadRequest, limit = LEDGER_EXPORT_LIMIT): Promise<Response> {
   const q = parseLedgerExport((req.query ?? {}) as Record<string, string | string[] | undefined>, new Date(), limit)
-  if ('error' in q) return staffJson({ error: 'bad_request', message: q.error }, 400)
+  if ('error' in q) return staffJson({ error: q.error }, 400)
   // Đếm trước (đọc một dòng) để không nạp tới `limit` dòng rồi mới từ chối.
   const { total } = await loadLedgerList(req.payload, { ...q, pageSize: 1 })
   if (total > limit) {

@@ -149,6 +149,23 @@ describe('staffEndpoint', () => {
     expect([...new Uint8Array(await res.arrayBuffer())]).toEqual([80, 75, 1])
   })
 
+  it('handler ném lỗi: 500 no-store với câu tiếng Việt, ghi log, không lộ chi tiết', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const e = staffEndpoint({
+      path: '/staff/x',
+      method: 'get',
+      handler: () => {
+        throw new Error('db down: secret detail')
+      },
+    })
+    const res = await e.handler(reqOf(staff))
+    expect(res.status).toBe(500)
+    expect(res.headers.get('Cache-Control')).toBe('no-store')
+    expect(await res.json()).toEqual({ error: 'Lỗi máy chủ, thử lại sau.' })
+    expect(log).toHaveBeenCalled()
+    log.mockRestore()
+  })
+
   it('phản hồi có header bất biến (Response.redirect) vẫn được đặt no-store', async () => {
     const e = staffEndpoint({
       path: '/staff/x',

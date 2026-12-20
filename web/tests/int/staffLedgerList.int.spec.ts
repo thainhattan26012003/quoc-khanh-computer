@@ -182,7 +182,12 @@ describe('loadLedgerList và GET /api/staff/export/so-kho', () => {
     })
 
     it('tham số sai: 400', async () => {
-      expect((await call({ from: '0000-01-01', to: '0000-01-02' })).status).toBe(400)
+      const bad = await call({ from: '0000-01-01', to: '0000-01-02' })
+      expect(bad.status).toBe(400)
+      // Cùng dạng với các endpoint quản trị khác: { error: '<câu tiếng Việt>' }.
+      const body = (await bad.json()) as Record<string, unknown>
+      expect(Object.keys(body)).toEqual(['error'])
+      expect(body.error).not.toBe('bad_request')
       expect((await call({ ...range(), product: 'abc' })).status).toBe(400)
     })
   })

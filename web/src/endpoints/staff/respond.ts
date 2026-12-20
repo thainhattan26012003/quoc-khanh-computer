@@ -3,7 +3,7 @@ import type { Endpoint, PayloadRequest } from 'payload'
 import type { User } from '@/payload-types'
 
 // Quy ước chung của /api/staff/* (kế hoạch mục 5.3): chưa đăng nhập 401, không cho trình duyệt hay proxy lưu
-// (Cache-Control: no-store), id sai dạng 400, không tìm thấy 404 { error }.
+// (Cache-Control: no-store), id sai dạng 400, không tìm thấy 404 { error }, handler ném lỗi 500 { error }.
 
 const NO_STORE = 'no-store'
 
@@ -46,7 +46,15 @@ export function staffEndpoint({
     method,
     handler: async (req) => {
       if (!req.user || req.user.collection !== 'users') return unauthorized()
-      const res = await handler(req, req.user as User)
+      let res: Response
+      try {
+        res = await handler(req, req.user as User)
+      } catch (err) {
+        // Lỗi không lường trước: vẫn no-store, không lộ chi tiết ra trình duyệt, ghi log để tra.
+        if (req.payload?.logger) req.payload.logger.error({ err, path }, 'staff endpoint lỗi')
+        else console.error(`staff endpoint ${path} lỗi`, err)
+        return staffJson({ error: 'Lỗi máy chủ, thử lại sau.' }, 500)
+      }
       try {
         res.headers.set('Cache-Control', NO_STORE)
         return res

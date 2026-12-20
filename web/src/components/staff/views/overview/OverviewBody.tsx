@@ -89,7 +89,8 @@ export async function OverviewBody({
   const ov = await loadOverview(ctx.payload, range, ctx.now)
   const monthly = ov.series[0]?.day.length === 7
   const restockIds = ov.restock.map((r) => r.id).join(',')
-  const profitReport = `/admin/bao-cao?tab=lai-gop&range=custom&from=${range.from}&to=${range.to}`
+  // Tổng quan chỉ có kỳ đặt tên (hôm nay, 7 ngày, tháng này, tháng trước): Báo cáo nhận đúng khóa đó, nút kỳ sáng đúng.
+  const profitReport = `/admin/bao-cao?tab=lai-gop&range=${range.key}`
 
   return (
     <>
@@ -159,7 +160,7 @@ export async function OverviewBody({
         <section className={`${styles.panel} ${styles.restock}`} aria-labelledby="ov-restock-h">
           <div className={styles.panelHead}>
             <h2 id="ov-restock-h">Cần nhập hàng</h2>
-            <Link href="/admin/kho/ton-kho?filter=low" className={styles.headLink}>
+            <Link href="/admin/kho/ton-kho" className={styles.headLink}>
               Xem tồn kho
             </Link>
           </div>

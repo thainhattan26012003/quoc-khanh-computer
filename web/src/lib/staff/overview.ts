@@ -184,7 +184,7 @@ async function loadProducts(
     threshold: r.low_stock_threshold == null ? DEFAULT_LOW_STOCK : n(r.low_stock_threshold),
     category: r.category == null ? null : String(r.category),
   }))
-  const sold30 = new Map((s.rows as Row[]).map((r) => [n(r.product_id), n(r.sold)]))
+  const sold30 = new Map((s.rows as Row[]).map((r) => [n(r.product_id), Math.max(0, n(r.sold))]))
   return { products, sold30 }
 }
 
