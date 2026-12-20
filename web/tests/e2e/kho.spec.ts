@@ -78,7 +78,8 @@ test('accountant posts, cancels and copies a purchase voucher in the admin', asy
   expect(prod.stockQty).toBe(3)
   expect(prod.avgCost).toBe(1000000)
   await page.goto(`/admin/collections/products/${product.id}`)
-  await expect(page.getByText('Giá vốn bình quân')).toBeVisible()
+  // Nhãn của trường (khối "Tồn kho" của T13 cũng có chữ "Giá vốn bình quân").
+  await expect(page.locator('label[for="field-avgCost"]')).toHaveText('Giá vốn bình quân')
   await expect(page.locator('#field-avgCost')).toHaveValue(/1[.,]?000[.,]?000/)
   await expect(page.locator('#field-stockQty')).toBeDisabled()
 

@@ -25,5 +25,11 @@ export const Suppliers: CollectionConfig = {
     { name: 'phone', label: 'Số điện thoại', type: 'text' },
     { name: 'address', label: 'Địa chỉ', type: 'text' },
     { name: 'note', label: 'Ghi chú', type: 'textarea' },
+    // Khối chỉ đọc "Mua hàng": số mua trong tháng, năm, phiếu gần đây, mặt hàng mua nhiều nhất (không lưu gì).
+    {
+      name: 'purchaseSummary',
+      type: 'ui',
+      admin: { components: { Field: '/components/staff/fields/SupplierSummaryField#SupplierSummaryField' } },
+    },
   ],
 }
