@@ -2,11 +2,8 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
 import { dbOf } from '@/lib/inventory/ledger'
-import { VOUCHER_TYPES } from '@/lib/inventory/voucherTypes'
-import type { VoucherMovementRow } from './voucherDoc'
-
-/** Dòng sổ kho: cùng dạng `LedgerListRow` (kế hoạch mục 5.2), như dòng sổ của phiếu trong `voucherDoc.ts`. */
-export type ProductStockRow = VoucherMovementRow
+import { LEDGER_REASONS, type LedgerListRow } from './ledgerList'
+import { daysLeft } from './stockList'
 
 /** Khối chỉ đọc "Tồn kho" trong form sản phẩm. */
 export type ProductStock = {
@@ -18,26 +15,11 @@ export type ProductStock = {
   /** Số ngày đủ bán theo nhịp 30 ngày: tồn ≤ 0 thì 0, không bán thì null. */
   daysLeft: number | null
   /** 10 dòng sổ kho chưa hủy mới nhất (thời điểm rồi id giảm dần). */
-  recent: ProductStockRow[]
+  recent: LedgerListRow[]
 }
 
 const SOLD_DAYS = 30
 const DAY_MS = 86400_000
-
-/** Nhãn lý do: như danh sách lựa chọn của collection Sổ kho. */
-const REASON_LABEL: Record<string, string> = {
-  sale: 'Bán hàng',
-  cancel_restore: 'Hoàn kho (hủy đơn)',
-  manual_adjust: 'Điều chỉnh tay',
-  ...Object.fromEntries(Object.values(VOUCHER_TYPES).map((t) => [t.kind, t.label])),
-}
-
-/** Số ngày đủ bán: tồn ÷ (bán 30 ngày ÷ 30), làm tròn xuống. Tồn ≤ 0 → 0; không bán → null. */
-export function daysOfStock(qty: number, sold30: number): number | null {
-  if (qty <= 0) return 0
-  if (sold30 <= 0) return null
-  return Math.floor((qty * SOLD_DAYS) / sold30)
-}
 
 const num = (v: unknown) => Number(v ?? 0)
 const numOrNull = (v: unknown) => (v == null ? null : Number(v))
@@ -83,7 +65,7 @@ export async function loadProductStock(payload: Payload, productId: number, now:
     avgCost: num(p.avg_cost),
     stockValue: num(p.stock_value),
     sold30,
-    daysLeft: daysOfStock(stockQty, sold30),
+    daysLeft: daysLeft(stockQty, sold30),
     recent: moves.rows.map((m) => {
       const voucherId = numOrNull(m.voucher_id)
       const orderId = numOrNull(m.order_id)
@@ -96,7 +78,7 @@ export async function loadProductStock(payload: Payload, productId: number, now:
         sku: String(m.sku),
         name: String(m.name),
         reason: String(m.reason),
-        reasonLabel: REASON_LABEL[String(m.reason)] ?? String(m.reason),
+        reasonLabel: LEDGER_REASONS[String(m.reason)] ?? String(m.reason),
         qtyChange: num(m.qty_change),
         unitCost: numOrNull(m.unit_cost),
         valueChange: numOrNull(m.value_change),

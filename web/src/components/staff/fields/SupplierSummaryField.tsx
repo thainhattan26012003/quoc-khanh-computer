@@ -5,7 +5,8 @@ import { Suspense } from 'react'
 
 import { Button, DataTable, Notice, Skeleton, VoucherStatus, VoucherTypeChip, dmy, money, qty, type Column } from '@/components/staff/ui'
 import { vnDay } from '@/lib/inventory/voucherTypes'
-import { loadSupplierSummary, type SupplierSummary, type SupplierVoucherRow } from '@/lib/staff/supplierSummary'
+import { loadSupplierSummary, type SupplierSummary } from '@/lib/staff/supplierSummary'
+import type { VoucherListRow } from '@/lib/staff/voucherList'
 
 import styles from './fields.module.css'
 
@@ -124,7 +125,7 @@ async function SupplierSummaryBody({ payload, supplierId }: { payload: Payload; 
   )
 }
 
-const RECENT_COLUMNS: Column<SupplierVoucherRow>[] = [
+const RECENT_COLUMNS: Column<VoucherListRow>[] = [
   { key: 'code', header: 'Số phiếu', cell: (r) => <span className={styles.code}>{r.code ?? '(chưa có số)'}</span> },
   { key: 'type', header: 'Loại', cell: (r) => <VoucherTypeChip type={r.type} /> },
   { key: 'docDate', header: 'Ngày', cell: (r) => <span className={styles.nowrap}>{dmy(r.docDate)}</span> },

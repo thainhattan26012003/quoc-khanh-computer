@@ -2,7 +2,6 @@
 .block {
   /* Trường ui không có lề của Payload: tự cách trường trên và dưới. */
   margin: var(--sp-5) 0;
-  overflow: hidden;
   background: var(--c-bg);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-card);
@@ -99,6 +98,12 @@
   font-weight: 400;
   font-size: 13px;
   color: var(--c-muted);
+}
+
+/* Không dùng overflow: hidden ở khối (cắt viền tiêu điểm): bo góc dưới của khung bảng cho khỏi lòi ra ngoài viền khối. */
+.block [role='region'] {
+  border-bottom-left-radius: calc(var(--radius-card) - 1px);
+  border-bottom-right-radius: calc(var(--radius-card) - 1px);
 }
 
 /* Ô trong bảng */
@@ -214,6 +219,8 @@
 
 /* Ô danh sách Payload (StatusCell, MoneyCell, StockCell) */
 .cellMoney {
+  display: block;
+  text-align: right;
   font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
 }

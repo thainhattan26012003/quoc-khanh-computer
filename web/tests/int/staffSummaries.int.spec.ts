@@ -88,6 +88,26 @@ describe('khối Mua hàng (nhà cung cấp) và Tồn kho (sản phẩm)', () =
       expect(res.body.voucherCount).toBe(2)
     })
 
+    it('ranh giới năm giờ Việt Nam: 31/12 23:30 còn tính, 01/01 00:30 (17:30Z) sang năm mới là 0', async () => {
+      const supplier = (await payload.create({ collection: 'suppliers', data: { name: `NCC giao năm ${run}` }, overrideAccess: true })).id
+      const p = await newProduct(payload)
+      await postPurchase(payload, user, [{ product: p.id, qty: 2, unitCost: 700_000, vatRate: 0 }], '2026-12-20', { supplier })
+
+      const lastNight = await loadSupplierSummary(payload, supplier, new Date('2026-12-31T16:30:00Z'))
+      expect(lastNight).toMatchObject({ purchasedMonth: 1_400_000, purchasedYear: 1_400_000, voucherCount: 1, lastPurchaseAt: '2026-12-20' })
+      const newYear = await loadSupplierSummary(payload, supplier, new Date('2026-12-31T17:30:00Z'))
+      expect(newYear).toMatchObject({ purchasedMonth: 0, purchasedYear: 0, voucherCount: 1 })
+    })
+
+    it('tiền tháng / năm chỉ tính phiếu có ngày chứng từ đến hết hôm nay của `now`', async () => {
+      const supplier = (await payload.create({ collection: 'suppliers', data: { name: `NCC hôm qua ${run}` }, overrideAccess: true })).id
+      const p = await newProduct(payload)
+      await postPurchase(payload, user, [{ product: p.id, qty: 1, unitCost: 900_000, vatRate: 0 }], vnDayAgo(0), { supplier })
+      // `now` là hôm qua: phiếu hôm nay nằm sau ngày `now`, không vào tổng tháng / năm.
+      const s = await loadSupplierSummary(payload, supplier, new Date(Date.now() - 86400_000))
+      expect(s).toMatchObject({ purchasedMonth: 0, purchasedYear: 0 })
+    })
+
     it('nhà cung cấp chưa có phiếu: số 0, danh sách rỗng', async () => {
       const supplier = (await payload.create({ collection: 'suppliers', data: { name: `NCC trống ${run}` }, overrideAccess: true })).id
       expect(await loadSupplierSummary(payload, supplier, new Date())).toEqual({

@@ -4,9 +4,10 @@ import type { Payload, UIFieldServerProps } from 'payload'
 import { connection } from 'next/server'
 import { Suspense, type ReactNode } from 'react'
 
-import { stockState } from '@/components/staff/cells/StockCell'
+import { stockBadge } from '@/components/staff/cells/StockCell'
 import { Button, DataTable, Notice, Skeleton, StatusBadge, dmyHm, money, qty, signedQty, type Column } from '@/components/staff/ui'
-import { loadProductStock, type ProductStock, type ProductStockRow } from '@/lib/staff/productStock'
+import type { LedgerListRow } from '@/lib/staff/ledgerList'
+import { loadProductStock, type ProductStock } from '@/lib/staff/productStock'
 
 import styles from './fields.module.css'
 
@@ -87,7 +88,7 @@ async function ProductStockBody({ payload, productId, threshold }: { payload: Pa
       </>
     )
   }
-  const state = stockState(s.stockQty, threshold)
+  const state = stockBadge(s.stockQty, threshold)
   const qtyCls = state.key === 'low' ? styles.low : state.key === 'ok' ? undefined : styles.danger
   return (
     <>
@@ -139,7 +140,7 @@ async function ProductStockBody({ payload, productId, threshold }: { payload: Pa
   )
 }
 
-const LEDGER_COLUMNS: Column<ProductStockRow>[] = [
+const LEDGER_COLUMNS: Column<LedgerListRow>[] = [
   { key: 'occurredAt', header: 'Thời điểm', cell: (r) => <span className={styles.nowrap}>{dmyHm(r.occurredAt)}</span> },
   {
     key: 'doc',

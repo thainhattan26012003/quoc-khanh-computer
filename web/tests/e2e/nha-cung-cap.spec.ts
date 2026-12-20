@@ -20,6 +20,27 @@ async function createDoc(page: Page, collection: string, data: Record<string, un
   return (await res.json()).doc as { id: number; code?: string }
 }
 
+/** Ở 390px trang không cuộn ngang (bảng chỉ cuộn trong khung của nó). Báo kèm các phần tử lòi ra bên phải. */
+async function expectNoSideScroll(page: Page, what: string) {
+  await page.setViewportSize({ width: 390, height: 900 })
+  await page.waitForTimeout(300)
+  const r = await page.evaluate(() => {
+    const el = document.documentElement
+    // Phần tử lòi ra mà không nằm trong khung tự cuộn / cắt (overflow khác visible) mới làm trang cuộn ngang.
+    const inScroller = (e: Element) => {
+      for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') return true
+      return false
+    }
+    const off = [...document.querySelectorAll('body *')]
+      .filter((e) => e.getBoundingClientRect().right > el.clientWidth + 0.5 && !inScroller(e))
+      .slice(0, 5)
+      .map((e) => `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 60)}`)
+    return { scroll: el.scrollWidth, client: el.clientWidth, off }
+  })
+  expect(r.scroll, `${what}: ${r.off.join(' | ')}`).toBeLessThanOrEqual(r.client)
+  await page.setViewportSize({ width: 1440, height: 900 })
+}
+
 async function shot(page: Page, name: string) {
   if (!SHOTS) return
   for (const width of [1440, 390]) {
@@ -70,6 +91,7 @@ test('form nhà cung cấp có khối "Mua hàng", form sản phẩm có khối 
   const link = buy.getByRole('link', { name: code })
   await expect(link).toHaveAttribute('href', `/admin/kho/phieu/${voucher.id}`)
   await expect(buy.getByText(`T13-${RUN}`)).toBeVisible()
+  await expectNoSideScroll(page, 'form nhà cung cấp')
   await shot(page, 'nha-cung-cap')
 
   // Nhà cung cấp mới tạo chưa có phiếu: số 0 và lời nhắc, không lỗi.
@@ -84,7 +106,12 @@ test('form nhà cung cấp có khối "Mua hàng", form sản phẩm có khối 
   await expect(stock.locator('dd').first()).toHaveText('5')
   await expect(stock.getByText('600.000', { exact: false }).first()).toBeVisible()
   await expect(stock.getByRole('link', { name: code })).toHaveAttribute('href', `/admin/kho/phieu/${voucher.id}`)
+  await expectNoSideScroll(page, 'form sản phẩm')
   await shot(page, 'san-pham')
+
+  await page.goto('/admin/collections/suppliers')
+  await expect(page.getByText(`NCC T13 ${RUN}`)).toBeVisible()
+  await expectNoSideScroll(page, 'danh sách nhà cung cấp')
 })
 
 test('danh sách: trạng thái đơn là huy hiệu chữ Việt, mã hết hàng có chữ "Hết hàng"', async ({ page }) => {
@@ -105,6 +132,7 @@ test('danh sách: trạng thái đơn là huy hiệu chữ Việt, mã hết hà
   const badge = orderRow.locator('[class*="badge"]')
   await expect(badge).toHaveText('Mới')
   await expect(orderRow.getByText('450.000', { exact: false })).toBeVisible()
+  await expectNoSideScroll(page, 'danh sách đơn hàng')
   await shot(page, 'ds-don-hang')
 
   await page.goto(`/admin/collections/products?search=${encodeURIComponent(`T13-HET-${RUN}`)}`)
@@ -114,5 +142,6 @@ test('danh sách: trạng thái đơn là huy hiệu chữ Việt, mã hết hà
   await expect(productRow.locator('[class*="badge"]').filter({ hasText: 'Nháp' })).toBeVisible()
   await expect(productRow.getByText('450.000', { exact: false })).toBeVisible()
   await page.goto('/admin/collections/products')
+  await expectNoSideScroll(page, 'danh sách sản phẩm')
   await shot(page, 'ds-san-pham')
 })

@@ -137,3 +137,10 @@ html {
     height: 18px;
   }
 }
+
+// Đường dẫn (breadcrumb) đầu trang sửa: min-width auto của Payload không cho nó co, tên dài đẩy avatar ra ngoài 390px
+// (trang cuộn ngang). Cho co lại: mục cuối đã có ellipsis sẵn.
+.app-header__step-nav-wrapper,
+.app-header__step-nav {
+  min-width: 0;
+}

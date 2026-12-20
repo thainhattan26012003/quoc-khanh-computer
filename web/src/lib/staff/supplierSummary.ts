@@ -3,36 +3,21 @@ import type { Payload } from 'payload'
 
 import { dbOf } from '@/lib/inventory/ledger'
 import { vnDay, type VoucherStatus, type VoucherType } from '@/lib/inventory/voucherTypes'
+import type { VoucherListRow } from './voucherList'
 
-/**
- * Một phiếu trong khối "Mua hàng": cùng dạng `VoucherListRow` của `voucherList.ts` (kế hoạch mục 5.2). Khai báo ở đây
- * vì `voucherList.ts` do task Phiếu kho làm song song; khi gộp nhánh có thể thay bằng `VoucherListRow`.
- */
-export type SupplierVoucherRow = {
-  id: number
-  code: string | null
-  type: VoucherType
-  status: VoucherStatus
-  /** Ngày Việt Nam `YYYY-MM-DD`. */
-  docDate: string
-  party: string | null
-  lineCount: number
-  total: number | null
-  updatedAt: string
-}
 
 /** Khối chỉ đọc "Mua hàng" trong form nhà cung cấp. Tiền là tổng cộng gồm VAT của phiếu nhập mua đã ghi sổ. */
 export type SupplierSummary = {
-  /** Tháng (giờ Việt Nam) của `now`. */
+  /** Từ đầu tháng (giờ Việt Nam) của `now` tới hết ngày `now`. */
   purchasedMonth: number
-  /** Năm (giờ Việt Nam) của `now`. */
+  /** Từ đầu năm (giờ Việt Nam) của `now` tới hết ngày `now`. */
   purchasedYear: number
   /** Số phiếu nhập mua đã ghi sổ. */
   voucherCount: number
   /** Ngày chứng từ của phiếu nhập mua đã ghi sổ gần nhất, `YYYY-MM-DD`. */
   lastPurchaseAt: string | null
   /** 10 phiếu gần nhất của nhà cung cấp (nhập mua, trả hàng), đã ghi sổ hoặc đã hủy; không có phiếu nháp. */
-  recent: SupplierVoucherRow[]
+  recent: VoucherListRow[]
   /** 5 mã mua nhiều nhất (theo số lượng) trên phiếu nhập mua đã ghi sổ; `amount` là tiền hàng chưa VAT. */
   topProducts: { id: number; sku: string; name: string; qty: number; amount: number }[]
 }
@@ -57,8 +42,8 @@ export async function loadSupplierSummary(payload: Payload, supplierId: number, 
   const [totals, recent, top] = await Promise.all([
     db.execute(sql`
       SELECT
-        COALESCE(SUM(total) FILTER (WHERE day >= ${monthStart}), 0) AS month,
-        COALESCE(SUM(total) FILTER (WHERE day >= ${yearStart}), 0) AS year,
+        COALESCE(SUM(total) FILTER (WHERE day >= ${monthStart} AND day <= ${today}), 0) AS month,
+        COALESCE(SUM(total) FILTER (WHERE day >= ${yearStart} AND day <= ${today}), 0) AS year,
         count(*) AS vouchers,
         max(day) AS last_day
       FROM (
