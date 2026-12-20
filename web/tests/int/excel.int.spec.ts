@@ -1,10 +1,17 @@
 import ExcelJS from 'exceljs'
 import { getPayload, type Payload, type PayloadRequest } from 'payload'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import config from '@/payload.config'
 import { productExportEndpoint, productImportEndpoint } from '@/endpoints/excel'
+import { revalidateAfterCommit } from '@/hooks/revalidate'
 import { EXCEL_COLUMNS } from '@/lib/excel/rowToProduct'
+
+// Theo dõi revalidateAfterCommit mà vẫn chạy bản thật: dryRun không được làm mới cache trang khách.
+vi.mock('@/hooks/revalidate', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('@/hooks/revalidate')>()
+  return { ...mod, revalidateAfterCommit: vi.fn(mod.revalidateAfterCommit) }
+})
 
 let payload: Payload
 let user: { id: number | string; collection: string }
@@ -21,10 +28,11 @@ async function xlsxFile(rows: unknown[][]): Promise<File> {
   const buf = (await wb.xlsx.writeBuffer()) as ArrayBuffer
   return new File([buf], 'x.xlsx')
 }
-const importWith = async (file: File, createMissing = false) => {
+const importWith = async (file: File, createMissing = false, extra: Record<string, string> = {}) => {
   const fd = new FormData()
   fd.set('file', file)
   if (createMissing) fd.set('createMissing', '1')
+  for (const [k, v] of Object.entries(extra)) fd.set(k, v)
   const res = await productImportEndpoint.handler(reqOf({ user, formData: async () => fd }))
   return { status: res.status, body: await res.json() }
 }
@@ -107,6 +115,45 @@ describe('excel endpoints', () => {
     expect(res.body).toMatchObject({ created: 1, updated: 0, errors: [], warnings: [{ row: 2, message: 'Cột Tồn chỉ để xem. Đổi tồn bằng phiếu kiểm kê.' }] })
     const made = await payload.find({ collection: 'products', where: { sku: { equals: `NEW-${run}` } }, overrideAccess: true })
     expect(made.docs[0]).toMatchObject({ price: 500000, stockQty: 0, status: 'draft' })
+  })
+
+  it('dryRun=1 đọc và kiểm đủ mọi dòng nhưng không ghi gì; gửi lại không có dryRun thì ghi', async () => {
+    const p = await payload.create({ collection: 'products', data: { name: `Thử ${run}`, sku: `DR-${run}`, price: 1000000, stockQty: 0, status: 'draft' }, overrideAccess: true })
+    const file = await xlsxFile([
+      [`DR-${run}`, null, null, null, 1250000, null, null, null, null, null],
+      [`DRNEW-${run}`, `Hàng thử mới ${run}`, null, null, 300000, null, null, null, null, null],
+      [`DRBAD-${run}`, `Sai danh mục ${run}`, 'Danh mục không có', null, 1000, null, null, null, null, null],
+    ])
+    const countNew = async () => (await payload.count({ collection: 'products', where: { sku: { equals: `DRNEW-${run}` } }, overrideAccess: true })).totalDocs
+    vi.mocked(revalidateAfterCommit).mockClear()
+
+    const preview = await importWith(file, true, { dryRun: '1' })
+    expect(preview.status).toBe(200)
+    expect(preview.body).toEqual({ updated: 1, created: 1, errors: [{ row: 4, message: 'Không có danh mục "Danh mục không có"' }], warnings: [], dryRun: true })
+    expect((await payload.findByID({ collection: 'products', id: p.id, overrideAccess: true })).price).toBe(1000000)
+    expect(await countNew()).toBe(0)
+    expect(revalidateAfterCommit).not.toHaveBeenCalled()
+
+    const applied = await importWith(file, true)
+    expect(applied.status).toBe(200)
+    expect(applied.body).toEqual({ updated: 1, created: 1, errors: [{ row: 4, message: 'Không có danh mục "Danh mục không có"' }], warnings: [] })
+    expect((await payload.findByID({ collection: 'products', id: p.id, overrideAccess: true })).price).toBe(1250000)
+    expect(await countNew()).toBe(1)
+    expect(revalidateAfterCommit).toHaveBeenCalled()
+  })
+
+  it('dryRun nhận "true" và "on"; giá trị khác thì ghi như thường', async () => {
+    const p = await payload.create({ collection: 'products', data: { name: `Thử2 ${run}`, sku: `DR2-${run}`, price: 1000, stockQty: 0, status: 'draft' }, overrideAccess: true })
+    const price = async () => (await payload.findByID({ collection: 'products', id: p.id, overrideAccess: true })).price
+    const file = async (v: number) => xlsxFile([[`DR2-${run}`, null, null, null, v, null, null, null, null, null]])
+    for (const flag of ['true', 'on']) {
+      const { body } = await importWith(await file(2000), false, { dryRun: flag })
+      expect(body).toMatchObject({ updated: 1, dryRun: true })
+      expect(await price()).toBe(1000)
+    }
+    const { body } = await importWith(await file(3000), false, { dryRun: '0' })
+    expect(body.dryRun).toBeUndefined()
+    expect(await price()).toBe(3000)
   })
 
   it('rejects a non-xlsx upload', async () => {

@@ -1,8 +1,41 @@
-import { notBuilt, staffEndpoint } from './respond'
+import type { Payload } from 'payload'
 
-/** `GET /api/staff/export/ton-kho?filter=&q=&category=&sort=&dir=` → xlsx (nút "Tải Excel" ở Tồn kho). Thân tạm (T3): task sau thay thân `handler`, giữ tên export, đường dẫn và `staffEndpoint`. */
+import { stockWorkbook } from '@/lib/excel/stockSheet'
+import { company } from '@/lib/inventory/printData'
+import { vnDay } from '@/lib/inventory/voucherTypes'
+import { loadStockRows, parseStockQuery, STOCK_FILTER_LABEL, type StockQuery } from '@/lib/staff/stockList'
+import { staffEndpoint } from './respond'
+
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+/** Bộ lọc đang dùng, ghi ở dòng tiêu đề của file: "Lọc: Sắp hết, danh mục Chuột, tìm "G304"". */
+async function scopeOf(payload: Payload, q: StockQuery): Promise<string | undefined> {
+  const parts: string[] = []
+  if (q.filter !== 'all') parts.push(STOCK_FILTER_LABEL[q.filter])
+  if (q.categoryId !== undefined) {
+    const c = await payload.findByID({ collection: 'categories', id: q.categoryId, depth: 0, overrideAccess: true, disableErrors: true })
+    if (c) parts.push(`danh mục ${c.name}`)
+  }
+  if (q.q) parts.push(`tìm "${q.q}"`)
+  return parts.length ? `Lọc: ${parts.join(', ')}` : undefined
+}
+
+/**
+ * `GET /api/staff/export/ton-kho?filter=&q=&category=&sort=&dir=` → xlsx (nút "Tải Excel" ở Tồn kho): mọi dòng khớp
+ * lọc, cùng thứ tự với màn hình, không phân trang (`page` bị bỏ qua).
+ */
 export const staffExportStockEndpoint = staffEndpoint({
   path: '/staff/export/ton-kho',
   method: 'get',
-  handler: () => notBuilt(),
+  handler: async (req) => {
+    const q = parseStockQuery((req.query ?? {}) as Record<string, string | string[] | undefined>)
+    const now = new Date()
+    const [rows, info, scope] = await Promise.all([loadStockRows(req.payload, q, now), company(req.payload), scopeOf(req.payload, q)])
+    const asOf = vnDay(now)
+    const wb = stockWorkbook(info.legalName, rows, asOf, scope)
+    return new Response((await wb.xlsx.writeBuffer()) as ArrayBuffer, {
+      status: 200,
+      headers: { 'Content-Type': XLSX, 'Content-Disposition': `attachment; filename="ton-kho_${asOf}.xlsx"` },
+    })
+  },
 })

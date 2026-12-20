@@ -1,0 +1,444 @@
+/* Tổng quan (kế hoạch mục 4.7a, bản mẫu docs/mock/quan-tri.html màn "Tổng quan"). Màu chỉ qua token. */
+
+/* ----- Khối (panel): bề mặt trắng, viền mảnh, không bóng ----- */
+.panel {
+  min-width: 0;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+}
+.panelHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) 20px var(--sp-2);
+}
+.panelHead h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--c-ink);
+}
+.headNote {
+  font-size: 13px;
+  color: var(--c-muted);
+  white-space: nowrap;
+}
+.headLink {
+  font-size: 14px;
+  color: var(--c-muted);
+  white-space: nowrap;
+}
+.headLink:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .headLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -12px;
+  }
+}
+.panelBody {
+  padding: var(--sp-1) 20px 18px;
+}
+.panelFoot {
+  padding: var(--sp-3) 20px var(--sp-4);
+  border-top: 1px solid var(--c-border);
+}
+.block {
+  margin-bottom: var(--sp-4);
+}
+.muted {
+  margin: 0;
+  font-size: 14px;
+  color: var(--c-muted);
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.93em;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.neg {
+  color: var(--c-sale);
+  font-weight: 600;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ----- Chọn kỳ: nhóm nút, nút đang chọn nền mực ----- */
+.periodForm {
+  margin: 0;
+}
+.period {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+}
+.periodBtn {
+  min-height: 34px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    transform var(--dur-press) var(--ease-out);
+}
+.periodBtn:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .periodBtn:active {
+    transform: none;
+  }
+}
+.periodBtn:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 1px;
+}
+.periodBtn[aria-pressed='true'] {
+  background: var(--c-ink);
+  color: var(--c-bg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .periodBtn:hover:not([aria-pressed='true']) {
+    color: var(--c-ink);
+    background: var(--c-canvas);
+  }
+}
+@media (pointer: coarse) {
+  .periodBtn {
+    min-height: 44px;
+  }
+}
+
+/* ----- Việc hôm nay ----- */
+.todo {
+  margin-bottom: var(--sp-4);
+}
+.todoList {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  padding: 0 var(--sp-2) var(--sp-2);
+  list-style: none;
+}
+.todoLink {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 52px;
+  padding: 6px var(--sp-3);
+  border-radius: 10px;
+  color: var(--c-ink);
+  font-size: 15px;
+  text-decoration: none;
+  transition: background-color var(--dur-fast) ease;
+}
+.todoLink:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .todoLink:hover {
+    background: var(--c-canvas);
+  }
+}
+.todoIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+.todoIcon svg {
+  width: 20px;
+  height: 20px;
+}
+.info {
+  background: var(--c-info-soft);
+  color: var(--c-info);
+}
+.warn {
+  background: var(--c-warn-soft);
+  color: var(--c-preorder);
+}
+.danger {
+  background: var(--c-danger-soft);
+  color: var(--c-sale);
+}
+.todoText {
+  flex: 1;
+  min-width: 0;
+}
+.todoText b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.chev {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--c-faint);
+}
+.todoEmpty {
+  margin: 0;
+  padding: var(--sp-1) 20px 18px;
+  color: var(--c-muted);
+}
+
+/* ----- Chỉ số: 4 ô trong một khối, kẻ dọc giữa các ô ----- */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: var(--sp-4);
+  overflow: hidden;
+}
+
+/* ----- Lưới khối ----- */
+.grid2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+  align-items: start;
+}
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+  align-items: start;
+}
+.chartBody {
+  padding-bottom: var(--sp-2);
+}
+
+/* ----- Cần nhập hàng ----- */
+.restock {
+  overflow: hidden;
+}
+/* Tên dài: tối đa hai dòng rồi cắt, tên đầy đủ ở title. */
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.restock table {
+  table-layout: fixed;
+}
+
+/* ----- Thanh ngang ----- */
+.hbars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hbars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--sp-3);
+  padding: 7px 0;
+}
+.hbarName {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hbarValue {
+  font-size: 13.5px;
+  color: var(--c-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.track {
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--c-canvas);
+}
+.fill {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--c-chart-a);
+}
+
+/* ----- Vừa xảy ra ----- */
+.feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.feed li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px;
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--c-border);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.feed li:last-child {
+  border-bottom: 0;
+}
+.feed time {
+  padding-top: 1px;
+  font-size: 13px;
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+}
+.feed a {
+  font-weight: 500;
+}
+.code {
+  font-family: var(--font-mono);
+  font-size: 0.93em;
+  letter-spacing: -0.01em;
+}
+.who {
+  font-size: 13px;
+  color: var(--c-muted);
+}
+
+/* ----- Bắt đầu dùng kho ----- */
+.onboard {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0 var(--sp-2) var(--sp-3);
+  list-style: none;
+}
+.onboard li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 52px;
+  padding: 6px var(--sp-3);
+  border-radius: 10px;
+}
+.stepNo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--c-border-strong);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-muted);
+}
+.stepNo svg {
+  width: 16px;
+  height: 16px;
+}
+.stepDone .stepNo {
+  border-color: var(--c-stock);
+  background: var(--c-ok-soft);
+  color: var(--c-stock);
+}
+.stepText {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-size: 15px;
+}
+.stepDone .stepText {
+  color: var(--c-muted);
+  text-decoration: line-through;
+}
+.stepText small {
+  display: block;
+  font-size: 13px;
+  color: var(--c-muted);
+}
+
+.lockline {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--c-muted);
+}
+
+/* ----- Màn hình hẹp ----- */
+@media (max-width: 1100px) {
+  .grid3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grid3 > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 899px) {
+  .grid2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kpis > :nth-child(3) {
+    border-left: 0;
+  }
+  .kpis > :nth-child(n + 3) {
+    border-top: 1px solid var(--c-border);
+  }
+}
+@media (max-width: 719px) {
+  .periodForm,
+  .period {
+    width: 100%;
+  }
+  .periodBtn {
+    flex: 1;
+    padding: 0 var(--sp-1);
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+  .todoList,
+  .grid3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grid3 > :last-child {
+    grid-column: auto;
+  }
+  .panelHead {
+    padding: 14px var(--sp-4) 6px;
+  }
+  .panelBody {
+    padding: var(--sp-1) var(--sp-4) var(--sp-4);
+  }
+  .panelFoot {
+    padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  }
+  .kpis > :nth-child(n) {
+    padding: 14px 14px var(--sp-4);
+  }
+}

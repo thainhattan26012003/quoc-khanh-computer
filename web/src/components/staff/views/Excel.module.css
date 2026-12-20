@@ -1,0 +1,396 @@
+/* Màn hình Nhập / xuất Excel (kế hoạch mục 4.7h, bản mẫu docs/mock/quan-tri/t11-excel.html). Màu chỉ qua token. */
+
+/* Ba thẻ một hàng; kết quả (order 2) xuống dưới cả ba. Một cột thì kết quả đứng ngay dưới thẻ của nó. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-4);
+  align-items: start;
+  font-family: var(--font-sans, inherit);
+  color: var(--c-ink);
+}
+@media (max-width: 1279px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 719px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+}
+.cardHead {
+  padding: var(--sp-4) 20px 2px;
+}
+.cardTitle {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.cardDesc {
+  margin: 0;
+  font-size: 14px;
+  color: var(--c-muted);
+}
+.makes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: var(--sp-2) 0 0;
+  font-size: 13px;
+  color: var(--c-muted);
+}
+
+/* 1–2–3 là trình tự thật nên được đánh số. */
+.steps {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 14px 20px 18px;
+  list-style: none;
+}
+.steps > li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: start;
+}
+.n {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--c-border-strong);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+}
+.st {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 28px;
+}
+.hint {
+  display: block;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--c-muted);
+}
+
+/* Liên kết tải file, dáng nút phụ (Button là next/link, không hợp cho file tải về). */
+.dl {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 36px;
+  margin-top: 6px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-btn);
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font: 500 14px/1.2 var(--font-sans, inherit);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-fast) ease;
+}
+.dl:active {
+  transform: scale(0.97);
+}
+.dl:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 2px;
+}
+.dlIcon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dl:hover {
+    background: var(--c-canvas);
+  }
+}
+@media (pointer: coarse) {
+  .dl {
+    min-height: 44px;
+  }
+}
+
+/* Vùng thả file (H10). */
+.drop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-1);
+  margin-top: var(--sp-2);
+  padding: 18px 14px var(--sp-4);
+  overflow: hidden;
+  border: 1.5px dashed var(--c-control);
+  border-radius: 10px;
+  background: var(--c-canvas);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
+}
+.drop:has(.fileInput:focus-visible) {
+  outline: 2px solid var(--c-info);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .drop:not(.busy, .over):hover {
+    border-color: var(--c-ink);
+  }
+}
+.drop.over {
+  border-color: var(--c-accent);
+  background: var(--c-soft);
+}
+.busy {
+  cursor: progress;
+}
+/* Ẩn bằng độ mờ, không bằng display: vẫn nhận tiêu điểm bàn phím và có nhãn. */
+.fileInput {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.dropIcon {
+  width: 28px;
+  height: 28px;
+  color: var(--c-muted);
+  transition: color var(--dur-fast) ease;
+}
+.over .dropIcon {
+  color: var(--c-accent-text);
+}
+.dropTitle {
+  font-size: 14.5px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.dropHint {
+  font-size: 13px;
+  color: var(--c-muted);
+  overflow-wrap: anywhere;
+}
+.progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--c-border);
+}
+.progress::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: var(--c-accent);
+  animation: run 1.1s linear infinite;
+}
+@keyframes run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: 100%;
+  min-height: 40px;
+  margin-top: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.opt input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--c-ink);
+}
+.opt input:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .opt {
+    min-height: 44px;
+  }
+}
+.cardNote {
+  margin: auto 20px 20px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Khối kết quả. */
+.result {
+  grid-column: 1 / -1;
+  order: 2;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+}
+.resultHead {
+  padding: var(--sp-4) 20px var(--sp-2);
+}
+.resultTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) 10px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.resultTitle:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 2px;
+}
+.resultTitle:focus:not(:focus-visible) {
+  outline: none;
+}
+.resultFile {
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--c-muted);
+  overflow-wrap: anywhere;
+}
+.rbody {
+  display: grid;
+  gap: 10px;
+  padding: var(--sp-1) 20px 18px;
+}
+.sum {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+.sum b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.bad {
+  color: var(--c-sale);
+  font-weight: 600;
+}
+.rnote {
+  margin: 0;
+  font-size: 14px;
+  color: var(--c-muted);
+}
+.ractions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+}
+.rsub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) 20px var(--sp-2);
+  border-top: 1px solid var(--c-border);
+}
+.rsubTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.rsub .smallBtn {
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  font-size: 14px;
+}
+@media (pointer: coarse) {
+  .rsub .smallBtn {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 719px) {
+  .result {
+    order: 0;
+  }
+  .cardHead {
+    padding: 14px var(--sp-4) 2px;
+  }
+  .steps {
+    padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  }
+  .cardNote {
+    margin: auto var(--sp-4) var(--sp-4);
+  }
+  .resultHead {
+    padding: 14px var(--sp-4) 6px;
+  }
+  .rbody {
+    padding: var(--sp-1) var(--sp-4) var(--sp-4);
+  }
+  .rsub {
+    padding: var(--sp-3) var(--sp-4) var(--sp-2);
+  }
+  .drop {
+    padding: var(--sp-4) var(--sp-3) 14px;
+  }
+  .ractions > * {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress::before {
+    width: 100%;
+    animation: none;
+    opacity: 0.6;
+  }
+  .dl:active {
+    transform: none;
+  }
+}
