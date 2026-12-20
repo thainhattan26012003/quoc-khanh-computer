@@ -24,6 +24,9 @@ function phoneDigits(q: string): string | null {
   return d.length >= 3 ? d : null
 }
 
+/** Thoát ký tự đặc biệt của ILIKE (Payload ghép `%giá trị%` nguyên văn): `%`, `_` và `\` được tìm đúng chữ. */
+export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`)
+
 /**
  * Tìm phiếu kho (theo số phiếu), đơn hàng (theo mã đơn, số điện thoại, tên khách) và nhà cung cấp (theo tên, không cần
  * gõ dấu). `q` bỏ ký tự điều khiển, cắt 60 ký tự; dưới 2 ký tự thì rỗng. Mỗi nhóm tối đa 5, mới nhất trước.
@@ -36,11 +39,12 @@ export async function staffSearch(payload: Payload, q: string): Promise<StaffSea
     .trim()
   if (term.length < 2) return { vouchers: [], orders: [], suppliers: [] }
   const phone = phoneDigits(term)
+  const like = escapeLike(term)
 
   const [vouchers, orders, suppliers] = await Promise.all([
     payload.find({
       collection: 'inventory-vouchers',
-      where: { code: { contains: term } },
+      where: { code: { contains: like } },
       sort: '-createdAt',
       limit: PER_GROUP,
       depth: 0,
@@ -51,8 +55,10 @@ export async function staffSearch(payload: Payload, q: string): Promise<StaffSea
       collection: 'orders',
       where: {
         or: [
-          { code: { contains: term } },
-          { customerName: { contains: term } },
+          { code: { contains: like } },
+          { customerName: { contains: like } },
+          // Số lưu nguyên văn (đơn cũ, đơn nhập tay có dấu cách) khớp chữ gõ; số đã chuẩn hóa khớp dãy chữ số.
+          { phone: { contains: like } },
           ...(phone ? [{ phone: { contains: phone } }] : []),
         ],
       },

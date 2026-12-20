@@ -26,6 +26,17 @@ test('chưa đăng nhập: tìm toàn cục trả 401, không lộ gì', async (
   expect(await res.json()).toEqual({ error: 'unauthorized' })
 })
 
+test('chưa đăng nhập: Ctrl+K và / không mở bảng lệnh ở trang đăng nhập', async ({ page }) => {
+  await page.goto('/admin/login')
+  await expect(page.getByRole('button', { name: 'Đăng nhập' })).toBeVisible()
+  await page.locator('body').click({ position: { x: 10, y: 10 } })
+  await page.keyboard.press('Control+k')
+  await page.keyboard.press('/')
+  // Đợi một nhịp để chắc không có gì mở muộn.
+  await page.waitForTimeout(300)
+  await expect(palette(page)).toHaveCount(0)
+})
+
 test.describe('bảng lệnh', () => {
   test.beforeEach(async ({ page }) => {
     await adminLogin(page)
@@ -142,6 +153,13 @@ test.describe('bảng lệnh', () => {
     const box = await palette(page).boundingBox()
     expect(box?.width).toBeGreaterThanOrEqual(389)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    // Gõ tên hàng: kết quả dài vẫn nằm gọn trong 390px.
+    const searched = page.waitForResponse((r) => r.url().includes('/api/staff/search?'))
+    await paletteInput(page).fill('webcam')
+    await searched
+    await expect(options(page).first()).toBeVisible()
+    await shot(page, 'sku-390')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
     await palette(page).getByRole('button', { name: 'Đóng' }).click()
     await expect(palette(page)).toBeHidden()
   })
@@ -204,5 +222,29 @@ test.describe('bảng lệnh', () => {
     await palette(page).getByRole('button', { name: 'Thử lại' }).click()
     await expect(palette(page).getByText(/Tìm sản phẩm trong/)).toBeVisible()
     await expect(palette(page).getByText(/Không tải được danh mục sản phẩm/)).toBeHidden()
+  })
+
+  test('danh mục sản phẩm cũ quá 60 giây thì nạp lại khi mở bảng: mã mới tạo tìm được', async ({
+    page,
+  }) => {
+    // Đồng hồ giả (vẫn chạy như thật) để nhảy qua 60 giây; phải cài trước khi trang nạp.
+    await page.clock.install()
+    await page.reload()
+    await expect(page.getByRole('navigation', { name: 'Quản trị' })).toBeVisible()
+    await page.keyboard.press('Control+k')
+    await expect(palette(page).getByText(/Tìm sản phẩm trong/)).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    const sku = `MOI-${Date.now().toString(36).toUpperCase()}`
+    const created = await page.request.post('/api/products', {
+      data: { name: `Hàng mới ${sku}`, sku, price: 100000, status: 'draft' },
+    })
+    expect(created.ok()).toBe(true)
+
+    await page.clock.fastForward(61_000)
+    await page.keyboard.press('Control+k')
+    await paletteInput(page).fill(sku)
+    // Bản cũ hiện ngay, bản mới về ở nền rồi thay: mã mới xuất hiện mà không phải tải lại trang.
+    await expect(options(page).first()).toContainText(sku)
   })
 })

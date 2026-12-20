@@ -1,9 +1,12 @@
 import { getPayload, type Payload, type PayloadRequest } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { sql } from '@payloadcms/db-postgres/drizzle'
+
 import config from '@/payload.config'
+import { dbOf } from '@/lib/inventory/ledger'
 import { staffSearchEndpoint } from '@/endpoints/staff/search'
-import { staffSearch, type StaffSearch } from '@/lib/staff/search'
+import { escapeLike, staffSearch, type StaffSearch } from '@/lib/staff/search'
 import type { InventoryVoucher, Order } from '@/payload-types'
 import { newProduct, postPurchase, type StaffUser } from '../helpers/inventory'
 
@@ -86,6 +89,33 @@ describe('staffSearch và GET /api/staff/search', () => {
     expect((await staffSearch(payload, `+84 ${phone.slice(1)}`)).orders).toEqual([hit])
   })
 
+  it('đơn theo tên khách', async () => {
+    const r = await staffSearch(payload, `Khách tìm ${run}`)
+    expect(r.orders).toEqual([
+      { id: order.id, code: order.code, customerName: `Khách tìm ${run}`, status: 'new' },
+    ])
+  })
+
+  it('số điện thoại lưu nguyên văn có dấu cách (đơn cũ) vẫn khớp khi gõ đúng như vậy', async () => {
+    const raw = `0938 ${String(Date.now()).slice(-3)} ${run.slice(-3)}`
+    const product = await newProduct(payload)
+    const old = await payload.create({
+      collection: 'orders',
+      data: {
+        source: 'store',
+        status: 'new',
+        customerName: `Khách cũ ${run}`,
+        payment: 'cod',
+        lines: [{ product: product.id, nameSnapshot: 'x', unitPrice: 100000, qty: 1 }],
+      } as never,
+      overrideAccess: true,
+    })
+    // Đơn tạo trước khi có bước chuẩn hóa số: ghi thẳng vào CSDL, không qua hook.
+    const db = await dbOf({ payload })
+    await db.execute(sql`UPDATE orders SET phone = ${raw} WHERE id = ${old.id}`)
+    expect((await staffSearch(payload, raw)).orders.map((o) => o.id)).toContain(old.id)
+  })
+
   it('tên nhà cung cấp, không cần gõ dấu', async () => {
     const hit = { id: supplierId, name: `Công ty Tấn Hưng ${run}` }
     expect((await staffSearch(payload, `Tấn Hưng ${run}`)).suppliers).toEqual([hit])
@@ -108,6 +138,10 @@ describe('staffSearch và GET /api/staff/search', () => {
     // Cắt còn 60 ký tự: 60 ký tự đầu là số phiếu + "x" thì vẫn không khớp gì, nhưng không lỗi.
     await expect(staffSearch(payload, 'NM\u0000-26\u001f')).resolves.toBeTruthy()
     await expect(staffSearch(payload, '%_\\\'"')).resolves.toBeTruthy()
+    // % và _ là chữ thường, không phải ký tự đại diện: "N_-26" không khớp "NM-26…", "%%" không khớp mọi phiếu.
+    expect((await staffSearch(payload, voucher.code!.replace('M', '_'))).vouchers).toEqual([])
+    expect((await staffSearch(payload, '%%')).vouchers).toEqual([])
+    expect(escapeLike('a%b_c\\d')).toBe('a\\%b\\_c\\\\d')
     const res = await callSearch('ab'.repeat(250))
     expect(res.status).toBe(200)
     expect(res.body).toEqual(EMPTY)

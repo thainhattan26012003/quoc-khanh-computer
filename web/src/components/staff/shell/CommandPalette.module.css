@@ -106,8 +106,11 @@
   cursor: pointer;
   color: var(--c-ink);
 }
+/* Mục đang chọn (tiêu điểm thật của bàn phím nằm ở ô gõ): nền xanh nhạt và vạch --c-info 3px bên trái, để dấu chọn
+   luôn nhìn thấy, không chỉ dựa vào nền nhạt. */
 .option[aria-selected='true'] {
   background: var(--c-info-soft);
+  box-shadow: inset 3px 0 0 var(--c-info);
 }
 .ic {
   flex: none;
@@ -282,6 +285,10 @@ kbd.enter {
 @media (pointer: coarse) {
   .option {
     min-height: 52px;
+  }
+  .retry {
+    min-height: 44px;
+    padding: 0 var(--sp-3);
   }
   .keys {
     display: none;
