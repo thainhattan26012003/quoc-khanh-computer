@@ -1032,8 +1032,8 @@ export function postWarnings(s: EditorState, index: ProductIndexItem[]): string[
 - Delete: `src/app/(frontend)/nhanh/in/**`, `src/app/(frontend)/nhanh/layout.tsx` (khi `nhanh/` chỉ còn 3 trang chuyển hướng)
 - Test: `tests/e2e/in-phieu.spec.ts` (thêm)
 
-- [ ] Thêm ca e2e trước: mở `/nhanh/in/phieu/<id>` → không có header, footer, thanh đáy của trang khách; có nút "In"; nội dung tờ phiếu như cũ (các khẳng định hiện có giữ nguyên).
-- [ ] Đỏ → tạo layout gốc tối giản (`<html lang="vi">`, font Plex, `tokens.css`, không khung) → chuyển 2 trang → thử bỏ `export const instant = false` và chạy `pnpm build`; build lỗi thì giữ lại và ghi lý do → xanh → commit.
+- [x] Thêm ca e2e trước: mở `/nhanh/in/phieu/<id>` → không có header, footer, thanh đáy của trang khách; có nút "In"; nội dung tờ phiếu như cũ (các khẳng định hiện có giữ nguyên).
+- [x] Đỏ → tạo layout gốc tối giản (`<html lang="vi">`, font Plex, `tokens.css`, không khung) → chuyển 2 trang → thử bỏ `export const instant = false` và chạy `pnpm build`; build lỗi thì giữ lại và ghi lý do → xanh → commit.
 
 ### T16. Dọn và kiểm toàn bộ
 
@@ -1119,4 +1119,5 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T13 | Xong, đã rà soát, đã gộp | ae4ed89, ced0f1c, 139b7e3 | Khối Mua hàng (NCC), Tồn kho (SP), ô danh sách có chữ; sửa tràn 390 của header Payload |
 | T14 | Xong, đã rà soát, đã gộp | e09d856, 9cf5ba2, 083e48b | Bảng lệnh Ctrl+K, tìm toàn cục, danh mục nạp lại sau 60 giây, bản mẫu t14-bang-lenh.html |
 | T12 | Xong, đã rà soát, đã gộp | caabd4a, 60b6c52, 153241c | Tạo đơn nhanh trong vỏ quản trị, dấu tích H12, bản mẫu t12-tao-don.html |
-| T15 | Đang làm (đợt 3) |  |  |
+| T15 | Xong, đã rà soát | 4aa22d9, 24855a2 | Trang in tách khỏi khung trang khách, đường dẫn cũ chuyển 307 ở server |
+| T16 | Đang làm |  |  |
