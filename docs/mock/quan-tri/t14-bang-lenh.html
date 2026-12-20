@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bản mẫu T14 · Bảng lệnh Ctrl+K · Quốc Khánh Computer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* ===== Token: src/styles/tokens.css (giữ nguyên) ===== */
+:root{
+  color-scheme:light;
+  --c-bg:#ffffff;--c-canvas:#f6f7f9;--c-soft:#fff4e6;--c-ink:#273449;--c-muted:#5b6478;--c-faint:#9aa0ad;
+  --c-border:#e3e6eb;--c-border-strong:#cfd5de;--c-control:#7b8496;
+  --c-accent:#f7941d;--c-accent-hover:#ff9f2e;--c-on-accent:#273449;--c-accent-text:#a85400;
+  --c-sale:#b42318;--c-logo:#c52871;--c-stock:#0f7d45;--c-preorder:#b45309;--c-out:#646b78;--c-error:#dc2626;
+  --shadow-1:0 6px 18px rgb(39 52 73 / 8%);--shadow-2:0 12px 32px rgb(39 52 73 / 16%);--c-scrim:rgb(39 52 73 / 40%);
+  --radius-card:12px;--radius-btn:10px;--radius-input:8px;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1);
+}
+/* ===== Token mới: src/styles/staff-tokens.css (mục 4.2) ===== */
+:root{
+  --c-info:#1d4ed8;--c-info-soft:#eaf1fc;
+  --c-ok-soft:#e6f4ef;
+  --c-warn-soft:#fff2e0;   /* kế hoạch đề xuất #fff0dc: --c-preorder trên nền đó chỉ 4,48:1, đổi để đạt 4,55:1 */
+  --c-danger-soft:#fdecea;
+  --c-neutral-soft:#eceff5;
+  --c-chart-a:#2563eb;--c-chart-b:#0f7d45;--c-chart-prev:#cfd5de;
+  --ease-in-out:cubic-bezier(0.77,0,0.175,1);
+  --dur-press:120ms;--dur-fast:150ms;--dur-base:200ms;--dur-sheet:280ms;
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;
+  --row-h:44px;
+  --z-sticky:10;--z-popover:40;--z-dialog:100;--z-toast:1000;
+  --font-sans:"IBM Plex Sans",system-ui,sans-serif;--font-mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (pointer:fine){:root{--row-h:40px}}
+
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--c-canvas);color:var(--c-ink);font:15px/1.5 var(--font-sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--c-info);outline-offset:2px}
+[hidden]{display:none!important}
+.mono{font-family:var(--font-mono);font-size:.93em;letter-spacing:-.01em;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.muted{color:var(--c-muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+svg.i.sm{width:16px;height:16px}
+kbd{font:500 12px/1 var(--font-mono);border:1px solid var(--c-border-strong);border-bottom-width:2px;border-radius:5px;padding:2px 5px;background:var(--c-bg);color:var(--c-muted)}
+
+/* ===== Thanh bản mẫu (chỉ có trong file mẫu) ===== */
+.mockbar{background:var(--c-ink);color:#fff;font-size:13px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:6px 16px}
+.mockbar b{font-weight:600}
+.mockbar nav{display:flex;flex-wrap:wrap;gap:4px}
+.mockbar nav a{color:#fff;text-decoration:none;padding:4px 10px;border-radius:6px;border:1px solid rgb(255 255 255 / 25%)}
+.mockbar nav a[aria-current="page"]{background:#fff;color:var(--c-ink)}
+.mockbar label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.mockbar .note{opacity:.8}
+
+/* ===== Vỏ ===== */
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100dvh;background:linear-gradient(to right,var(--c-bg) 247px,var(--c-border) 247px 248px,transparent 248px)}
+.nav{position:sticky;top:0;height:100dvh;overflow-y:auto;background:var(--c-bg);border-right:1px solid var(--c-border);display:flex;flex-direction:column;padding:16px 12px 12px;overscroll-behavior:contain}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 14px;text-decoration:none}
+.brand svg{width:36px;height:29px;color:var(--c-logo);flex:none}
+.brand span{font-weight:600;font-size:15px;line-height:1.25}
+.nav-search{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:0 8px 0 10px;border:1px solid var(--c-border-strong);border-radius:var(--radius-input);background:var(--c-canvas);color:var(--c-muted);font-size:14px;cursor:pointer;text-align:left;margin-bottom:10px}
+.nav-search span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-group{margin-top:12px}
+.nav-group h2{font-size:13px;font-weight:500;color:var(--c-muted);padding:0 10px 4px}
+.nav a.item{position:relative;display:flex;align-items:center;gap:10px;min-height:36px;padding:0 10px;border-radius:8px;text-decoration:none;font-size:14.5px;color:var(--c-ink);transition:background-color 100ms ease}
+.nav a.item .i{color:var(--c-muted)}
+.nav a.item[aria-current="page"]{background:var(--c-soft);font-weight:600}
+.nav a.item[aria-current="page"] .i{color:var(--c-accent-text)}
+.nav a.item[aria-current="page"]::before{content:"";position:absolute;left:-12px;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--c-accent)}
+@media (hover:hover) and (pointer:fine){.nav a.item:hover:not([aria-current="page"]){background:var(--c-canvas)}}
+.nav .badge{margin-left:auto}
+.nav-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--c-border)}
+.nav-foot .user{display:flex;align-items:center;gap:10px;padding:8px 10px 0}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--c-info-soft);color:var(--c-info);display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.nav-foot .user b{font-weight:500;flex:1}
+.link-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 4px;color:var(--c-muted);font-size:14px;cursor:pointer;border-radius:6px;text-decoration:none}
+@media (hover:hover) and (pointer:fine){.link-btn:hover{color:var(--c-ink)}}
+
+.topbar{display:none}
+.scrim{display:none}
+main{padding:24px 32px 56px;max-width:1360px;width:100%}
+
+@media (max-width:1023px){
+  .app{grid-template-columns:1fr;background:none}
+  .topbar{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:var(--z-sticky);background:var(--c-bg);border-bottom:1px solid var(--c-border);height:56px;padding:0 8px}
+  .topbar .brand{padding:0;flex:1}
+  .topbar .brand span{font-size:14px}
+  .nav{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:var(--z-dialog);transform:translateX(-100%);transition:transform var(--dur-sheet) var(--ease-drawer);box-shadow:var(--shadow-2)}
+  .nav.open{transform:none}
+  .scrim{display:block;position:fixed;inset:0;background:var(--c-scrim);z-index:calc(var(--z-dialog) - 1);opacity:0;pointer-events:none;transition:opacity var(--dur-sheet) ease}
+  .scrim.open{opacity:1;pointer-events:auto}
+  .nav a.item{min-height:44px}
+  main{padding:16px 16px 96px}
+}
+.icon-btn{display:inline-grid;place-items:center;width:44px;height:44px;border:0;background:none;border-radius:10px;cursor:pointer;color:var(--c-ink)}
+
+/* ===== Thành phần dùng chung ===== */
+.page-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;margin-bottom:20px}
+.page-head .titles{flex:1 1 320px}
+.crumbs{display:flex;gap:6px;font-size:13px;color:var(--c-muted);margin-bottom:4px}
+.crumbs a{text-decoration:none}
+.crumbs a:hover{text-decoration:underline}
+h1{font-size:22px;font-weight:600;line-height:1.3;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.page-head .desc{color:var(--c-muted);font-size:14px;margin-top:2px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.btn{--bg:var(--c-bg);--fg:var(--c-ink);--bd:var(--c-border-strong);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border-radius:var(--radius-btn);border:1px solid var(--bd);background:var(--bg);color:var(--fg);font-weight:500;font-size:14.5px;text-decoration:none;cursor:pointer;white-space:nowrap;transition:transform var(--dur-press) var(--ease-out),background-color var(--dur-fast) ease,border-color var(--dur-fast) ease}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn.primary{--bg:var(--c-accent);--fg:var(--c-on-accent);--bd:var(--c-accent);font-weight:600}
+.btn.ghost{--bd:transparent;--bg:transparent}
+.btn.danger{--fg:var(--c-sale);--bd:var(--c-border-strong)}
+.btn.danger-solid{--bg:var(--c-sale);--fg:#fff;--bd:var(--c-sale)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+@media (hover:hover) and (pointer:fine){
+  .btn:hover:not(:disabled){--bg:var(--c-canvas)}
+  .btn.primary:hover:not(:disabled){--bg:var(--c-accent-hover);--bd:var(--c-accent-hover)}
+  .btn.ghost:hover:not(:disabled){--bg:var(--c-canvas)}
+  .btn.danger-solid:hover:not(:disabled){--bg:#9a1e14}
+}
+@media (pointer:coarse){.btn{min-height:44px}}
+.btn .spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.panel{background:var(--c-bg);border:1px solid var(--c-border);border-radius:var(--radius-card)}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:16px 20px 8px}
+.panel-head h2{font-size:17px;font-weight:600}
+.panel-head a{font-size:14px;color:var(--c-muted)}
+.panel-body{padding:4px 20px 18px}
+
+.badge{display:inline-flex;align-items:center;gap:4px;min-width:22px;height:22px;padding:0 7px;border-radius:999px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;justify-content:center;transition:opacity var(--dur-fast) ease}
+.t-ok{background:var(--c-ok-soft);color:var(--c-stock)}
+.t-danger{background:var(--c-danger-soft);color:var(--c-sale)}
+.t-info{background:var(--c-info-soft);color:var(--c-info)}
+.t-warn{background:var(--c-warn-soft);color:var(--c-preorder)}
+.t-neutral{background:var(--c-neutral-soft);color:var(--c-out)}
+
+/* Trạng thái phiếu: con dấu */
+.vs{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:5px;font-size:13px;font-weight:600;white-space:nowrap;border:1.5px solid currentColor}
+.vs.draft{color:var(--c-preorder);border-style:dashed;background:var(--c-warn-soft)}
+.vs.posted{color:var(--c-stock);background:var(--c-ok-soft);box-shadow:inset 0 0 0 2px var(--c-ok-soft),inset 0 0 0 3px currentColor}
+.vs.cancelled{color:var(--c-out);background:var(--c-neutral-soft);text-decoration:line-through;text-decoration-thickness:1.5px}
+
+/* Loại phiếu */
+.vt{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px 0 6px;border-radius:6px;font-size:13.5px;white-space:nowrap;background:var(--c-neutral-soft)}
+.vt .i{width:16px;height:16px;stroke-width:2}
+.vt.in{background:var(--c-ok-soft)}.vt.in .i{color:var(--c-stock)}
+.vt.out{background:var(--c-danger-soft)}.vt.out .i{color:var(--c-sale)}
+.vt.set{background:var(--c-info-soft)}.vt.set .i{color:var(--c-info)}
+.vt b{font:500 12.5px var(--font-mono)}
+
+/* Bảng kiểu sổ */
+.table-wrap{overflow:auto;border-radius:0 0 var(--radius-card) var(--radius-card)}
+.table-wrap:focus-visible{outline-offset:-2px}
+.table-wrap.tall{max-height:calc(100dvh - 260px)}
+table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.t caption{text-align:left}
+.t th,.t td{padding:0 12px;height:var(--row-h);border-bottom:1px solid var(--c-border);text-align:left;vertical-align:middle}
+.t th{position:sticky;top:0;z-index:2;background:var(--c-bg);font-size:13px;font-weight:500;color:var(--c-muted);white-space:nowrap;border-bottom:1px solid var(--c-border-strong);height:40px}
+.t th:first-child,.t td:first-child{padding-left:20px}
+.t th:last-child,.t td:last-child{padding-right:20px}
+.t .r{text-align:right;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+.t tbody tr{transition:background-color 100ms ease}
+.t tbody tr.link{cursor:pointer}
+.t tbody tr.link td:first-child{box-shadow:inset 3px 0 0 transparent;transition:box-shadow 100ms ease}
+@media (hover:hover) and (pointer:fine){
+  .t tbody tr.link:hover{background:var(--c-canvas)}
+  .t tbody tr.link:hover td:first-child{box-shadow:inset 3px 0 0 var(--c-accent)}
+}
+.t tfoot td{border-top:3px double var(--c-border-strong);border-bottom:0;font-weight:600;background:var(--c-bg)}
+.t tr:last-child td{border-bottom:0}
+.t .name{max-width:340px}
+.t .name span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sort-btn{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+th[aria-sort] .sort-btn{color:var(--c-ink);font-weight:600}
+.sort-btn .i{width:14px;height:14px;stroke-width:2}
+
+/* Tab có vạch trượt (H4) */
+.tabs{position:relative;display:flex;gap:4px;border-bottom:1px solid var(--c-border);overflow-x:auto;scrollbar-width:none;margin-bottom:14px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 12px;text-decoration:none;color:var(--c-muted);font-weight:500;white-space:nowrap;border-radius:8px 8px 0 0}
+.tabs a[aria-current="page"]{color:var(--c-ink)}
+.tabs a .badge{background:var(--c-neutral-soft);color:var(--c-ink);font-weight:500}
+.tabs a[aria-current="page"] .badge{background:var(--c-ink);color:#fff}
+.tabs .bar{position:absolute;left:0;bottom:0;height:2px;width:1px;background:var(--c-accent);transform-origin:left;transition:transform var(--dur-base) var(--ease-in-out)}
+@media (hover:hover) and (pointer:fine){.tabs a:hover{color:var(--c-ink)}}
+
+/* Lọc */
+.filters{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin-bottom:14px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--c-muted)}
+.field>span{font-weight:500}
+.input,.select{height:40px;padding:0 10px;border:1px solid var(--c-control);border-radius:var(--radius-input);background:var(--c-bg);color:var(--c-ink);font-size:14.5px}
+.select{padding-right:28px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6478' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:14px}
+.input:focus-visible,.select:focus-visible{outline:2px solid var(--c-info);outline-offset:0;border-color:var(--c-info)}
+.input.err{border-color:var(--c-sale);box-shadow:0 0 0 1px var(--c-sale)}
+@media (max-width:719px){.input,.select{font-size:16px;height:44px}}
+
+/* Thông báo */
+.notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;font-size:14px}
+.notice .i{margin-top:1px}
+.notice a{font-weight:500}
+.notice.warn{background:var(--c-warn-soft)}.notice.warn>.i{color:var(--c-preorder)}
+.notice.ok{background:var(--c-ok-soft)}.notice.ok>.i{color:var(--c-stock)}
+.notice.info{background:var(--c-info-soft)}.notice.info>.i{color:var(--c-info)}
+.check-draw path{stroke-dasharray:24;stroke-dashoffset:24;animation:draw 300ms var(--ease-out) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+.pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-top:1px solid var(--c-border);font-size:14px;color:var(--c-muted)}
+.pager .actions .btn{min-height:36px;padding:0 10px}
+
+/* Hộp thoại (H5) */
+dialog.dlg{border:0;padding:0;border-radius:14px;background:var(--c-bg);color:var(--c-ink);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 48px);box-shadow:var(--shadow-2)}
+dialog.dlg[open]{animation:dlgIn 180ms var(--ease-out)}
+dialog.dlg.closing{animation:dlgOut 140ms var(--ease-out) forwards}
+dialog.dlg::backdrop{background:var(--c-scrim);animation:fade 180ms ease}
+@keyframes dlgIn{from{opacity:0;transform:scale(.97)}}
+@keyframes dlgOut{to{opacity:0;transform:scale(.97)}}
+@keyframes fade{from{opacity:0}}
+.dlg-head{padding:20px 24px 4px}
+.dlg-head h2{font-size:18px;font-weight:600}
+.dlg-body{padding:8px 24px 16px;display:grid;gap:12px;font-size:15px}
+.dlg-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 24px 20px;border-top:1px solid var(--c-border)}
+.dlg-body textarea{width:100%;min-height:120px;padding:10px;border:1px solid var(--c-control);border-radius:var(--radius-input);font:14px/1.5 var(--font-mono);resize:vertical}
+.err-text{color:var(--c-sale);font-size:13px;font-weight:500}
+
+/* Thông báo nổi */
+.toast{position:fixed;left:50%;bottom:24px;z-index:var(--z-toast);display:flex;gap:10px;align-items:center;padding:12px 16px;border-radius:12px;background:var(--c-ink);color:#fff;font-size:14.5px;box-shadow:var(--shadow-2);transform:translate(-50%,0);transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out);max-width:calc(100vw - 32px)}
+.toast.hide{opacity:0;transform:translate(-50%,8px);pointer-events:none}
+
+
+/* ===== Nền phía sau: trình soạn phiếu (chỉ để thấy Ctrl+K mở được khi đang gõ trong ô nhập) ===== */
+.stack{display:grid;gap:16px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px 16px;padding:4px 20px 20px}
+.form-grid .input{width:100%}
+.hint{font-size:13px;color:var(--c-muted);padding:0 20px 16px}
+
+/* ===== Bảng lệnh Ctrl+K (T14): mở tức thì, không hoạt ảnh (mục 4.5) ===== */
+dialog.pal{border:0;padding:0;margin:12vh auto auto;width:min(640px,calc(100vw - 24px));max-height:min(560px,calc(100dvh - 24vh));border-radius:14px;background:var(--c-bg);color:var(--c-ink);box-shadow:var(--shadow-2);overflow:hidden;flex-direction:column}
+dialog.pal[open]{display:flex}
+dialog.pal::backdrop{background:var(--c-scrim)}
+.pal-head{display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;border-bottom:1px solid var(--c-border);flex:none}
+.pal-head>.i{color:var(--c-muted)}
+.pal-input{flex:1;height:56px;border:0;background:none;font-size:17px;color:var(--c-ink);outline:none}
+.pal-input::placeholder{color:var(--c-muted)}
+.pal-head:focus-within{box-shadow:inset 0 -2px 0 var(--c-info)}
+.pal-close{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 8px;border:0;background:none;border-radius:8px;color:var(--c-muted);font-size:13px;cursor:pointer}
+@media (hover:hover) and (pointer:fine){.pal-close:hover{background:var(--c-canvas);color:var(--c-ink)}}
+.pal-close .x{display:none}
+.pal-body{overflow-y:auto;overscroll-behavior:contain;padding:4px 8px 8px;flex:1 1 auto}
+.pal-group{padding-top:8px}
+.pal-group>h3{font-size:13px;font-weight:500;color:var(--c-muted);padding:4px 10px 4px}
+.pal-opt{display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 10px;border-radius:9px;cursor:pointer;font-size:14.5px}
+.pal-opt[aria-selected="true"]{background:var(--c-info-soft)}
+.pal-opt .ic{flex:none;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:var(--c-canvas);color:var(--c-muted)}
+.pal-opt .ic.in{background:var(--c-ok-soft);color:var(--c-stock)}
+.pal-opt .ic.out{background:var(--c-danger-soft);color:var(--c-sale)}
+.pal-opt .ic.set{background:var(--c-info-soft);color:var(--c-info)}
+.pal-opt .ic.act{background:var(--c-soft);color:var(--c-accent-text)}
+.pal-opt .main{flex:1;display:flex;flex-direction:column;line-height:1.3;overflow:hidden}
+.pal-opt .main .t{display:flex;gap:8px;align-items:baseline;overflow:hidden}
+.pal-opt .main .t .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pal-opt .main .s{font-size:13px;color:var(--c-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pal-opt .meta{flex:none;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--c-muted);font-variant-numeric:tabular-nums}
+.pal-opt .enter{display:none}
+@media (hover:hover) and (pointer:fine){.pal-opt[aria-selected="true"] .enter{display:inline-block}}
+mark{background:none;color:inherit;font-weight:600}
+.pal-status{display:flex;align-items:center;gap:10px;padding:12px 12px;font-size:14px;color:var(--c-muted)}
+.pal-status .spin{width:14px;height:14px;border:2px solid var(--c-border-strong);border-right-color:transparent;border-radius:50%;animation:spin .6s linear infinite;flex:none}
+@media (prefers-reduced-motion:reduce){.pal-status .spin{animation:none;border-right-color:var(--c-border-strong)}}
+.pal-status.err{color:var(--c-sale)}
+.pal-status.err .btn{min-height:32px;padding:0 10px;font-size:13.5px;margin-left:auto}
+.pal-empty{padding:28px 16px 32px;text-align:center;color:var(--c-muted);font-size:14.5px}
+.pal-empty b{display:block;color:var(--c-ink);font-weight:600;margin-bottom:4px}
+.pal-foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:10px 16px;border-top:1px solid var(--c-border);font-size:13px;color:var(--c-muted);background:var(--c-canvas)}
+.pal-foot span{display:inline-flex;align-items:center;gap:4px}
+.pal-foot .r{margin-left:auto}
+@media (pointer:coarse){.pal-foot .keys{display:none}.pal-opt{min-height:52px}}
+@media (max-width:719px){
+  dialog.pal{margin:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+  .pal-input{font-size:16px}
+  .pal-close{width:44px;height:44px;justify-content:center;padding:0}
+  .pal-close .k{display:none}
+  .pal-close .x{display:block}
+  .pal-foot .keys{display:none}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-house" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M9 8h6M9 12h6"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5h7l-1 8 8.5-11h-7z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9.5L5 20v-4H4z"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16.5" rx="1.5"/><path d="M9 3h6v3H9zM9 11h6M9 15h4"/></symbol>
+  <symbol id="i-package" viewBox="0 0 24 24"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2.5 6h11v10h-11zM13.5 9H18l3 3.5V16h-7.5"/><circle cx="6.5" cy="17.5" r="1.75"/><circle cx="17" cy="17.5" r="1.75"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16M8.5 16v-5M12.5 16V8M16.5 16v-3"/></symbol>
+  <symbol id="i-xls" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4M9.5 11l4 6M13.5 11l-4 6"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 3.5h7.5l9.5 9.5-7.5 7.5-9.5-9.5z"/><circle cx="8" cy="8" r="1.25"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol>
+  <symbol id="i-medal" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.5 5 2.5-1.5-7.5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 16-5-5-9 8"/></symbol>
+  <symbol id="i-article" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M17.5 14a6 6 0 0 1 4 6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l2 2M14.5 8.5l2 2"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol>
+  <symbol id="i-signout" viewBox="0 0 24 24"><path d="M9 4H5v16h4M14.5 8l4 4-4 4M18.5 12H9"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 9V3.5h10V9M7 17H3.5V9h17v8H17"/><path d="M7 14h10v7H7z"/></symbol>
+  <symbol id="i-caret-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-caret-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="i-caret-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-caret-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M17 7 7 17M16 17H7V8"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="i-equals" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.25v.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="1.5"/><path d="M16 8V3H3v13h5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11.5M7 10l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 78 62"><rect width="78" height="62" fill="currentColor" stroke="none"/><path fill="#fff" stroke="none" d="M47 5L75.6 5C75.3 5.4 74.6 6.4 74 7.5C73.4 8.6 72.7 10.2 72 11.5C71.3 12.8 70.8 14.2 70 15.5C69.2 16.8 68 18.2 67 19.5C66 20.8 65.2 22.2 64 23.5C62.8 24.8 61.5 26.2 60 27.5C58.5 28.8 56.8 30.2 55 31.5C53.2 32.8 50.8 34.3 49 35.5C47.2 36.7 45.5 37.6 44 38.5C42.5 39.4 40.7 40.6 40 41C41 41.2 44.2 41.9 46 42.5C47.8 43.1 49.5 43.8 51 44.5C52.5 45.2 53.8 45.8 55 46.5C56.2 47.2 57.2 47.8 58 48.5C58.8 49.2 59.3 49.8 60 50.5C60.7 51.2 61.3 51.7 62 52.5C62.7 53.3 63.5 54.5 64 55.5C64.5 56.5 65 57.4 65.3 58.5C65.6 59.6 65.9 61.4 66 62L44.2 62C44.2 61.2 44.2 58.9 44.2 57.5C44.2 56.1 44.2 54.5 44 53.5C43.8 52.5 43.7 52.2 43 51.5C42.3 50.8 41 50.2 40 49.5C39 48.8 38.5 48.2 37 47.5C35.5 46.8 32.9 46.1 31 45.5C29.1 44.9 26.4 44.2 25.5 44L25.5 40.2C26.2 39.9 28.6 39.1 30 38.5C31.4 37.9 32.8 37.2 34 36.5C35.2 35.8 36.3 35.300 37.5 34.5C38.7 33.7 40 32.3 41 31.5C42 30.7 42.8 30.2 43.5 29.5C44.2 28.8 44.8 27.8 45.5 27C46.2 26.2 46.9 25.4 47.5 24.5C48.1 23.6 48.6 22.6 49 21.5C49.4 20.4 49.9 19.4 50 18C50.1 16.6 49.8 14.6 49.5 13C49.2 11.4 48.8 9.8 48.4 8.5C48 7.2 47.2 5.6 47 5Z"/><path fill="#fff" stroke="none" d="M30.2 11.2L47.4 11.2C46.8 11.8 45.2 13.4 44 14.5C42.8 15.6 41.5 16.3 40 17.5C38.5 18.7 36.7 20.2 35 21.5C33.3 22.8 31.5 24.2 30 25.5C28.5 26.8 27.2 28.2 26 29.5C24.8 30.8 23.9 32.2 23 33.5C22.1 34.8 21 36.2 20.4 37.5C19.8 38.8 19.6 40.1 19.4 41.5C19.2 42.9 19.2 44.7 19.3 46C19.4 47.300 19.8 48.6 20.2 49.5C20.6 50.4 21.1 50.6 22 51.5C22.9 52.4 25 54.4 25.6 55L9.6 55C9 54.6 7 53.4 6 52.5C5 51.6 4.3 50.7 3.6 49.5C2.9 48.3 2.4 46.8 2 45.5C1.6 44.2 1.3 42.8 1.2 41.5C1.1 40.2 1.1 38.8 1.3 37.5C1.5 36.2 1.8 34.7 2.2 33.5C2.6 32.3 3.2 31.5 3.8 30.5C4.4 29.5 5.1 28.5 6 27.5C6.9 26.5 8 25.3 9 24.5C10 23.7 11 23.2 12 22.5C13 21.8 14 21.2 15 20.5C16 19.8 17 19.2 18 18.5C19 17.8 19.8 17.2 21 16.5C22.2 15.8 23.5 14.9 25 14C26.5 13.1 29.3 11.7 30.2 11.2Z"/></symbol>
+</svg>
+<div class="mockbar" role="region" aria-label="Thanh điều khiển bản mẫu">
+  <b>Bản mẫu T14 · Bảng lệnh Ctrl+K · dữ liệu giả</b>
+  <nav aria-label="Chọn trạng thái mẫu">
+    <a href="#vua-mo" data-mock="vua-mo">Vừa mở</a>
+    <a href="#sku" data-mock="sku">Gõ SKU</a>
+    <a href="#lenh" data-mock="lenh">Gõ “nhập mua”</a>
+    <a href="#chung-tu" data-mock="chung-tu">Số phiếu, mã đơn</a>
+    <a href="#dien-thoai" data-mock="dien-thoai">Số điện thoại khách</a>
+    <a href="#ncc" data-mock="ncc">Tên nhà cung cấp</a>
+    <a href="#dang-tim" data-mock="dang-tim">Đang tìm</a>
+    <a href="#trong" data-mock="trong">Không có kết quả</a>
+    <a href="#loi" data-mock="loi">Lỗi mạng</a>
+    <a href="#dong" data-mock="dong">Đóng</a>
+  </nav>
+  <span class="note">Bấm Ctrl+K (hoặc ô tìm ở menu) ở bất cứ đâu, kể cả khi đang gõ trong ô nhập. Gõ thử: g304, nhap mua, NM-26, 0901, tan hung.</span>
+</div>
+
+<div class="app">
+  <header class="topbar">
+    <button class="icon-btn" id="nav-open" aria-label="Mở menu" aria-expanded="false" aria-controls="nav"><svg class="i"><use href="#i-list"/></svg></button>
+    <a class="brand" href="#vua-mo"><svg aria-hidden="true"><use href="#i-logo"/></svg><span>Quốc Khánh Computer</span></a>
+    <button class="icon-btn" data-pal aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Tìm mã hàng, số phiếu, mã đơn"><svg class="i"><use href="#i-search"/></svg></button>
+  </header>
+  <div class="scrim" id="scrim"></div>
+
+  <nav class="nav" id="nav" aria-label="Quản trị">
+    <a class="brand" href="#vua-mo"><svg aria-hidden="true"><use href="#i-logo"/></svg><span>Quốc Khánh Computer</span></a>
+    <button class="nav-search" data-pal aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><svg class="i sm"><use href="#i-search"/></svg><span>Tìm mã hàng, số phiếu, mã đơn…</span><kbd>Ctrl K</kbd></button>
+    <a class="item" href="#" data-soon="Tổng quan"><svg class="i"><use href="#i-house"/></svg>Tổng quan</a>
+    <div class="nav-group"><h2>Bán hàng</h2>
+      <a class="item" href="#" data-soon="Đơn hàng"><svg class="i"><use href="#i-receipt"/></svg>Đơn hàng<span class="badge t-info" aria-hidden="true">3</span><span class="sr">, 3 đơn mới</span></a>
+      <a class="item" href="#" data-soon="Tạo đơn nhanh"><svg class="i"><use href="#i-bolt"/></svg>Tạo đơn nhanh</a>
+      <a class="item" href="#" data-soon="Yêu cầu tư vấn"><svg class="i"><use href="#i-chat"/></svg>Yêu cầu tư vấn</a>
+    </div>
+    <div class="nav-group"><h2>Kho</h2>
+      <a class="item" href="#" aria-current="page"><svg class="i"><use href="#i-clipboard"/></svg>Phiếu kho<span class="badge t-warn" aria-hidden="true">2</span><span class="sr">, 2 phiếu nháp</span></a>
+      <a class="item" href="#" data-soon="Tồn kho"><svg class="i"><use href="#i-package"/></svg>Tồn kho<span class="badge t-warn" aria-hidden="true">17</span><span class="sr">, 17 mã sắp hết hoặc hết hàng</span></a>
+      <a class="item" href="#" data-soon="Sổ kho"><svg class="i"><use href="#i-book"/></svg>Sổ kho</a>
+      <a class="item" href="#" data-soon="Nhà cung cấp"><svg class="i"><use href="#i-truck"/></svg>Nhà cung cấp</a>
+    </div>
+    <div class="nav-group"><h2>Báo cáo</h2>
+      <a class="item" href="#" data-soon="Báo cáo kho và lãi gộp"><svg class="i"><use href="#i-chart"/></svg>Báo cáo kho và lãi gộp</a>
+      <a class="item" href="#" data-soon="Nhập / xuất Excel"><svg class="i"><use href="#i-xls"/></svg>Nhập / xuất Excel</a>
+    </div>
+    <div class="nav-group"><h2>Hàng hóa</h2>
+      <a class="item" href="#" data-soon="Sản phẩm"><svg class="i"><use href="#i-tag"/></svg>Sản phẩm</a>
+      <a class="item" href="#" data-soon="Danh mục"><svg class="i"><use href="#i-folder"/></svg>Danh mục</a>
+      <a class="item" href="#" data-soon="Hãng"><svg class="i"><use href="#i-medal"/></svg>Hãng</a>
+      <a class="item" href="#" data-soon="Ảnh"><svg class="i"><use href="#i-image"/></svg>Ảnh</a>
+    </div>
+    <div class="nav-group"><h2>Nội dung</h2>
+      <a class="item" href="#" data-soon="Bài viết"><svg class="i"><use href="#i-article"/></svg>Bài viết</a>
+      <a class="item" href="#" data-soon="Trang"><svg class="i"><use href="#i-file"/></svg>Trang</a>
+    </div>
+    <div class="nav-group"><h2>Hệ thống</h2>
+      <a class="item" href="#" data-soon="Cài đặt cửa hàng"><svg class="i"><use href="#i-sliders"/></svg>Cài đặt cửa hàng</a>
+      <a class="item" href="#" data-soon="Người dùng"><svg class="i"><use href="#i-users"/></svg>Người dùng</a>
+      <a class="item" href="#" data-soon="Nhật ký sửa đổi"><svg class="i"><use href="#i-clock"/></svg>Nhật ký sửa đổi</a>
+      <a class="item" href="#" data-soon="Nhật ký truy cập"><svg class="i"><use href="#i-key"/></svg>Nhật ký truy cập</a>
+    </div>
+    <div class="nav-foot">
+      <a class="item" href="#" data-soon="Trang khách (mở tab mới)"><svg class="i"><use href="#i-external"/></svg>Xem trang khách</a>
+      <div class="user"><span class="avatar" aria-hidden="true">K</span><b>Khánh</b><button class="link-btn" data-soon="Đăng xuất"><svg class="i sm"><use href="#i-signout"/></svg>Đăng xuất</button></div>
+    </div>
+  </nav>
+  <main id="main">
+    <div class="page-head">
+      <div class="titles"><nav class="crumbs" aria-label="Vị trí"><a href="#" data-soon="Phiếu kho">Phiếu kho</a><span aria-hidden="true">›</span><span>Nhập mua</span></nav><h1>Phiếu nhập mua <span class="vs draft">Nháp</span></h1></div>
+      <div class="actions"><button class="btn" data-soon="In">In</button><button class="btn" data-soon="Lưu nháp">Lưu nháp</button><button class="btn primary" data-soon="Ghi sổ">Ghi sổ</button></div>
+    </div>
+    <div class="stack">
+      <section class="panel" aria-labelledby="info-h">
+        <div class="panel-head"><h2 id="info-h">Thông tin</h2></div>
+        <div class="form-grid">
+          <label class="field"><span>Ngày chứng từ</span><input class="input" value="21/12/2026"></label>
+          <label class="field"><span>Nhà cung cấp</span><input class="input" value="Tấn Hưng"></label>
+          <label class="field"><span>Ký hiệu HĐ</span><input class="input" value="1C26TTH"></label>
+          <label class="field"><span>Số HĐ</span><input class="input" id="inv-no" value="0001234"></label>
+        </div>
+        <p class="hint">Đang gõ trong ô này mà bấm Ctrl+K thì bảng lệnh vẫn mở; gõ phím <kbd>/</kbd> thì chỉ ra dấu “/” trong ô, không mở gì. Ra ngoài ô nhập, phím <kbd>/</kbd> cũng mở bảng lệnh.</p>
+      </section>
+    </div>
+  </main>
+</div>
+
+<dialog class="pal" id="pal" aria-label="Tìm và đi tới">
+  <div class="pal-head">
+    <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+    <input class="pal-input" id="pal-in" type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Tìm mã hàng, số phiếu, mã đơn…" aria-label="Tìm mã hàng, số phiếu, mã đơn, số điện thoại hoặc lệnh">
+    <button class="pal-close" type="button" id="pal-x" aria-label="Đóng"><kbd class="k">Esc</kbd><svg class="i x" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="pal-body" id="pal-body">
+    <div id="pal-list" role="listbox" aria-label="Kết quả"></div>
+    <div id="pal-status" aria-live="polite"></div>
+  </div>
+  <div class="pal-foot"><span class="keys"><kbd>↑</kbd><kbd>↓</kbd> chọn</span><span class="keys"><kbd>Enter</kbd> mở</span><span class="keys"><kbd>Esc</kbd> đóng</span><span class="r" id="pal-count">Tìm sản phẩm trong 1.087 mã</span></div>
+</dialog>
+
+<div class="toast hide" id="toast" role="status"></div>
+<script>
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const grp = n => String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim()
+const I = id => `<svg class="i" aria-hidden="true"><use href="#i-${id}"/></svg>`
+
+/* Lệnh: src/components/staff/shell/commands.ts. "do" = làm một việc, "go" = đi tới màn hình. */
+const COMMANDS = [
+  {id:'do:new-purchase', label:'Tạo phiếu nhập mua', icon:'plus', href:'/admin/kho/phieu/moi?type=purchase', keywords:'nhap hang hang ve nha cung cap nm'},
+  {id:'do:new-stocktake', label:'Tạo phiếu kiểm kê', icon:'plus', href:'/admin/kho/phieu/moi?type=stocktake', keywords:'dem hang kiem ke kk'},
+  {id:'do:quick-order', label:'Tạo đơn nhanh', icon:'bolt', href:'/admin/tao-don', keywords:'ban hang don moi tai quay'},
+  {id:'do:export-products', label:'Tải Excel sản phẩm', icon:'download', href:'/api/products/export', keywords:'xuat file gia san pham xlsx'},
+  {id:'go:overview', label:'Tổng quan', icon:'house', href:'/admin', keywords:'trang chu dashboard'},
+  {id:'go:orders', label:'Đơn hàng', icon:'receipt', href:'/admin/collections/orders', keywords:'ban hang'},
+  {id:'go:inquiries', label:'Yêu cầu tư vấn', icon:'chat', href:'/admin/collections/inquiries', keywords:'khach hoi lien he'},
+  {id:'go:vouchers', label:'Phiếu kho', icon:'clipboard', href:'/admin/kho/phieu', keywords:'chung tu nhap xuat'},
+  {id:'go:stock', label:'Tồn kho', icon:'package', href:'/admin/kho/ton-kho', keywords:'het hang sap het'},
+  {id:'go:ledger', label:'Sổ kho', icon:'book', href:'/admin/kho/so-kho', keywords:'nhat ky kho dong so'},
+  {id:'go:suppliers', label:'Nhà cung cấp', icon:'truck', href:'/admin/collections/suppliers', keywords:'ncc'},
+  {id:'go:reports', label:'Báo cáo kho và lãi gộp', icon:'chart', href:'/admin/bao-cao', keywords:'nhap xuat ton the kho lai gop bang ke mua vao'},
+  {id:'go:excel', label:'Nhập / xuất Excel', icon:'xls', href:'/admin/excel', keywords:'ton dau ky kiem ke file'},
+  {id:'go:products', label:'Sản phẩm', icon:'tag', href:'/admin/collections/products', keywords:'hang hoa'},
+  {id:'go:categories', label:'Danh mục', icon:'folder', href:'/admin/collections/categories', keywords:''},
+  {id:'go:settings', label:'Cài đặt cửa hàng', icon:'sliders', href:'/admin/globals/site-settings', keywords:'khoa so'},
+]
+const PRODUCTS = [
+  {sku:'G304-BK', name:'Chuột Logitech G304 Lightspeed không dây, đen', qty:14},
+  {sku:'G304-WH', name:'Chuột Logitech G304 Lightspeed không dây, trắng', qty:2},
+  {sku:'G304-LIL', name:'Chuột Logitech G304 Lightspeed không dây, tím', qty:0},
+  {sku:'AKKO-3087-W', name:'Bàn phím cơ AKKO 3087 DS Horizon, switch Jelly Pink', qty:6},
+  {sku:'SS-980-1T', name:'SSD Samsung 980 1TB NVMe PCIe 3.0', qty:9},
+  {sku:'KF-16G-3200', name:'RAM Kingston Fury Beast 16GB DDR4 3200MHz', qty:22},
+  {sku:'LG-24MP400', name:'Màn hình LG 24MP400-B 24 inch IPS 75Hz', qty:3},
+  {sku:'HX-CLOUD2-R', name:'Tai nghe HyperX Cloud II đỏ', qty:-1},
+]
+const TYPES = {NM:['Nhập mua','in'], TL:['Trả nhà cung cấp','out'], KT:['Khách trả hàng','in'], XH:['Xuất hủy','out'], KK:['Kiểm kê','set'], DK:['Tồn đầu kỳ','set']}
+const VOUCHERS = [
+  {code:'NM-2612-0007', status:'posted'}, {code:'NM-2612-0006', status:'posted'}, {code:'NM-2612-0005', status:'cancelled'},
+  {code:'NM-2611-0031', status:'posted'}, {code:'NM-2611-0030', status:'posted'}, {code:'XH-2612-0002', status:'posted'}, {code:'KK-2612-0001', status:'posted'},
+]
+const ORDERS = [
+  {code:'QK261221-M7KD', name:'Nguyễn Văn An', phone:'0901 234 567', status:'new'},
+  {code:'QK261220-A3PX', name:'Trần Thị Bích', phone:'0901 888 112', status:'shipping'},
+  {code:'QK261219-H8QW', name:'Lê Hoàng Minh', phone:'0937 556 410', status:'cancelled'},
+  {code:'QK261216-T2LN', name:'Phạm Quốc Huy', phone:'0912 004 777', status:'completed'},
+]
+const SUPPLIERS = [{name:'Công ty TNHH Tấn Hưng'}, {name:'Tấn Phát Computer'}, {name:'Phong Vũ (bán sỉ)'}]
+const ORDER_ST = {new:['Mới','t-info'], confirmed:['Đã chốt','t-info'], shipping:['Đang giao','t-warn'], completed:['Hoàn thành','t-ok'], cancelled:['Đã hủy','t-neutral']}
+const VST = {draft:['Nháp','draft'], posted:['Đã ghi sổ','posted'], cancelled:['Đã hủy','cancelled']}
+
+const stock = q => q < 0 ? ['t-danger', `Tồn ${'−' + grp(q)}`] : q === 0 ? ['t-danger', 'Hết hàng'] : q <= 3 ? ['t-warn', `Tồn ${grp(q)}`] : ['t-ok', `Tồn ${grp(q)}`]
+const has = (hay, toks) => toks.every(t => fold(hay).includes(t))
+const digits = s => s.replace(/\D/g, '')
+
+let mode = 'ok' // ok | loading | error
+function search(q) {
+  const toks = fold(q).split(' ').filter(Boolean)
+  if (!toks.length) return [
+    {title:'Làm nhanh', items: COMMANDS.filter(c => c.id.startsWith('do:')).map(cmdOpt)},
+    {title:'Đi tới', items: COMMANDS.filter(c => c.id.startsWith('go:')).map(cmdOpt)},
+  ]
+  const cmds = COMMANDS.filter(c => has(c.label + ' ' + c.keywords, toks)).slice(0, 5).map(cmdOpt)
+  const prods = mode === 'error' ? [] : PRODUCTS.filter(p => has(p.sku + ' ' + p.name, toks)).slice(0, 6).map(prodOpt)
+  const groups = []
+  // Nhóm nào khớp đầu chuỗi (SKU, tên lệnh) thì lên trước: gõ SKU thì sản phẩm trước, gõ tên việc thì lệnh trước.
+  const prodFirst = PRODUCTS.some(p => fold(p.sku).startsWith(toks[0]))
+  if (prodFirst) { if (prods.length) groups.push({title:'Sản phẩm', items:prods}); if (cmds.length) groups.push({title:'Lệnh', items:cmds}) }
+  else { if (cmds.length) groups.push({title:'Lệnh', items:cmds}); if (prods.length) groups.push({title:'Sản phẩm', items:prods}) }
+  if (q.trim().length >= 2 && mode === 'ok') {
+    const qq = fold(q), d = digits(q)
+    const v = VOUCHERS.filter(x => fold(x.code).includes(qq)).slice(0, 5).map(vOpt)
+    const o = ORDERS.filter(x => fold(x.code).includes(qq) || (d.length >= 3 && digits(x.phone).includes(d))).slice(0, 5).map(oOpt)
+    const s = SUPPLIERS.filter(x => has(x.name, toks)).slice(0, 5).map(sOpt)
+    if (v.length) groups.push({title:'Phiếu kho', items:v})
+    if (o.length) groups.push({title:'Đơn hàng', items:o})
+    if (s.length) groups.push({title:'Nhà cung cấp', items:s})
+  }
+  return groups
+}
+const cmdOpt = c => ({href:c.href, label:c.label, html:`<span class="ic${c.id.startsWith('do:') ? ' act' : ''}">${I(c.icon)}</span><span class="main"><span class="t"><span class="nm">${esc(c.label)}</span></span></span>`})
+const prodOpt = p => { const [tone, txt] = stock(p.qty); return {href:`/admin/kho/ton-kho?q=${p.sku}`, label:`${p.sku} ${p.name}, ${txt}`, html:`<span class="ic">${I('tag')}</span><span class="main"><span class="t"><span class="mono">${esc(p.sku)}</span></span><span class="s">${esc(p.name)}</span></span><span class="meta"><span class="badge ${tone}">${txt}</span></span>`} }
+const vOpt = v => { const [lbl, dir] = TYPES[v.code.slice(0, 2)]; const [st, cls] = VST[v.status]; return {href:'/admin/kho/phieu/…', label:`${v.code} ${lbl}, ${st}`, html:`<span class="ic ${dir}">${I(dir === 'in' ? 'in' : dir === 'out' ? 'out' : 'equals')}</span><span class="main"><span class="t"><span class="mono">${esc(v.code)}</span></span><span class="s">${esc(lbl)}</span></span><span class="meta"><span class="vs ${cls}">${st}</span></span>`} }
+const oOpt = o => { const [st, tone] = ORDER_ST[o.status]; return {href:'/admin/collections/orders/…', label:`Đơn ${o.code} ${o.name}, ${st}`, html:`<span class="ic">${I('receipt')}</span><span class="main"><span class="t"><span class="mono">${esc(o.code)}</span></span><span class="s">${esc(o.name)} · ${esc(o.phone)}</span></span><span class="meta"><span class="badge ${tone}">${st}</span></span>`} }
+const sOpt = s => ({href:'/admin/collections/suppliers/…', label:`Nhà cung cấp ${s.name}`, html:`<span class="ic">${I('truck')}</span><span class="main"><span class="t"><span class="nm">${esc(s.name)}</span></span></span>`})
+
+const pal = document.getElementById('pal'), inp = document.getElementById('pal-in'), list = document.getElementById('pal-list'), status = document.getElementById('pal-status')
+let flat = [], act = 0, returnTo = null
+function draw() {
+  const q = inp.value, groups = search(q)
+  flat = groups.flatMap(g => g.items)
+  act = Math.min(act, Math.max(0, flat.length - 1))
+  let i = 0
+  list.innerHTML = groups.map((g, gi) => `<div class="pal-group" role="group" aria-labelledby="pg-${gi}"><h3 id="pg-${gi}">${g.title}</h3>${g.items.map(o => { const k = i++; return `<div class="pal-opt" role="option" id="po-${k}" data-k="${k}" aria-selected="${k === act}" aria-label="${esc(o.label)}">${o.html}<kbd class="enter" aria-hidden="true">Enter</kbd></div>` }).join('')}</div>`).join('')
+  inp.setAttribute('aria-activedescendant', flat.length ? `po-${act}` : '')
+  const t = q.trim()
+  let st = ''
+  if (mode === 'error') st = `<div class="pal-status err">${I('warning')}<span>Không tải được danh mục sản phẩm: mất kết nối.</span><button class="btn" type="button" onclick="mode='ok';draw()">Thử lại</button></div><div class="pal-status err">${I('warning')}<span>Không tìm được phiếu, đơn hàng, nhà cung cấp. Gõ tiếp để thử lại.</span></div>`
+  else if (mode === 'loading' && t.length >= 2) st = `<div class="pal-status"><span class="spin" aria-hidden="true"></span>Đang tìm phiếu, đơn hàng, nhà cung cấp…</div>`
+  else if (t.length === 1) st = `<div class="pal-status">Gõ thêm 1 ký tự để tìm cả phiếu, đơn hàng, nhà cung cấp.</div>`
+  else if (t && !flat.length) st = `<div class="pal-empty"><b>Không có gì khớp “${esc(t)}”.</b>Thử SKU, số phiếu (NM-2612-0007), mã đơn hoặc số điện thoại khách.</div>`
+  status.innerHTML = st
+  document.getElementById('pal-count').textContent = mode === 'error' ? 'Chưa có danh mục sản phẩm' : 'Tìm sản phẩm trong 1.087 mã'
+  list.querySelector('[aria-selected="true"]')?.scrollIntoView({block:'nearest'})
+}
+function openPal(q = '') {
+  if (pal.open) return
+  returnTo = document.activeElement
+  inp.value = q; act = 0; draw()
+  pal.showModal(); inp.focus()
+}
+function closePal() { if (!pal.open) return; pal.close(); returnTo?.focus?.() }
+function pick(k) { const o = flat[k]; if (!o) return; closePal(); toast(`Đi tới ${o.href}`) }
+inp.addEventListener('input', () => { act = 0; draw() })
+inp.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!flat.length) return; act = (act + (e.key === 'ArrowDown' ? 1 : -1) + flat.length) % flat.length; draw() }
+  else if (e.key === 'Enter') { e.preventDefault(); pick(act) }
+})
+list.addEventListener('mousedown', e => { const o = e.target.closest('.pal-opt'); if (!o) return; e.preventDefault(); pick(Number(o.dataset.k)) })
+list.addEventListener('mousemove', e => { const o = e.target.closest('.pal-opt'); if (o && Number(o.dataset.k) !== act) { act = Number(o.dataset.k); draw() } })
+pal.addEventListener('cancel', e => { e.preventDefault(); closePal() })
+pal.addEventListener('click', e => { if (e.target === pal) closePal() })
+document.getElementById('pal-x').onclick = closePal
+const editable = el => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); pal.open ? closePal() : openPal() }
+  else if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !editable(e.target) && !pal.open) { e.preventDefault(); openPal() }
+})
+document.querySelectorAll('[data-pal]').forEach(b => b.addEventListener('click', () => { setNav(false); openPal() }))
+
+/* ===== Chung: thông báo nổi, menu ngăn kéo, chọn trạng thái mẫu ===== */
+let toastTimer
+function toast(msg) { const el = document.getElementById('toast'); el.innerHTML = `<span>${esc(msg)}</span>`; el.classList.remove('hide'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hide'), 3200) }
+document.addEventListener('click', e => { const s = e.target.closest('[data-soon]'); if (!s) return; e.preventDefault(); toast(`${s.dataset.soon}: không có trong bản mẫu này.`) })
+const navEl = document.getElementById('nav'), scrim = document.getElementById('scrim'), navBtn = document.getElementById('nav-open')
+function setNav(open) { navEl.classList.toggle('open', open); scrim.classList.toggle('open', open); navBtn.setAttribute('aria-expanded', open) }
+navBtn.onclick = () => setNav(true); scrim.onclick = () => setNav(false)
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && navEl.classList.contains('open')) { setNav(false); navBtn.focus() } })
+
+const STATES = {'vua-mo':['', 'ok', 0], sku:['g304', 'ok', 0], lenh:['nhập mua', 'ok', 0], 'chung-tu':['NM-26', 'ok', 0], 'dien-thoai':['0901', 'ok', 0], ncc:['tấn', 'ok', 0], 'dang-tim':['NM-26', 'loading', 0], trong:['loa bluetooth jbl', 'ok', 0], loi:['NM-26', 'error', 0]}
+function go() {
+  const key = (location.hash || '#vua-mo').slice(1)
+  document.querySelectorAll('.mockbar a').forEach(a => a.dataset.mock === key ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))
+  if (key === 'dong' || !STATES[key]) { closePal(); return }
+  const [q, m, a] = STATES[key]
+  mode = m; act = a
+  if (!pal.open) openPal(q); else { inp.value = q; draw(); inp.focus() }
+}
+addEventListener('hashchange', go)
+go()
+</script>
+</body>
+</html>
