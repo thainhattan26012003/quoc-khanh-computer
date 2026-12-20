@@ -850,10 +850,10 @@ expect(resolveRange('quarter', undefined, undefined, now)).toMatchObject({ from:
 - Consumes: `staffCtx`, bộ `ui`.
 - Produces: `parseVoucherQuery`, `loadVoucherList` (mục 5.2). Liên kết ra: `/admin/kho/phieu/:id`, `/admin/kho/phieu/moi?type=<VoucherType>`, `/admin/excel`.
 
-- [ ] Test unit: `parseVoucherQuery({ status: 'xyz', page: '-3', type: 'purchase' })` → `{ status: 'all', page: 1, type: 'purchase', pageSize: 25 }`; `q` cắt 60 ký tự; ngày sai bị bỏ.
-- [ ] Test int: 3 phiếu (NM nháp, NM đã ghi sổ của nhà cung cấp A, XH đã hủy) → `counts = { all: 3, draft: 1, posted: 1, cancelled: 1 }`; lọc `type: 'purchase'` thì `counts.all = 2`; `party` của NM là tên nhà cung cấp; `q` = số hóa đơn tìm ra phiếu; `lineCount` đúng; phân trang `total` đúng.
-- [ ] Test e2e: tab "Nháp" hiện đúng số và lọc bảng; bấm hàng mở `/admin/kho/phieu/<id>`; "Tạo phiếu" → "Nhập mua" tới `/admin/kho/phieu/moi?type=purchase`; danh sách rỗng hiện trạng thái trống có nút "Nhập tồn đầu kỳ từ Excel"; 390px không cuộn ngang trang.
-- [ ] Đỏ → viết → xanh → ảnh chụp → commit.
+- [x] Test unit: `parseVoucherQuery({ status: 'xyz', page: '-3', type: 'purchase' })` → `{ status: 'all', page: 1, type: 'purchase', pageSize: 25 }`; `q` cắt 60 ký tự; ngày sai bị bỏ.
+- [x] Test int: 3 phiếu (NM nháp, NM đã ghi sổ của nhà cung cấp A, XH đã hủy) → `counts = { all: 3, draft: 1, posted: 1, cancelled: 1 }`; lọc `type: 'purchase'` thì `counts.all = 2`; `party` của NM là tên nhà cung cấp; `q` = số hóa đơn tìm ra phiếu; `lineCount` đúng; phân trang `total` đúng.
+- [x] Test e2e: tab "Nháp" hiện đúng số và lọc bảng; bấm hàng mở `/admin/kho/phieu/<id>`; "Tạo phiếu" → "Nhập mua" tới `/admin/kho/phieu/moi?type=purchase`; danh sách rỗng hiện trạng thái trống có nút "Nhập tồn đầu kỳ từ Excel"; 390px không cuộn ngang trang.
+- [x] Đỏ → viết → xanh → ảnh chụp → commit.
 
 ### T6. Dữ liệu cho trình soạn phiếu
 
@@ -1109,7 +1109,7 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T2 | Xong, đã rà soát | bb5efd5, 415f41d | 17 thành phần dùng chung; biểu đồ định dạng ở server; tiêu đề bảng dính |
 | T3 | Xong, đã rà soát | ea822e5, 58d56aa | Menu trái, staffCtx + chốt chặn test, staffEndpoint, kỳ báo cáo, 8 view và 8 endpoint đăng ký sẵn |
 | T4 | Xong, đã rà soát, đã gộp | d285595, b09d34d | Tổng quan: việc hôm nay, 4 chỉ số, biểu đồ, cần nhập hàng (ưu tiên mã có bán), Suspense |
-| T5 | Code xong, đang rà soát | 0bff2ae |  |
+| T5 | Xong, đã rà soát, đã gộp | 0bff2ae, 7d4c6f0 | Danh sách phiếu: tab đếm, lọc URL, menu Tạo phiếu 6 loại, Suspense |
 | T6 | Xong, đã rà soát, đã gộp | 5b9887a | voucherDoc, productIndex, dán từ Excel, xem trước ghi sổ + 2 endpoint |
 | T8 | Xong, đã rà soát, đã gộp | a9442a2, 32df8e3, b078b04 | Tồn kho: tab tình trạng, tìm không dấu, khóa cột SKU, chọn mã lập phiếu, tải Excel |
 | T7 | Đang làm |  |  |
