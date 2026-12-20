@@ -1,0 +1,136 @@
+/* Phiếu kho, danh sách (mẫu đã duyệt: docs/mock/quan-tri.html, màn hình "Danh sách phiếu"). Màu chỉ qua token. */
+.panel {
+  min-width: 0;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+/* Ô trong bảng. */
+.code {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.93em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.noCode {
+  color: var(--c-muted);
+  font-style: italic;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+.num {
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+.party {
+  display: block;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.muted {
+  color: var(--c-muted);
+}
+
+/* Thanh lọc: ô nhà cung cấp không giãn theo tên dài, ô tìm chiếm phần còn lại. */
+.supplier {
+  max-width: 220px;
+}
+.search {
+  flex: 1 1 220px;
+}
+.search input {
+  width: 100%;
+}
+@media (max-width: 719px) {
+  .supplier {
+    max-width: none;
+  }
+  .search {
+    flex-basis: 100%;
+  }
+}
+
+/* Menu "Tạo phiếu" (H6): nở ra từ nút khi mở bằng chuột, hiện ngay khi mở bằng bàn phím. */
+.menuWrap {
+  position: relative;
+}
+.caret {
+  width: 16px;
+  height: 16px;
+  margin-left: calc(var(--sp-1) * -1);
+}
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: var(--z-popover);
+  display: grid;
+  gap: 2px;
+  width: min(340px, calc(100vw - 32px));
+  padding: 6px;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-2);
+  transform-origin: top right;
+}
+.menu[hidden] {
+  display: none;
+}
+/* Điện thoại: nút xuống dòng dưới tiêu đề, nằm bên trái, nên menu mở từ mép trái nút. */
+@media (max-width: 719px) {
+  .menu {
+    right: auto;
+    left: 0;
+    transform-origin: top left;
+  }
+}
+.menuAnim {
+  animation: pop 140ms var(--ease-out);
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menuAnim {
+    animation-name: fade;
+  }
+}
+.menuItem {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-1);
+  min-height: 44px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  color: var(--c-ink);
+  text-decoration: none;
+  transition: background-color 100ms ease;
+}
+.menuItem:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: -2px;
+}
+.menuHelp {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--c-muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .menuItem:hover {
+    background: var(--c-canvas);
+  }
+}
