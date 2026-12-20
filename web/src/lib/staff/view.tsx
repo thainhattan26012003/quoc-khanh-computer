@@ -8,10 +8,12 @@ import type { ReactNode } from 'react'
 
 import type { User } from '@/payload-types'
 
+import { normalizeSearchParams } from './params'
+
 export type StaffCtx = {
   payload: Payload
   user: User
-  /** searchParams đã chuẩn hóa: phần tử đầu nếu là mảng. */
+  /** searchParams đã chuẩn hóa: phần tử đầu nếu là mảng, đã bỏ ký tự điều khiển (normalizeSearchParams). */
   sp: Record<string, string | undefined>
   /** Đoạn đường dẫn sau /admin, ví dụ ['kho', 'phieu', '12']. */
   segments: string[]
@@ -54,9 +56,7 @@ export async function staffCtx(props: AdminViewServerProps): Promise<StaffCtx> {
   const user = requireUser(props)
   // Next (cacheComponents) không cho đọc new Date() trước khi trang được đánh dấu là theo từng request.
   await connection()
-  const sp: Record<string, string | undefined> = {}
-  for (const [k, v] of Object.entries(props.searchParams ?? {})) sp[k] = Array.isArray(v) ? v[0] : v
-  return { payload: props.payload, user, sp, segments: segmentsOf(props), now: new Date() }
+  return { payload: props.payload, user, sp: normalizeSearchParams(props.searchParams), segments: segmentsOf(props), now: new Date() }
 }
 
 /**

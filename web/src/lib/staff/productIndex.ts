@@ -2,6 +2,7 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
 import { dbOf } from '@/lib/inventory/ledger'
+import { numOrNull } from './rows'
 
 /** Một mã trong danh mục gõ tìm của trình soạn phiếu, bảng lệnh Ctrl+K, ô chọn sản phẩm ở Thẻ kho và Sổ kho. */
 export type ProductIndexItem = {
@@ -16,7 +17,6 @@ export type ProductIndexItem = {
   price: number | null
 }
 
-const numOrNull = (v: unknown) => (v == null ? null : Number(v))
 
 /**
  * Mọi sản phẩm (mọi trạng thái: hàng ẩn vẫn có thể còn tồn), sắp theo SKU. Một câu SQL cho cả danh mục (~1.100 mã):

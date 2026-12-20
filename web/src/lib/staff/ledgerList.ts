@@ -6,7 +6,10 @@ import { dbOf } from '@/lib/inventory/ledger'
 import { MOVEMENT_LABEL } from '@/lib/inventory/reports'
 import type { MovementKind } from '@/lib/inventory/valuation'
 import { vnDay } from '@/lib/inventory/voucherTypes'
-import { resolveRange, type ResolvedRange } from './period'
+
+import { cleanText, first } from './params'
+import { isRealDay, resolveRange, type ResolvedRange } from './period'
+import { isoOf, numOrNull, strOrNull } from './rows'
 
 export type LedgerListQuery = {
   /** Ngày Việt Nam `YYYY-MM-DD`, tính cả hai đầu. */
@@ -54,25 +57,6 @@ export const LEDGER_PAGE_SIZE = 50
 export const LEDGER_EXPORT_LIMIT = 20_000
 
 type Params = Record<string, string | string[] | undefined>
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
-
-/**
- * Chữ từ URL: bỏ ký tự điều khiển (NUL làm Postgres báo "invalid byte sequence" → 500) và khoảng trắng hai đầu.
- * Không phải chuỗi thì rỗng.
- */
-export function cleanText(v: unknown): string {
-  return typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, '').trim() : ''
-}
-
-/**
- * Ngày `YYYY-MM-DD` có thật, năm 1900–9999. Năm 0000 qua được Date của JS nhưng `::timestamptz` của Postgres
- * từ chối (500), nên chặn ở đây.
- */
-function isUsableDay(v: unknown): v is string {
-  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v) || Number(v.slice(0, 4)) < 1900) return false
-  const t = Date.parse(`${v}T00:00:00Z`)
-  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v
-}
 
 const ID = /^\d{1,9}$/
 
@@ -90,11 +74,9 @@ export function parseLedgerFilters(sp: Params): { productId?: number; reason?: s
   return out
 }
 
-/** Kỳ xem của màn hình (`?range=&from=&to=`, như `resolveRange`), thêm điều kiện năm 1900–9999 cho kỳ tùy chọn. */
+/** Kỳ xem của màn hình (`?range=&from=&to=`, như `resolveRange`). */
 export function ledgerRange(sp: Params, now: Date): ResolvedRange {
-  const r = resolveRange(first(sp.range), first(sp.from), first(sp.to), now)
-  if (r.key === 'custom' && !(isUsableDay(r.from) && isUsableDay(r.to))) return { ...resolveRange(undefined, undefined, undefined, now), fellBack: true }
-  return r
+  return resolveRange(first(sp.range), first(sp.from), first(sp.to), now)
 }
 
 /**
@@ -106,7 +88,7 @@ export function parseLedgerExport(sp: Params, now: Date, limit: number): LedgerL
   const today = vnDay(now)
   const from = first(sp.from) || `${today.slice(0, 8)}01`
   const to = first(sp.to) || today
-  if (!isUsableDay(from) || !isUsableDay(to)) return { error: 'Ngày phải có dạng YYYY-MM-DD, năm từ 1900' }
+  if (!isRealDay(from) || !isRealDay(to)) return { error: 'Ngày phải có dạng YYYY-MM-DD, năm từ 1900' }
   if (from > to) return { error: 'Từ ngày phải trước hoặc bằng đến ngày' }
   const product = first(sp.product)
   if (product && !ID.test(product)) return { error: 'Mã sản phẩm không hợp lệ' }
@@ -116,9 +98,6 @@ export function parseLedgerExport(sp: Params, now: Date, limit: number): LedgerL
 /** 00:00 giờ Việt Nam của một ngày, dạng ISO UTC; `endOf` là 00:00 của ngày sau (mốc loại trừ). */
 const startOf = (day: string) => new Date(`${day}T00:00:00.000+07:00`).toISOString()
 const endOf = (day: string) => new Date(Date.parse(startOf(day)) + 86400_000).toISOString()
-const isoOf = (column: string) => sql.raw(`to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`)
-const numOrNull = (v: unknown) => (v == null ? null : Number(v))
-const strOrNull = (v: unknown) => (v == null || v === '' ? null : String(v))
 /** Chữ người dùng gõ thành mẫu ILIKE "chứa": `%`, `_`, `\` được hiểu là chữ thường. */
 const containsPattern = (s: string) => `%${s.replace(/[\\%_]/g, '\\$&')}%`
 

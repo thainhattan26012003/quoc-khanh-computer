@@ -101,6 +101,17 @@ html {
   border-radius: 4px;
 }
 
+// Tiêu điểm ô đánh dấu như mọi tiêu điểm khác (viền --c-info). Payload vẽ quầng bằng `box-shadow … var(--theme-success-400)
+// !important` (fields/Checkbox): !important trong layer thắng mọi luật ngoài layer, nên đổi biến màu của quầng, chỉ
+// trong ô đánh dấu; viền ô đổi theo.
+.checkbox-input {
+  --theme-success-400: var(--c-info);
+
+  &:not(.checkbox-input--read-only):focus-within .checkbox-input__input {
+    border-color: var(--c-info);
+  }
+}
+
 // Bảng danh sách 14px (thân 15px). `.table` là class của Payload (elements/Table); Payload không có biến cỡ chữ cho bảng.
 .table {
   font-size: 14px;
@@ -143,4 +154,27 @@ html {
 .app-header__step-nav-wrapper,
 .app-header__step-nav {
   min-width: 0;
+}
+
+// Khung lưới của trang (template-default của Payload, không có biến riêng cho việc này): menu rộng 248px luôn đứng
+// cạnh nội dung từ 1024px, nút thu/mở menu của Payload ở màn hình rộng bị ẩn; dưới 1024px menu (StaffNav) là ngăn kéo
+// nằm đè (position: fixed, ra khỏi lưới) nên lưới chỉ còn một cột cho nội dung.
+:root {
+  --nav-width: 248px;
+}
+
+@media (max-width: 1023px) {
+  .template-default {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .template-default {
+    grid-template-columns: var(--nav-width) minmax(0, 1fr);
+  }
+
+  .template-default__nav-toggler-wrapper {
+    display: none;
+  }
 }

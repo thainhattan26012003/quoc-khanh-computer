@@ -51,19 +51,22 @@ export function useStaffTodo(): Todo | null {
 export type BadgeTone = 'info' | 'warn'
 
 /**
- * Huy hiệu số cạnh mục menu, chỉ để mắt đọc (aria-hidden): trình đọc màn hình nghe tên mục kèm số qua aria-label
- * của liên kết ("Đơn hàng, 3 đơn mới"). Số đổi thì mờ chuyển (H9): `key` theo số để phần tử dựng lại và chạy
- * lại hoạt ảnh.
+ * Huy hiệu số cạnh mục menu. Số nhìn thấy nằm trong tên của liên kết, phần chữ chỉ dành cho trình đọc màn hình:
+ * liên kết đọc liền một câu "Đơn hàng, 3 đơn mới" mà chữ nhìn thấy ("Đơn hàng 3") vẫn nằm trọn trong tên (axe
+ * label-content-name-mismatch). Số đổi thì mờ chuyển (H9): `key` theo số để phần tử dựng lại và chạy lại hoạt ảnh.
  */
-export function NavBadge({ count, tone }: { count: number; tone: BadgeTone }) {
+export function NavBadge({ count, tone, suffix }: { count: number; tone: BadgeTone; suffix: string }) {
   return (
-    <span
-      key={count}
-      className={`${styles.badge} ${tone === 'info' ? styles.toneInfo : styles.toneWarn}`}
-      aria-hidden="true"
-      data-testid="nav-badge"
-    >
-      {count.toLocaleString('vi-VN')}
-    </span>
+    <>
+      <span className={styles.sr}>, </span>
+      <span
+        key={count}
+        className={`${styles.badge} ${tone === 'info' ? styles.toneInfo : styles.toneWarn}`}
+        data-testid="nav-badge"
+      >
+        {count.toLocaleString('vi-VN')}
+      </span>
+      <span className={styles.sr}> {suffix}</span>
+    </>
   )
 }

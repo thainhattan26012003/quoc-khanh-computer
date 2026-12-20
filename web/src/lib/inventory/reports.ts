@@ -172,7 +172,8 @@ export function missingCostText(skus: string[], max = 20): string {
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
 
-export const isDay = (v: unknown): v is string => typeof v === 'string' && DAY_RE.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v)
+/** Ngày có thật, năm từ 1900 (năm 0000 qua được Date của JS nhưng `::date` của Postgres báo lỗi → 500). */
+export const isDay = (v: unknown): v is string => typeof v === 'string' && DAY_RE.test(v) && Number(v.slice(0, 4)) >= 1900 && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v)
 
 /** Kỳ báo cáo: mặc định từ mùng 1 tháng hiện tại (giờ VN) đến hôm nay. Trả lỗi tiếng Việt khi ngày sai. */
 export function parsePeriod(from: unknown, to: unknown, now: Date): { from: string; to: string } | { error: string } {

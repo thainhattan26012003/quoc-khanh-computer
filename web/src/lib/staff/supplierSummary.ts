@@ -4,6 +4,7 @@ import type { Payload } from 'payload'
 import { dbOf } from '@/lib/inventory/ledger'
 import { vnDay, type VoucherStatus, type VoucherType } from '@/lib/inventory/voucherTypes'
 import type { VoucherListRow } from './voucherList'
+import { numOrNull } from './rows'
 
 
 /** Khối chỉ đọc "Mua hàng" trong form nhà cung cấp. Tiền là tổng cộng gồm VAT của phiếu nhập mua đã ghi sổ. */
@@ -24,7 +25,6 @@ export type SupplierSummary = {
 
 const vnDaySql = (column: string) => sql.raw(`to_char(${column} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD')`)
 const isoSql = (column: string) => sql.raw(`to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`)
-const numOrNull = (v: unknown) => (v == null ? null : Number(v))
 
 /**
  * Số liệu mua hàng của một nhà cung cấp; null khi không có nhà cung cấp đó.

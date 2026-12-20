@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { resolveRange } from '@/lib/staff/period'
+import { isRealDay, resolveRange } from '@/lib/staff/period'
 
 // 03:00 UTC = 10:00 giờ Việt Nam ngày 20/12/2026.
 const now = new Date('2026-12-20T03:00:00Z')
@@ -53,6 +53,12 @@ describe('resolveRange', () => {
     expect(resolveRange('custom', '2026-02-30', '2026-03-05', now).key).toBe('month') // ngày không có thật
     expect(resolveRange('custom', '20261201', '2026-12-05', now).key).toBe('month') // sai dạng
     expect(resolveRange('custom', ['2026-12-01'], '2026-12-05', now).key).toBe('month') // không phải chuỗi
+  })
+
+  it('tùy chọn có năm trước 1900 thì về tháng này (Postgres không nhận năm 0000)', () => {
+    expect(resolveRange('custom', '0000-01-01', '0000-01-02', now)).toMatchObject({ key: 'month', fellBack: true })
+    expect(resolveRange('custom', '1899-12-31', '1900-01-01', now)).toMatchObject({ key: 'month', fellBack: true })
+    expect(resolveRange('custom', '1900-01-01', '1900-01-05', now)).toMatchObject({ key: 'custom', fellBack: false })
   })
 
   it('tùy chọn hợp lệ: giữ ngày, kỳ trước cùng số ngày ngay trước', () => {
@@ -141,5 +147,15 @@ describe('resolveRange', () => {
     for (const k of ['today', '7d', 'last-month', 'quarter', 'year'])
       expect(resolveRange(k, undefined, undefined, now).fellBack, k).toBe(false)
     expect(resolveRange('custom', '2026-12-01', '2026-12-10', now).fellBack).toBe(false)
+  })
+})
+
+describe('isRealDay', () => {
+  it('chỉ nhận ngày có thật dạng YYYY-MM-DD, năm 1900–9999', () => {
+    for (const d of ['1900-01-01', '2026-02-28', '2028-02-29', '9999-12-31']) expect(isRealDay(d), d).toBe(true)
+    for (const d of ['0000-01-01', '1899-12-31', '2026-02-29', '2026-13-01', '2026-1-01', '20261201', '', ' 2026-12-01'])
+      expect(isRealDay(d), d).toBe(false)
+    expect(isRealDay(undefined)).toBe(false)
+    expect(isRealDay(['2026-12-01'])).toBe(false)
   })
 })

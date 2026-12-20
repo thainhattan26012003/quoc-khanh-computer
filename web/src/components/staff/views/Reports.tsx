@@ -1,11 +1,9 @@
-import { DownloadSimple } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import type { AdminViewServerProps } from 'payload'
 import { formatAdminURL } from 'payload/shared'
 import { Suspense } from 'react'
 
 import {
-  Button,
   EmptyState,
   Notice,
   PageHeader,
@@ -20,6 +18,7 @@ import { StaffView, staffCtx } from '@/lib/staff/view'
 import styles from './Reports.module.css'
 import { ProductPicker } from './reports/ProductPicker'
 import { ReportBody, type ReportTab } from './reports/ReportBody'
+import { ReportDownload } from './reports/ReportDownload'
 
 const TABS: { key: ReportTab; label: string; file: string }[] = [
   { key: 'nxt', label: 'Nhập – xuất – tồn', file: 'nhap-xuat-ton' },
@@ -27,9 +26,6 @@ const TABS: { key: ReportTab; label: string; file: string }[] = [
   { key: 'lai-gop', label: 'Lãi gộp', file: 'lai-gop' },
   { key: 'mua-vao', label: 'Mua vào (bảng kê)', file: 'bang-ke-mua-vao' },
 ]
-
-/** Ngày sớm nhất nhận từ URL: năm 0000 qua được kiểm tra ngày của JS nhưng Postgres (`::date`) báo lỗi. */
-const MIN_DAY = '1900-01-01'
 
 const qs = (o: Record<string, string | number | undefined>) =>
   new URLSearchParams(
@@ -50,8 +46,7 @@ export async function Reports(props: AdminViewServerProps) {
 
   // Liên kết cũ (/nhanh/bao-cao?from=&to=) không có `range`: hai ngày đó là kỳ tùy chọn.
   const rangeKey = sp.range ?? (sp.from || sp.to ? 'custom' : undefined)
-  const asked = resolveRange(rangeKey, sp.from, sp.to, now)
-  const range = asked.from < MIN_DAY ? resolveRange('invalid', undefined, undefined, now) : asked
+  const range = resolveRange(rangeKey, sp.from, sp.to, now)
   const custom = range.key === 'custom'
 
   const productId = sp.product && /^\d{1,9}$/.test(sp.product) ? Number(sp.product) : undefined
@@ -72,21 +67,7 @@ export async function Reports(props: AdminViewServerProps) {
 
   const extra =
     tab.key === 'the-kho' ? { product: productId } : tab.key === 'lai-gop' ? { group } : {}
-  // Thẻ kho chỉ có file khi mã có thật (mã sai thì màn hình báo "Không tìm thấy sản phẩm này.").
-  const productFound =
-    tab.key === 'the-kho' && productId !== undefined
-      ? (
-          await payload.count({
-            collection: 'products',
-            where: { id: { equals: productId } },
-            overrideAccess: true,
-          })
-        ).totalDocs > 0
-      : false
-  const download =
-    tab.key === 'the-kho' && !productFound
-      ? null
-      : `/api/stock-movements/reports/${tab.file}?${qs({ from: range.from, to: range.to, ...extra })}`
+  const download = `/api/stock-movements/reports/${tab.file}?${qs({ from: range.from, to: range.to, ...extra })}`
   const keep = {
     tab: tab.key,
     ...(tab.key === 'the-kho'
@@ -101,18 +82,13 @@ export async function Reports(props: AdminViewServerProps) {
         title="Báo cáo"
         description="Kho và lãi gộp theo kỳ. Số trên màn hình giống file Excel tải về."
         actions={
-          download && (
-            // `download` để Link không chặn cú bấm (tải file), `prefetch={false}` để không dựng file khi chưa bấm.
-            <Button
-              variant="primary"
+          <Suspense fallback={null}>
+            <ReportDownload
+              payload={payload}
               href={download}
-              download
-              prefetch={false}
-              icon={<DownloadSimple />}
-            >
-              Tải Excel
-            </Button>
-          )
+              productId={tab.key === 'the-kho' ? (productId ?? 'none') : undefined}
+            />
+          </Suspense>
         }
       />
       <Tabs

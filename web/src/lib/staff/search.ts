@@ -3,6 +3,8 @@ import type { Payload } from 'payload'
 import { stripVietnamese } from '@/lib/domain/text'
 import type { VoucherStatus, VoucherType } from '@/lib/inventory/voucherTypes'
 
+import { stripControl } from './params'
+
 /** Kết quả tìm toàn cục của bảng lệnh Ctrl+K (sản phẩm tìm tại trình duyệt từ products-index, không ở đây). */
 export type StaffSearch = {
   vouchers: { id: number; code: string; type: VoucherType; status: VoucherStatus }[]
@@ -33,10 +35,7 @@ export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`)
  * Đọc với `overrideAccess`: chỉ gọi sau khi đã kiểm người dùng đăng nhập.
  */
 export async function staffSearch(payload: Payload, q: string): Promise<StaffSearch> {
-  const term = q
-    .replace(/[\u0000-\u001f\u007f]/g, '')
-    .slice(0, MAX_LEN)
-    .trim()
+  const term = stripControl(q).slice(0, MAX_LEN).trim()
   if (term.length < 2) return { vouchers: [], orders: [], suppliers: [] }
   const phone = phoneDigits(term)
   const like = escapeLike(term)

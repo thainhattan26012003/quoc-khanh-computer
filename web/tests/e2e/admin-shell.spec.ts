@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { adminLogin } from './admin'
 
@@ -98,8 +99,10 @@ async function checkNav(page: Page) {
     await expect(nav.getByRole('heading', { name: g, exact: true })).toBeVisible()
   // 7 nhóm: Tổng quan đứng riêng ở đầu + 6 nhóm có tên.
   await expect(nav.getByRole('list')).toHaveCount(7)
+  // Mục có huy hiệu: tên là "Phiếu kho, 2 phiếu nháp". Phần ", " và " phiếu nháp" chỉ cho trình đọc màn hình (ẩn bằng
+  // position: absolute, nên khi tính tên được coi là khối và có thêm khoảng trắng: "Phiếu kho , 2 phiếu nháp").
   for (const name of NAV_ITEMS)
-    await expect(nav.getByRole('link', { name: new RegExp(`^${name}(,|$)`) })).toBeVisible()
+    await expect(nav.getByRole('link', { name: new RegExp(`^${name}( ?,|$)`) })).toBeVisible()
   // request-logs không ai được đọc: mục "Nhật ký truy cập" ẩn.
   await expect(nav.getByRole('link', { name: 'Nhật ký truy cập' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: /Xem trang khách/ })).toHaveAttribute(
@@ -117,7 +120,19 @@ async function checkNav(page: Page) {
   await expect(vouchers.getByTestId('nav-badge')).toHaveText(
     todo.draftVouchers.toLocaleString('vi-VN'),
   )
-  await expect(vouchers).toHaveAccessibleName(`Phiếu kho, ${todo.draftVouchers} phiếu nháp`)
+  await expect(vouchers).toHaveAccessibleName(new RegExp(`^Phiếu kho ?, ${todo.draftVouchers} phiếu nháp$`))
+  // axe trên cả menu (huy hiệu đã hiện, hết hoạt ảnh mờ dần): không lỗi nghiêm trọng, kể cả
+  // label-content-name-mismatch (số nhìn thấy phải nằm trong tên liên kết) và tương phản huy hiệu.
+  await vouchers
+    .getByTestId('nav-badge')
+    .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+  const axe = await new AxeBuilder({ page })
+    .include('aside:has(nav[aria-label="Quản trị"])')
+    // Luật thử nghiệm của axe, mặc định tắt: bật để kiểm tên liên kết có huy hiệu.
+    .options({ rules: { 'label-content-name-mismatch': { enabled: true } } })
+    .analyze()
+  const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+  expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
 
   // Màn hình tạm có khung quản trị và tiêu đề.
   await expect(page.getByRole('heading', { level: 1, name: 'Phiếu kho' })).toBeVisible()
@@ -175,4 +190,30 @@ test('điện thoại 390px: mở menu bằng nút, bấm một mục thì menu 
   await expect(page.getByRole('heading', { level: 1, name: 'Tồn kho' })).toBeVisible()
   // Trang không cuộn ngang.
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+// Tham số URL bẩn không bao giờ làm màn hình lỗi: NUL trong chữ, năm 0000, trang âm, id sai dạng (staffCtx bỏ ký tự
+// điều khiển, period.isRealDay chặn năm trước 1900). Lỗi trong phần tải dưới Suspense không đổi mã HTTP (đã gửi 200),
+// nên kiểm thêm: phần thân tải xong (hết "Đang tải…"), đúng tiêu đề, không có trang lỗi của Next.
+const DIRTY = 'q=%00&from=0000-01-01&to=0000-01-02&range=custom&page=-1&product=abc&code=%00&type=%00'
+const DIRTY_SCREENS: [string, string][] = [
+  ...STAFF_SCREENS.filter(([url]) => !url.includes('?') && !url.includes('999')),
+  ['/admin/kho/phieu/moi', 'Tạo phiếu kho'],
+  ['/admin/bao-cao?tab=the-kho', 'Báo cáo'],
+  ['/admin/bao-cao?tab=lai-gop', 'Báo cáo'],
+  ['/admin/bao-cao?tab=mua-vao', 'Báo cáo'],
+]
+
+test('tham số URL bẩn: mọi màn hình vẫn mở, không lỗi 500', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await adminLogin(page)
+  for (const [path, title] of DIRTY_SCREENS) {
+    const url = `${path}${path.includes('?') ? '&' : '?'}${DIRTY}`
+    const res = await page.goto(url)
+    expect(res?.status(), url).toBe(200)
+    await expect(page.getByRole('heading', { level: 1 }), url).toHaveText(title)
+    await expect(page.getByText('Đang tải…'), url).toHaveCount(0)
+    await expect(page.getByText(/Application error|server-side exception/), url).toHaveCount(0)
+  }
 })

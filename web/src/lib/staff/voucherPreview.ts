@@ -4,6 +4,8 @@ import type { PayloadRequest } from 'payload'
 import { dbOf, readLockedDay } from '@/lib/inventory/ledger'
 import { roundVnd } from '@/lib/inventory/valuation'
 import { VOUCHER_TYPES, vnDay, voucherProblems, type VoucherType } from '@/lib/inventory/voucherTypes'
+import { dmy } from './period'
+import { idOf, type Ref } from './rows'
 
 /**
  * Xem trước ghi sổ cho hộp thoại xác nhận (kế hoạch mục 5.3). Ước tính từ tồn hiện tại: in → +qty; out → −qty;
@@ -18,11 +20,8 @@ export type VoucherPreview = {
   totals: { products: number; qtyIn: number; qtyOut: number; valueChange: number | null }
 }
 
-type Ref = number | { id: number } | null | undefined
 type Line = { product: number; qty: number | null; unitCost: number | null }
 
-const idOf = (ref: Ref): number | null => (ref == null ? null : typeof ref === 'object' ? ref.id : ref)
-const dmy = (day: string) => day.split('-').reverse().join('/')
 
 /**
  * Phiếu trả nhà cung cấp để trống đơn giá thì lúc ghi sổ lấy giá của phiếu nhập gốc (vouchers.ts `fillReturnCosts`):

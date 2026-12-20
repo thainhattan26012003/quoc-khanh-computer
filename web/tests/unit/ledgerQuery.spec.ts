@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { MOVEMENT_LABEL } from '@/lib/inventory/reports'
-import { cleanText, LEDGER_REASONS, ledgerRange, parseLedgerExport, parseLedgerFilters } from '@/lib/staff/ledgerList'
+import { LEDGER_REASONS, ledgerRange, parseLedgerExport, parseLedgerFilters } from '@/lib/staff/ledgerList'
 
 // 21/12/2026 10:00 giờ Việt Nam.
 const NOW = new Date('2026-12-21T03:00:00.000Z')
@@ -35,13 +35,6 @@ describe('parseLedgerFilters', () => {
   })
 })
 
-describe('cleanText', () => {
-  it('bỏ ký tự điều khiển, cắt khoảng trắng hai đầu; không phải chuỗi thì rỗng', () => {
-    expect(cleanText('\u0000 a\tb \u007f')).toBe('ab')
-    expect(cleanText(undefined)).toBe('')
-    expect(cleanText(42)).toBe('')
-  })
-})
 
 describe('ledgerRange', () => {
   it('mặc định tháng này, không cảnh báo', () => {

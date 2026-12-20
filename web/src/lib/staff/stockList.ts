@@ -4,12 +4,20 @@ import type { Payload } from 'payload'
 import { stripVietnamese } from '@/lib/domain/text'
 import { dbOf } from '@/lib/inventory/ledger'
 
+import { cleanText, first } from './params'
+import { isoOf, type Row } from './rows'
+
 /** "Tồn lâu": có tồn mà 90 ngày không xuất và không nhập (chủ chốt 90 ngày). */
 export const SLOW_DAYS = 90
 /** Ngưỡng sắp hết khi mã chưa đặt riêng: như loadTodo (huy hiệu menu) và giá trị mặc định của trường. */
 export const DEFAULT_LOW_STOCK = 3
 export const STOCK_PAGE_SIZE = 50
-const SOLD_DAYS = 30
+/** "Bán 30 ngày": dùng cho Đủ bán ở Tồn kho, Cần nhập hàng ở Tổng quan, khối Tồn kho của sản phẩm. */
+export const SOLD_DAYS = 30
+/** Lý do dòng sổ của "bán 30 ngày": −Σ đổi của các dòng này là số bán trừ số hoàn (hủy đơn, khách trả). */
+export const SOLD_REASONS_SQL = sql.raw(`('sale', 'cancel_restore', 'customer_return')`)
+/** Mốc đầu của "bán 30 ngày", ISO UTC. */
+export const soldSince = (now: Date) => new Date(now.getTime() - SOLD_DAYS * DAY_MS).toISOString()
 const DAY_MS = 86400_000
 
 export type StockFilter = 'all' | 'low' | 'out' | 'negative' | 'slow' | 'no-cost'
@@ -68,8 +76,6 @@ export function daysLeft(qty: number, sold30: number): number | null {
   return Math.floor((qty * SOLD_DAYS) / sold30)
 }
 
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
-
 /** Tham số URL của màn Tồn kho và của file xuất. Giá trị lạ rơi về mặc định, không bao giờ lỗi. */
 export function parseStockQuery(sp: Record<string, string | string[] | undefined>): StockQuery {
   const str = (k: string) => {
@@ -80,11 +86,7 @@ export function parseStockQuery(sp: Record<string, string | string[] | undefined
   const sort = str('sort')
   const page = str('page')
   const category = str('category')
-  // Bỏ ký tự điều khiển (NUL làm Postgres lỗi "invalid byte sequence") trước khi cắt khoảng trắng.
-  const q = str('q')
-    ?.replace(/[\u0000-\u001f\u007f]/g, '')
-    .trim()
-    .slice(0, 60)
+  const q = cleanText(str('q')).slice(0, 60)
   const out: StockQuery = {
     filter: (STOCK_FILTERS as readonly string[]).includes(filter ?? '') ? (filter as StockFilter) : 'all',
     sort: (STOCK_SORTS as readonly string[]).includes(sort ?? '') ? (sort as StockSort) : 'sku',
@@ -97,9 +99,7 @@ export function parseStockQuery(sp: Record<string, string | string[] | undefined
   return out
 }
 
-type Row = Record<string, unknown>
 const num = (v: unknown) => (v == null ? 0 : Number(v))
-const isoOf = (column: string) => sql.raw(`to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`)
 type Db = Awaited<ReturnType<typeof dbOf>>
 
 /**
@@ -145,7 +145,7 @@ const SORT_SQL: Record<StockSort, string> = {
  * giống hệt loadTodo (src/lib/staff/todo.ts) để số trên tab khớp huy hiệu menu khi không tìm.
  */
 function flaggedCte(where: SQL, now: Date): SQL {
-  const since30 = new Date(now.getTime() - SOLD_DAYS * DAY_MS).toISOString()
+  const since30 = soldSince(now)
   const since90 = new Date(now.getTime() - SLOW_DAYS * DAY_MS).toISOString()
   // Nhập = dòng sổ làm tồn tăng, xuất = dòng làm tồn giảm (gồm bán, xuất hủy, trả nhà cung cấp, kiểm kê thiếu).
   // Bán 30 ngày = −Σ đổi của sale, cancel_restore, customer_return: số bán trừ số hoàn; hoàn nhiều hơn bán thì 0.
@@ -155,7 +155,7 @@ function flaggedCte(where: SQL, now: Date): SQL {
              max(m.occurred_at) FILTER (WHERE m.qty_change > 0) AS last_in,
              max(m.occurred_at) FILTER (WHERE m.qty_change < 0) AS last_out,
              COALESCE(-sum(m.qty_change) FILTER (
-               WHERE m.reason IN ('sale', 'cancel_restore', 'customer_return') AND m.occurred_at >= ${since30}::timestamptz
+               WHERE m.reason IN ${SOLD_REASONS_SQL} AND m.occurred_at >= ${since30}::timestamptz
              ), 0) AS sold30
       FROM stock_movements m
       WHERE m.cancelled IS NOT TRUE

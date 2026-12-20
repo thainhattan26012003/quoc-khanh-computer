@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/staff/ui/PageHeader'
 import { VoucherTypeChip } from '@/components/staff/ui/VoucherTypeChip'
 import { readVatRows, vatRateOn } from '@/lib/inventory/vat'
 import { VOUCHER_TYPES, vnDay, type VoucherType } from '@/lib/inventory/voucherTypes'
+import { cleanText } from '@/lib/staff/params'
 import type { StaffCtx } from '@/lib/staff/view'
 import { loadVoucherDoc } from '@/lib/staff/voucherDoc'
 
@@ -15,18 +16,17 @@ import { VoucherEditor } from './VoucherEditor'
 import styles from './VoucherEditor.module.css'
 
 const ID = /^\d{1,9}$/
-const clean = (v: string | undefined) => (v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim()
 
 /** `type` lạ thì null (trang hỏi lại loại phiếu, không lỗi 500). */
 export function parseVoucherType(raw: string | undefined): VoucherType | null {
-  const v = clean(raw)
+  const v = cleanText(raw)
   return Object.hasOwn(VOUCHER_TYPES, v) ? (v as VoucherType) : null
 }
 
 /** `?products=1,2,3` (từ Tồn kho): chỉ nhận id 1–9 chữ số, bỏ trùng, tối đa 500 mã. */
 export function parseProductIds(raw: string | undefined): number[] {
   const out: number[] = []
-  for (const part of clean(raw).split(',')) {
+  for (const part of cleanText(raw).split(',')) {
     const p = part.trim()
     if (!ID.test(p) || Number(p) <= 0) continue
     const n = Number(p)
@@ -88,5 +88,5 @@ export async function VoucherDocBody({ ctx, req }: { ctx: StaffCtx; req: Payload
       </div>
     )
   }
-  return <VoucherEditor key={doc.id} doc={doc} type={doc.type} today={today} defaultVat={defaultVat} prefillIds={[]} copied={clean(ctx.sp.chep) === '1'} justPosted={clean(ctx.sp['da-ghi-so']) === '1'} />
+  return <VoucherEditor key={doc.id} doc={doc} type={doc.type} today={today} defaultVat={defaultVat} prefillIds={[]} copied={cleanText(ctx.sp.chep) === '1'} justPosted={cleanText(ctx.sp['da-ghi-so']) === '1'} />
 }

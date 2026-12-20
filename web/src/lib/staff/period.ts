@@ -41,13 +41,18 @@ function monthStart(day: string, offset = 0): string {
   return fromMs(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + offset, 1))
 }
 const monthEnd = (day: string) => addDays(monthStart(day, 1), -1)
-const dmy = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`
+/** Ngày `YYYY-MM-DD` → `DD/MM/YYYY`. */
+export const dmy = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`
 
-/** Chuỗi `YYYY-MM-DD` là ngày có thật (không nhận 2026-02-30). */
-function isRealDay(v: unknown): v is string {
+/**
+ * Chuỗi `YYYY-MM-DD` là ngày có thật (không nhận 2026-02-30), năm 1900–9999: năm 0000 làm `::date` của Postgres lỗi,
+ * nên mọi ngày lấy từ URL đi qua hàm này trước khi vào SQL.
+ */
+export function isRealDay(v: unknown): v is string {
   return (
     typeof v === 'string' &&
     /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+    Number(v.slice(0, 4)) >= 1900 &&
     !Number.isNaN(toMs(v)) &&
     fromMs(toMs(v)) === v
   )

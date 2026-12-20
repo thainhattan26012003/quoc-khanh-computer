@@ -2,8 +2,10 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
 import { dbOf } from '@/lib/inventory/ledger'
+
 import { LEDGER_REASONS, type LedgerListRow } from './ledgerList'
-import { daysLeft } from './stockList'
+import { isoOf, numOrNull, strOrNull } from './rows'
+import { daysLeft, SOLD_REASONS_SQL, soldSince } from './stockList'
 
 /** Khối chỉ đọc "Tồn kho" trong form sản phẩm. */
 export type ProductStock = {
@@ -18,13 +20,7 @@ export type ProductStock = {
   recent: LedgerListRow[]
 }
 
-const SOLD_DAYS = 30
-const DAY_MS = 86400_000
-
 const num = (v: unknown) => Number(v ?? 0)
-const numOrNull = (v: unknown) => (v == null ? null : Number(v))
-const strOrNull = (v: unknown) => (v == null || v === '' ? null : String(v))
-const isoSql = (column: string) => sql.raw(`to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`)
 
 /**
  * Tồn, giá vốn và sổ kho gần đây của một sản phẩm; null khi không có sản phẩm đó.
@@ -32,16 +28,16 @@ const isoSql = (column: string) => sql.raw(`to_char(${column} AT TIME ZONE 'UTC'
  */
 export async function loadProductStock(payload: Payload, productId: number, now: Date): Promise<ProductStock | null> {
   const db = await dbOf({ payload })
-  const since = new Date(now.getTime() - SOLD_DAYS * DAY_MS).toISOString()
+  const since = soldSince(now)
   const [product, sold, moves] = await Promise.all([
     db.execute(sql`SELECT stock_qty, avg_cost, stock_value FROM products WHERE id = ${productId}`),
     db.execute(sql`
       SELECT COALESCE(SUM(qty_change), 0) AS net
       FROM stock_movements
-      WHERE product_id = ${productId} AND reason IN ('sale', 'cancel_restore', 'customer_return')
+      WHERE product_id = ${productId} AND reason IN ${SOLD_REASONS_SQL}
         AND cancelled IS NOT TRUE AND occurred_at >= ${since}`),
     db.execute(sql`
-      SELECT m.id, ${isoSql('m.occurred_at')} AS occurred_iso, m.product_id, p.sku, p.name, m.reason, m.qty_change,
+      SELECT m.id, ${isoOf('m.occurred_at')} AS occurred_iso, m.product_id, p.sku, p.name, m.reason, m.qty_change,
              m.unit_cost, m.value_change, m.qty_after, m.value_after, m.cancelled, m.note,
              COALESCE(NULLIF(u.name, ''), u.email) AS who,
              m.voucher_id, v.code AS voucher_code, m.order_id, o.code AS order_code

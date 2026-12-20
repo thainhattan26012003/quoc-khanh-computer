@@ -9,6 +9,8 @@ import { VOUCHER_TYPES, vnDay, type VoucherType } from '@/lib/inventory/voucherT
 
 import type { ResolvedRange } from './period'
 import { loadTodo, type Todo } from './todo'
+import type { Row } from './rows'
+import { daysLeft, DEFAULT_LOW_STOCK, SOLD_REASONS_SQL, soldSince } from './stockList'
 
 /** Một chỉ số theo kỳ. `deltaPct` = (value − prev) / |prev|; kỳ trước bằng 0 thì null. */
 export type Kpi = { value: number; prev: number; deltaPct: number | null }
@@ -67,7 +69,6 @@ export type Overview = {
 const DAY_MS = 86400_000
 /** Đơn tính doanh thu: như Tổng quan cũ (lib/admin/dashboard.ts). */
 const COUNTED = ['confirmed', 'shipping', 'completed']
-const DEFAULT_LOW_STOCK = 3
 /** Kỳ dài hơn số ngày này thì chuỗi biểu đồ gộp theo tháng. */
 const MONTHLY_AFTER_DAYS = 62
 const RESTOCK_MAX = 8
@@ -76,7 +77,6 @@ const CATEGORY_MAX = 6
 const ACTIVITY_MAX = 10
 export const OTHER_CATEGORY = 'Khác'
 
-type Row = Record<string, unknown>
 const n = (v: unknown) => (v == null ? 0 : Number(v))
 const z = (x: number) => x + 0
 
@@ -163,7 +163,7 @@ async function loadProducts(
   now: Date,
 ): Promise<{ products: ProductRow[]; sold30: Map<number, number> }> {
   const db = await dbOf({ payload })
-  const since = new Date(now.getTime() - 30 * DAY_MS).toISOString()
+  const since = soldSince(now)
   const [p, s] = await Promise.all([
     db.execute(sql`
       SELECT p.id, p.sku, p.name, p.stock_qty, p.stock_value, p.low_stock_threshold, c.name AS category
@@ -171,7 +171,7 @@ async function loadProducts(
     // Bán 30 ngày: bán trừ hoàn đơn hủy và khách trả, bỏ dòng đã hủy (như Tồn kho).
     db.execute(sql`
       SELECT product_id, -SUM(qty_change) AS sold FROM stock_movements
-      WHERE cancelled IS NOT TRUE AND reason IN ('sale', 'cancel_restore', 'customer_return')
+      WHERE cancelled IS NOT TRUE AND reason IN ${SOLD_REASONS_SQL}
         AND occurred_at >= ${since}::timestamptz
       GROUP BY product_id`),
   ])
@@ -186,13 +186,6 @@ async function loadProducts(
   }))
   const sold30 = new Map((s.rows as Row[]).map((r) => [n(r.product_id), n(r.sold)]))
   return { products, sold30 }
-}
-
-/** Số ngày đủ bán: tồn ÷ (bán 30 ngày ÷ 30), làm tròn xuống. Hết hoặc âm → 0; không bán → null. */
-function daysLeftOf(qty: number, sold30: number): number | null {
-  if (qty <= 0) return 0
-  if (sold30 <= 0) return null
-  return Math.floor(qty / (sold30 / 30))
 }
 
 type RestockRow = Overview['restock'][number]
@@ -370,7 +363,7 @@ export async function loadOverview(
         name: p.name,
         stockQty: p.stockQty,
         sold30: sold,
-        daysLeft: daysLeftOf(p.stockQty, sold),
+        daysLeft: daysLeft(p.stockQty, sold),
       }
     })
     .sort(restockOrder)

@@ -2,8 +2,9 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
 import { dbOf } from '@/lib/inventory/ledger'
-import { VOUCHER_TYPES, vnDay, type VoucherStatus, type VoucherType } from '@/lib/inventory/voucherTypes'
-import type { LedgerListRow } from './ledgerList'
+import { vnDay, type VoucherStatus, type VoucherType } from '@/lib/inventory/voucherTypes'
+import { LEDGER_REASONS, type LedgerListRow } from './ledgerList'
+import { idOf, isoOf, numOrNull, strOrNull, type Ref, type Row } from './rows'
 
 /** Một dòng phiếu kèm SKU, tên và tồn, giá vốn hiện tại của sản phẩm (cột "Tồn", gợi ý trong trình soạn). */
 export type VoucherDocLine = {
@@ -48,21 +49,12 @@ export type VoucherDoc = {
   movements: VoucherMovementRow[]
 }
 
-type Row = Record<string, unknown>
-type Ref = number | { id: number } | null | undefined
 
-const idOf = (ref: Ref): number | null => (ref == null ? null : typeof ref === 'object' ? ref.id : ref)
 const num = (v: unknown) => Number(v)
-const numOrNull = (v: unknown) => (v == null ? null : Number(v))
-const strOrNull = (v: unknown) => (v == null || v === '' ? null : String(v))
 const dayOrNull = (v: unknown) => (v == null || v === '' ? null : vnDay(String(v)))
-const isoOf = (column: string) => sql.raw(`to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`)
 
 /** Tên hiển thị của người dùng: tên, không có thì email. */
 const whoSql = (alias: string) => sql.raw(`COALESCE(NULLIF(${alias}.name, ''), ${alias}.email)`)
-
-/** Nhãn lý do của dòng sổ kho: dòng của phiếu mang đúng loại phiếu (`VOUCHER_TYPES[type].kind`). */
-const REASON_LABEL: Record<string, string> = Object.fromEntries(Object.values(VOUCHER_TYPES).map((t) => [t.kind, t.label]))
 
 /**
  * Một phiếu cho trình soạn và màn hình xem phiếu. null khi không có phiếu đó.
@@ -158,7 +150,7 @@ export async function loadVoucherDoc(payload: Payload, id: number): Promise<Vouc
     sku: String(m.sku),
     name: String(m.name),
     reason: String(m.reason),
-    reasonLabel: REASON_LABEL[String(m.reason)] ?? String(m.reason),
+    reasonLabel: LEDGER_REASONS[String(m.reason)] ?? String(m.reason),
     qtyChange: num(m.qty_change),
     unitCost: numOrNull(m.unit_cost),
     valueChange: numOrNull(m.value_change),

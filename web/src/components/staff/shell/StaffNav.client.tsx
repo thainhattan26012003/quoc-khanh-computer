@@ -75,15 +75,11 @@ export type NavGroup = { label: string | null; items: NavItem[] }
 
 const BADGES: Record<
   BadgeKey,
-  { tone: BadgeTone; count: (t: Todo) => number; spoken: (n: number) => string }
+  { tone: BadgeTone; count: (t: Todo) => number; suffix: string }
 > = {
-  newOrders: { tone: 'info', count: (t) => t.newOrders, spoken: (n) => `${n} đơn mới` },
-  draftVouchers: { tone: 'warn', count: (t) => t.draftVouchers, spoken: (n) => `${n} phiếu nháp` },
-  stockAlerts: {
-    tone: 'warn',
-    count: (t) => t.lowStock + t.outOfStock,
-    spoken: (n) => `${n} mã sắp hết hoặc hết hàng`,
-  },
+  newOrders: { tone: 'info', count: (t) => t.newOrders, suffix: 'đơn mới' },
+  draftVouchers: { tone: 'warn', count: (t) => t.draftVouchers, suffix: 'phiếu nháp' },
+  stockAlerts: { tone: 'warn', count: (t) => t.lowStock + t.outOfStock, suffix: 'mã sắp hết hoặc hết hàng' },
 }
 
 /** Dưới mốc này menu là ngăn kéo (kế hoạch mục 4.6); từ mốc này trở lên menu luôn hiện. */
@@ -257,16 +253,12 @@ export function StaffNavClient({
                           href={item.href}
                           className={styles.item}
                           aria-current={active ? 'page' : undefined}
-                          // Có huy hiệu: tên đọc liền một câu "Đơn hàng, 3 đơn mới" (số trên huy hiệu là aria-hidden).
-                          aria-label={
-                            badge && count > 0 ? `${item.label}, ${badge.spoken(count)}` : undefined
-                          }
                           onClick={closeDrawer}
                           prefetch={false}
                         >
                           <ItemIcon size={20} className={styles.icon} aria-hidden="true" />
                           <span className={styles.label}>{item.label}</span>
-                          {badge && count > 0 && <NavBadge count={count} tone={badge.tone} />}
+                          {badge && count > 0 && <NavBadge count={count} tone={badge.tone} suffix={badge.suffix} />}
                         </Link>
                       </li>
                     )

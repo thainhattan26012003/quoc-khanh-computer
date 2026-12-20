@@ -114,17 +114,6 @@ export function navGroupsFor(
   })).filter((g) => g.items.length > 0)
 }
 
-/**
- * Khung lưới của trang (template-default của Payload, không có biến riêng cho việc này): menu rộng 248px luôn đứng
- * cạnh nội dung từ 1024px, nút thu/mở menu của Payload ở màn hình rộng bị ẩn; dưới 1024px menu là ngăn kéo nằm đè
- * (position: fixed, ra khỏi lưới) nên lưới chỉ còn một cột cho nội dung. Payload đặt style trong @layer payload-default nên luật không thuộc layer này thắng.
- */
-const FRAME_CSS = [
-  ':root{--nav-width:248px}',
-  '@media (max-width:1023px){.template-default{grid-template-columns:minmax(0,1fr)}}',
-  '@media (min-width:1024px){.template-default{grid-template-columns:var(--nav-width) minmax(0,1fr)}.template-default__nav-toggler-wrapper{display:none}}',
-].join('')
-
 type Props = ServerProps & { permissions?: SanitizedPermissions }
 
 /**
@@ -145,25 +134,19 @@ export function StaffNav(props: Props) {
 
   const name = (typeof user?.name === 'string' && user.name.trim()) || user?.email || ''
   return (
-    <>
-      {/* href + precedence: React đưa thẻ style lên <head> một lần, không lặp khi đổi trang. */}
-      <style href="qk-staff-frame" precedence="default">
-        {FRAME_CSS}
-      </style>
-      <StaffNavClient
-        groups={navGroupsFor(permissions, routes.admin)}
-        adminRoute={routes.admin}
-        logoutHref={formatAdminURL({
-          adminRoute: routes.admin,
-          path: admin.routes.logout as `/${string}`,
-        })}
-        userName={name}
-        beforeNav={render(beforeNav)}
-        beforeNavLinks={render(beforeNavLinks)}
-        afterNavLinks={render(afterNavLinks)}
-        afterNav={render(afterNav)}
-        logoutButton={render(logout?.Button)}
-      />
-    </>
+    <StaffNavClient
+      groups={navGroupsFor(permissions, routes.admin)}
+      adminRoute={routes.admin}
+      logoutHref={formatAdminURL({
+        adminRoute: routes.admin,
+        path: admin.routes.logout as `/${string}`,
+      })}
+      userName={name}
+      beforeNav={render(beforeNav)}
+      beforeNavLinks={render(beforeNavLinks)}
+      afterNavLinks={render(afterNavLinks)}
+      afterNav={render(afterNav)}
+      logoutButton={render(logout?.Button)}
+    />
   )
 }

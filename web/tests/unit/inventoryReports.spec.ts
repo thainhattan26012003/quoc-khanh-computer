@@ -125,6 +125,7 @@ describe('missingCost and parsePeriod', () => {
     expect(parsePeriod('2026-12-05', '2026-12-06', now)).toEqual({ from: '2026-12-05', to: '2026-12-06' })
     expect(parsePeriod('2026-13-05', undefined, now)).toHaveProperty('error')
     expect(parsePeriod('2026-12-09', '2026-12-08', now)).toHaveProperty('error')
+    expect(parsePeriod('0000-01-01', '0000-01-02', now)).toHaveProperty('error') // Postgres không nhận năm 0000
   })
 })
 

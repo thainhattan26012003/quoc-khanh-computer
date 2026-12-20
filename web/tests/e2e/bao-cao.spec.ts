@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { adminLogin } from './admin'
+import { one } from './settled'
 
 const RUN = Date.now().toString(36)
 
@@ -96,7 +97,6 @@ test('bad URL values fall back to defaults with a warning, never a server error'
     '/admin/bao-cao?range=custom&from=0000-01-01&to=0000-01-02',
     '/admin/bao-cao?from=0000-01-01&to=0000-01-02',
     '/admin/bao-cao?range=custom&from=2026-13-40&to=x',
-    '/admin/bao-cao?range=%00',
   ]
   for (const url of cases) {
     const res = await page.goto(url)
@@ -107,9 +107,15 @@ test('bad URL values fall back to defaults with a warning, never a server error'
       `/api/stock-movements/reports/nhap-xuat-ton?${thisMonth}`,
     )
   }
+  // staffCtx bỏ ký tự điều khiển ở mọi tham số: chỉ có NUL thì như không có tham số (tháng này, chưa chọn mã), không cảnh báo.
+  await page.goto('/admin/bao-cao?range=%00')
+  await expect(page.getByRole('link', { name: 'Tải Excel' })).toHaveAttribute('href', `/api/stock-movements/reports/nhap-xuat-ton?${thisMonth}`)
+  await expect(page.getByText('Kỳ xem không hợp lệ')).toHaveCount(0)
+  await page.goto('/admin/bao-cao?tab=the-kho&product=%00')
+  await expect(page.getByText('Chọn một sản phẩm để xem thẻ kho')).toBeVisible()
+  await expect(page.getByText('Mã sản phẩm trên đường dẫn không hợp lệ')).toHaveCount(0)
   for (const url of [
     '/admin/bao-cao?tab=the-kho&product=abc',
-    '/admin/bao-cao?tab=the-kho&product=%00',
     '/admin/bao-cao?tab=the-kho&product=9999999999',
   ]) {
     const res = await page.goto(url)
@@ -119,9 +125,9 @@ test('bad URL values fall back to defaults with a warning, never a server error'
   }
   // A well-formed id with no product: a clear message and no Excel file to download.
   await page.goto('/admin/bao-cao?tab=the-kho&product=999999999')
-  // While the Suspense body streams in, React briefly holds a hidden copy: match the visible one.
+  // While the Suspense body streams in, React briefly holds a hidden copy: wait for the single settled one.
   await expect(
-    page.getByText('Không tìm thấy sản phẩm này.').filter({ visible: true }),
+    await one(page.getByText('Không tìm thấy sản phẩm này.')),
   ).toBeVisible()
   await expect(page.getByRole('link', { name: 'Tải Excel' })).toHaveCount(0)
   const res = await page.goto('/admin/bao-cao?tab=%00&group=%00&product=%00')

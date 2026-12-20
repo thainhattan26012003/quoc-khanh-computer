@@ -5,6 +5,9 @@ import type { Payload } from 'payload'
 import { dbOf } from '@/lib/inventory/ledger'
 import { PRICED_TYPES, VOUCHER_STATUS_LABEL, VOUCHER_TYPES, type VoucherStatus, type VoucherType } from '@/lib/inventory/voucherTypes'
 
+import { cleanText, first } from './params'
+import { isRealDay } from './period'
+
 export type VoucherQuery = {
   status: VoucherStatus | 'all'
   type?: VoucherType
@@ -40,14 +43,8 @@ const Q_MAX = 60
 const PARTY_MAX = 60
 const LIST_PATH = '/admin/kho/phieu'
 
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
 
-/** Chuỗi `YYYY-MM-DD` là ngày có thật (không nhận 2026-02-30), năm 1900–9999 (năm 0000 làm `::date` của Postgres lỗi). */
-function realDay(v: string | undefined): string | undefined {
-  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v) || Number(v.slice(0, 4)) < 1900) return undefined
-  const t = Date.parse(`${v}T00:00:00Z`)
-  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v ? v : undefined
-}
+const realDay = (v: string | undefined) => (isRealDay(v) ? v : undefined)
 
 const isStatus = (v: string | undefined): v is VoucherStatus => v != null && Object.hasOwn(VOUCHER_STATUS_LABEL, v)
 const isType = (v: string | undefined): v is VoucherType => v != null && Object.hasOwn(VOUCHER_TYPES, v)
@@ -58,8 +55,7 @@ export function parseVoucherQuery(sp: Record<string, string | string[] | undefin
   const type = first(sp.type)
   const supplier = first(sp.supplier)
   const page = first(sp.page)
-  // Ký tự điều khiển (NUL làm ILIKE lỗi mã hóa UTF8) bị bỏ trước khi cắt khoảng trắng.
-  const q = first(sp.q)?.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, Q_MAX)
+  const q = cleanText(first(sp.q)).slice(0, Q_MAX)
   return {
     status: isStatus(status) ? status : 'all',
     type: isType(type) ? type : undefined,
