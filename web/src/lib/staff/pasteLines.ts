@@ -1,4 +1,5 @@
 // Hàm thuần, chạy được ở trình duyệt: hộp thoại "Dán từ Excel" của trình soạn phiếu (kế hoạch mục 4.7c, 5.2).
+import { stripVietnamese } from '@/lib/domain/text'
 import { PRICED_TYPES, VOUCHER_TYPES, type VoucherType } from '@/lib/inventory/voucherTypes'
 
 import type { ProductIndexItem } from './productIndex'
@@ -22,10 +23,14 @@ export function parseVnNumber(raw: string): number {
 /** Ô của một dòng: tách bằng tab; dòng không có tab thì tách bằng từ 2 dấu cách trở lên. */
 const cellsOf = (line: string) => (line.includes('\t') ? line.split('\t') : line.trim().split(/ {2,}/)).map((c) => c.trim())
 
-const isHeader = (cells: string[]) => /^(mã\s*)?sku$/i.test(cells[0] ?? '')
+/** Dòng tiêu đề chép từ Excel: ô đầu có chữ "sku" (vd. "Mã SKU (bắt buộc)") hoặc là "Mã hàng"; không phân biệt hoa thường, dấu. */
+const isHeader = (cells: string[]) => {
+  const first = stripVietnamese(cells[0] ?? '').replace(/\s+/g, ' ').trim()
+  return first.includes('sku') || first === 'ma hang'
+}
 
 /**
- * Mỗi dòng: SKU, số lượng, [đơn giá]. Bỏ dòng trống và dòng tiêu đề (ô đầu là "SKU").
+ * Mỗi dòng: SKU, số lượng, [đơn giá]. Bỏ dòng trống và dòng tiêu đề (ô đầu có chữ "SKU" hoặc là "Mã hàng").
  * Số dòng trong lỗi là số dòng của văn bản dán (tính cả dòng trống và tiêu đề), như người dùng thấy trong Excel.
  * Thứ tự kiểm một dòng: SKU có trong danh mục → số lượng → đơn giá (loại cần giá) → SKU đã có ở dòng trước.
  */

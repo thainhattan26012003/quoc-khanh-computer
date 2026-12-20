@@ -69,6 +69,8 @@ export async function VoucherListBody({ ctx }: { ctx: StaffCtx }) {
 
   return (
     <>
+      {/* Trình soạn phiếu (T7) về đây sau khi xóa phiếu nháp. Giá trị cố định, không in lại chữ trên URL. */}
+      {ctx.sp['da-xoa'] === '1' && <Notice tone="ok">Đã xóa phiếu nháp.</Notice>}
       <Tabs
         label="Trạng thái phiếu"
         active={q.status}

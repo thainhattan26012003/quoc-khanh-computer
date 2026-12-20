@@ -24,7 +24,8 @@ export const InventoryVouchers: CollectionConfig = {
   disableDuplicate: true,
   // Posting, cancelling and copying go through the voucher service (src/lib/inventory/vouchers.ts).
   endpoints: [voucherPostEndpoint, voucherCancelEndpoint, voucherCopyEndpoint, voucherTemplateEndpoint, voucherImportEndpoint],
-  admin: { group: 'Kho', useAsTitle: 'code', defaultColumns: ['code', 'type', 'docDate', 'status', 'supplier', 'total'] },
+  // Ẩn khỏi giao diện Payload (T7): soạn và xem phiếu ở /admin/kho/phieu. REST và Local API không đổi.
+  admin: { hidden: true, group: 'Kho', useAsTitle: 'code', defaultColumns: ['code', 'type', 'docDate', 'status', 'supplier', 'total'] },
   access: { read: loggedIn, create: loggedIn, update: draftsOnly, delete: draftsOnly },
   hooks: {
     beforeOperation: [lockRowsBeforeWrite('inventory_vouchers')],

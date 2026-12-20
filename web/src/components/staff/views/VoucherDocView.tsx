@@ -1,15 +1,19 @@
 import type { AdminViewServerProps } from 'payload'
+import { Suspense } from 'react'
 
-import { EmptyState, PageHeader } from '@/components/staff/ui'
+import { Skeleton } from '@/components/staff/ui'
 import { StaffView, staffCtx } from '@/lib/staff/view'
 
-/** Phiếu kho, tạo/sửa/xem (`/admin/kho/phieu/moi?type=…`, `/admin/kho/phieu/:id`). Thân tạm (T3): task sau viết màn hình thật, giữ tên export. */
+import { VoucherDocBody } from './voucher/VoucherDocBody'
+
+/** Phiếu kho, tạo/sửa/xem (`/admin/kho/phieu/moi?type=…`, `/admin/kho/phieu/:id`): trình soạn phiếu nháp, phiếu đã ghi sổ chỉ đọc. */
 export async function VoucherDocView(props: AdminViewServerProps) {
-  await staffCtx(props)
+  const ctx = await staffCtx(props)
   return (
     <StaffView props={props} title="Phiếu kho">
-      <PageHeader title="Phiếu kho" />
-      <EmptyState title="Đang xây dựng" body="Màn hình này sẽ có trong bản cập nhật tới." />
+      <Suspense fallback={<Skeleton rows={8} />}>
+        <VoucherDocBody ctx={ctx} req={props.initPageResult.req} />
+      </Suspense>
     </StaffView>
   )
 }
