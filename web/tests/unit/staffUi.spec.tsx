@@ -55,7 +55,56 @@ describe('DataTable', () => {
   })
 })
 
+describe('DataTable cột dính', () => {
+  type P = { id: number; sku: string; name: string }
+  const cols: Column<P>[] = [
+    { key: 'pick', header: <input type="checkbox" aria-label="Chọn mọi mã trên trang" />, width: '56px', cell: (r) => <input type="checkbox" aria-label={`Chọn ${r.sku}`} /> },
+    { key: 'sku', header: 'SKU', cell: (r) => r.sku },
+    { key: 'name', header: 'Tên hàng', cell: (r) => r.name },
+  ]
+  const rows = [{ id: 3, sku: 'G304-BK', name: 'Chuột G304' }]
+
+  it('stickyCols={2}: khóa hai cột, cột đầu rộng cố định, liên kết hàng nằm ở cột không dính đầu tiên', () => {
+    render(<DataTable columns={cols} rows={rows} rowKey={(r) => r.id} rowHref={(r) => `/the-kho/${r.id}`} caption="Tồn" empty="Trống" stickyCols={2} />)
+    const table = screen.getByRole('table', { name: 'Tồn' })
+    expect(table.className).toMatch(/sticky2/)
+    expect(table.className).toMatch(/sticky\b|sticky_/)
+    expect(table.style.getPropertyValue('--sticky-first')).toBe('56px')
+    // Tiêu đề cột là ReactNode: ô chọn cả trang nằm trong tiêu đề.
+    expect(within(screen.getAllByRole('columnheader')[0]).getByRole('checkbox', { name: 'Chọn mọi mã trên trang' })).toBeTruthy()
+    const cells = within(table).getAllByRole('cell')
+    expect(cells[0].firstElementChild?.className).toMatch(/fixedCell/)
+    expect(within(cells[2]).getByRole('link').getAttribute('href')).toBe('/the-kho/3')
+    expect(within(cells[1]).queryByRole('link')).toBeNull()
+    expect(within(cells[0]).queryByRole('link')).toBeNull()
+  })
+
+  it('mặc định không đổi: không khóa cột, liên kết ở ô đầu; stickyFirst khóa một cột, liên kết ở ô thứ hai', () => {
+    const { rerender } = render(<DataTable columns={cols} rows={rows} rowKey={(r) => r.id} rowHref={(r) => `/the-kho/${r.id}`} caption="Tồn" empty="Trống" />)
+    let table = screen.getByRole('table', { name: 'Tồn' })
+    expect(table.className).not.toMatch(/sticky/)
+    expect(table.style.getPropertyValue('--sticky-first')).toBe('')
+    expect(within(within(table).getAllByRole('cell')[0]).getByRole('link')).toBeTruthy()
+    rerender(<DataTable columns={cols} rows={rows} rowKey={(r) => r.id} rowHref={(r) => `/the-kho/${r.id}`} caption="Tồn" empty="Trống" stickyFirst />)
+    table = screen.getByRole('table', { name: 'Tồn' })
+    expect(table.className).toMatch(/sticky/)
+    expect(table.className).not.toMatch(/sticky2/)
+    const cells = within(table).getAllByRole('cell')
+    expect(cells[0].firstElementChild?.className ?? '').not.toMatch(/fixedCell/)
+    expect(within(cells[1]).getByRole('link')).toBeTruthy()
+  })
+})
+
 describe('Button', () => {
+  it('href + download: liên kết tải file (Link không chặn cú bấm)', () => {
+    render(
+      <Button href="/api/staff/export/ton-kho" download prefetch={false}>
+        Tải Excel
+      </Button>,
+    )
+    expect(screen.getByRole('link', { name: 'Tải Excel' }).hasAttribute('download')).toBe(true)
+  })
+
   it('có href: là liên kết, giữ onClick, data-* và aria-*', () => {
     const onClick = vi.fn((e: { preventDefault: () => void }) => e.preventDefault())
     render(
