@@ -38,6 +38,7 @@ export function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
       columns={columns}
       rows={keyed}
       rowKey={(r) => r.key}
+      capHeight={false}
       empty={<p className={styles.empty}>Không có phiếu nhập trong kỳ này.</p>}
       footer={
         <tr>

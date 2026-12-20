@@ -4,8 +4,15 @@ import type { AdminViewServerProps } from 'payload'
 import { formatAdminURL } from 'payload/shared'
 import { Suspense } from 'react'
 
-import { EmptyState, Notice, PageHeader, PeriodPicker, Skeleton, Tabs } from '@/components/staff/ui'
-import buttonStyles from '@/components/staff/ui/Button.module.css'
+import {
+  Button,
+  EmptyState,
+  Notice,
+  PageHeader,
+  PeriodPicker,
+  Skeleton,
+  Tabs,
+} from '@/components/staff/ui'
 import { PROFIT_GROUP_LABEL, PROFIT_GROUPS, profitGroupOf } from '@/lib/inventory/reports'
 import { resolveRange } from '@/lib/staff/period'
 import { StaffView, staffCtx } from '@/lib/staff/view'
@@ -65,8 +72,19 @@ export async function Reports(props: AdminViewServerProps) {
 
   const extra =
     tab.key === 'the-kho' ? { product: productId } : tab.key === 'lai-gop' ? { group } : {}
+  // Thẻ kho chỉ có file khi mã có thật (mã sai thì màn hình báo "Không tìm thấy sản phẩm này.").
+  const productFound =
+    tab.key === 'the-kho' && productId !== undefined
+      ? (
+          await payload.count({
+            collection: 'products',
+            where: { id: { equals: productId } },
+            overrideAccess: true,
+          })
+        ).totalDocs > 0
+      : false
   const download =
-    tab.key === 'the-kho' && productId === undefined
+    tab.key === 'the-kho' && !productFound
       ? null
       : `/api/stock-movements/reports/${tab.file}?${qs({ from: range.from, to: range.to, ...extra })}`
   const keep = {
@@ -84,13 +102,16 @@ export async function Reports(props: AdminViewServerProps) {
         description="Kho và lãi gộp theo kỳ. Số trên màn hình giống file Excel tải về."
         actions={
           download && (
-            // Thẻ <a> thường, không phải next/link: tải file, không điều hướng và không tải trước.
-            <a className={`${buttonStyles.btn} ${buttonStyles.primary}`} href={download}>
-              <span className={buttonStyles.icon} aria-hidden="true">
-                <DownloadSimple />
-              </span>
+            // `download` để Link không chặn cú bấm (tải file), `prefetch={false}` để không dựng file khi chưa bấm.
+            <Button
+              variant="primary"
+              href={download}
+              download
+              prefetch={false}
+              icon={<DownloadSimple />}
+            >
               Tải Excel
-            </a>
+            </Button>
           )
         }
       />

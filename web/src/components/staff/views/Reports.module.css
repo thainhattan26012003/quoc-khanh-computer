@@ -107,6 +107,16 @@ tr td.right {
     text-decoration: underline;
   }
 }
+/* Màn hình cảm ứng: vùng bấm cao 44px (chiều ngang đã đủ rộng nhờ chữ mã). */
+@media (pointer: coarse) {
+  .skuLink {
+    line-height: 44px;
+  }
+  .codeLink {
+    display: inline-block;
+    line-height: 44px;
+  }
+}
 .name {
   display: block;
   min-width: 200px;
@@ -114,6 +124,14 @@ tr td.right {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Cột mốc của lãi gộp (ngày, tháng, mặt hàng, danh mục): tên hàng dài được xuống dòng. */
+.label {
+  display: block;
+  min-width: 160px;
+  max-width: 360px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .desc {
   display: block;
@@ -154,6 +172,11 @@ tr td.right {
   .lockTwo tbody td:first-child {
     box-shadow: none;
   }
+}
+
+/* Hao hụt khi kỳ không có đơn bán: bảng nhỏ ngay dưới bảng lãi gộp. */
+.losses {
+  border-top: 1px solid var(--c-border);
 }
 
 /* ----- Thẻ kho ----- */
@@ -220,8 +243,8 @@ tr td.right {
   color: var(--c-muted);
   text-decoration: none;
   transition:
-    background-color var(--dur-fast) ease,
-    color var(--dur-fast) ease;
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 .group[aria-current='true'] {
   background: var(--c-ink);

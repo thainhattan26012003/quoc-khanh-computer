@@ -10,6 +10,16 @@ type Row =
   | { key: number; open: true; balanceQty: number; balanceValue: number }
   | ({ key: number; open: false } & StockCardLine)
 
+const unitNf = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })
+/**
+ * Đơn giá vốn giữ 2 số lẻ như sổ kho và file Excel (roundUnit), nên không dùng `money` (làm tròn đến đồng).
+ * Cách viết như formatVnd: `1.000.000,67₫`, số âm dùng `−`.
+ */
+function unitCost(n: number): string {
+  const s = unitNf.format(Math.abs(n))
+  return `${n < 0 && s !== '0' ? '−' : ''}${s}₫`
+}
+
 const num = (pick: (l: StockCardLine) => number, f: (n: number) => string) => (r: Row) =>
   r.open ? null : f(pick(r))
 
@@ -47,7 +57,12 @@ export function StockCardTable({
     },
     { key: 'inQty', header: 'Nhập (SL)', align: 'right', cell: num((l) => l.inQty, qty) },
     { key: 'outQty', header: 'Xuất (SL)', align: 'right', cell: num((l) => l.outQty, qty) },
-    { key: 'unitCost', header: 'Đơn giá vốn', align: 'right', cell: num((l) => l.unitCost, money) },
+    {
+      key: 'unitCost',
+      header: 'Đơn giá vốn',
+      align: 'right',
+      cell: num((l) => l.unitCost, unitCost),
+    },
     {
       key: 'inValue',
       header: 'Nhập (giá trị)',

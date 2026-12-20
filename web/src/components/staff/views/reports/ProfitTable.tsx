@@ -9,14 +9,41 @@ const MONEY_COLS: { key: 'revenue' | 'cogs' | 'profit'; header: string }[] = [
   { key: 'profit', header: 'Lãi gộp' },
 ]
 
-/** Bảng lãi gộp: doanh thu chưa VAT − giá vốn, kèm hao hụt (xuất hủy, thiếu kiểm kê) ở hàng cuối. */
+type LossLine = { key: string; label: string; amount: number }
+
+/** Các hàng sau hàng tổng, giống báo cáo cũ và file Excel: điều chỉnh giá vốn (nếu có), hao hụt, lãi sau hao hụt. */
+function lossLines(data: GrossProfit): LossLine[] {
+  return [
+    ...(data.cogsAdjust !== 0
+      ? [{ key: 'adjust', label: `Trong đó: ${COGS_ADJUST_LABEL}`, amount: data.cogsAdjust }]
+      : []),
+    { key: 'writeOff', label: 'Trừ: xuất hủy', amount: data.writeOff },
+    { key: 'stocktake', label: 'Trừ: thiếu hụt kiểm kê (thừa ghi âm)', amount: data.stocktakeDiff },
+    { key: 'after', label: 'Lãi gộp sau hao hụt', amount: data.afterLosses },
+  ]
+}
+
+const LOSS_COLUMNS: Column<LossLine>[] = [
+  { key: 'label', header: 'Khoản', cell: (r) => r.label },
+  { key: 'amount', header: 'Số tiền', align: 'right', cell: (r) => money(r.amount) },
+]
+
+/**
+ * Bảng lãi gộp: doanh thu chưa VAT − giá vốn, kèm hao hụt (xuất hủy, thiếu kiểm kê) ở hàng cuối. Kỳ không có đơn bán
+ * (DataTable không vẽ hàng tổng khi bảng trống) thì hao hụt vẫn hiện, trong bảng nhỏ "Hao hụt trong kỳ" bên dưới.
+ */
 export function ProfitTable({ data, groupLabel }: { data: GrossProfit; groupLabel: string }) {
   const { rows, total } = data
+  const losses = lossLines(data)
   const columns: Column<ProfitRow>[] = [
     {
       key: 'label',
       header: groupLabel,
-      cell: (r) => <span className={styles.name}>{r.label}</span>,
+      cell: (r) => (
+        <span className={styles.label} title={r.label}>
+          {r.label}
+        </span>
+      ),
     },
     ...MONEY_COLS.map((c): Column<ProfitRow> => ({
       key: c.key,
@@ -27,48 +54,48 @@ export function ProfitTable({ data, groupLabel }: { data: GrossProfit; groupLabe
     { key: 'margin', header: 'Tỷ suất', align: 'right', cell: (r) => pct(r.margin) },
   ]
   return (
-    <DataTable
-      caption="Bảng lãi gộp"
-      columns={columns}
-      rows={rows}
-      rowKey={(r) => r.key}
-      empty={<p className={styles.empty}>Không có đơn bán trong kỳ này.</p>}
-      footer={
-        <>
-          <tr>
-            <td>{total.label}</td>
-            {MONEY_COLS.map((c) => (
-              <td key={c.key} className={styles.right}>
-                {money(total[c.key])}
-              </td>
-            ))}
-            <td className={styles.right}>{pct(total.margin)}</td>
-          </tr>
-          {data.cogsAdjust !== 0 && (
+    <>
+      <DataTable
+        caption="Bảng lãi gộp"
+        columns={columns}
+        rows={rows}
+        rowKey={(r) => r.key}
+        capHeight={false}
+        empty={<p className={styles.empty}>Không có đơn bán trong kỳ này.</p>}
+        footer={
+          <>
             <tr>
-              <td colSpan={2}>Trong đó: {COGS_ADJUST_LABEL}</td>
-              <td className={styles.right}>{money(data.cogsAdjust)}</td>
-              <td colSpan={2} />
+              <td>{total.label}</td>
+              {MONEY_COLS.map((c) => (
+                <td key={c.key} className={styles.right}>
+                  {money(total[c.key])}
+                </td>
+              ))}
+              <td className={styles.right}>{pct(total.margin)}</td>
             </tr>
-          )}
-          <tr>
-            <td colSpan={3}>Trừ: xuất hủy</td>
-            <td className={styles.right}>{money(data.writeOff)}</td>
-            <td />
-          </tr>
-          <tr>
-            <td colSpan={3}>Trừ: thiếu hụt kiểm kê (thừa ghi âm)</td>
-            <td className={styles.right}>{money(data.stocktakeDiff)}</td>
-            <td />
-          </tr>
-          <tr>
-            <td colSpan={3}>Lãi gộp sau hao hụt</td>
-            <td className={styles.right}>{money(data.afterLosses)}</td>
-            <td />
-          </tr>
-        </>
-      }
-    />
+            {losses.map((l) => (
+              <tr key={l.key}>
+                <td colSpan={l.key === 'adjust' ? 2 : 3}>{l.label}</td>
+                <td className={styles.right}>{money(l.amount)}</td>
+                <td colSpan={l.key === 'adjust' ? 2 : 1} />
+              </tr>
+            ))}
+          </>
+        }
+      />
+      {rows.length === 0 && (
+        <div className={styles.losses}>
+          <DataTable
+            caption="Hao hụt trong kỳ"
+            columns={LOSS_COLUMNS}
+            rows={losses}
+            rowKey={(r) => r.key}
+            capHeight={false}
+            empty={null}
+          />
+        </div>
+      )}
+    </>
   )
 }
 

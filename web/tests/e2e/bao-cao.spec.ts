@@ -121,6 +121,13 @@ test('bad URL values fall back to defaults with a warning, never a server error'
     await expect(page.getByText('Mã sản phẩm trên đường dẫn không hợp lệ'), url).toBeVisible()
     await expect(page.getByText('Chọn một sản phẩm để xem thẻ kho'), url).toBeVisible()
   }
+  // A well-formed id with no product: a clear message and no Excel file to download.
+  await page.goto('/admin/bao-cao?tab=the-kho&product=999999999')
+  // While the Suspense body streams in, React briefly holds a hidden copy: match the visible one.
+  await expect(
+    page.getByText('Không tìm thấy sản phẩm này.').filter({ visible: true }),
+  ).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Tải Excel' })).toHaveCount(0)
   const res = await page.goto('/admin/bao-cao?tab=%00&group=%00&product=%00')
   expect(res?.status()).toBe(200)
   await expect(page.getByRole('region', { name: 'Bảng nhập xuất tồn' })).toBeVisible()
@@ -247,4 +254,76 @@ test('staff open the gross profit and purchase invoice tabs, each with its Excel
   const res = await page.request.get((await invoices.getAttribute('href'))!)
   expect(res.status()).toBe(200)
   expect(res.headers()['content-type']).toContain('spreadsheetml.sheet')
+})
+
+test('a period with only a write-off still lists the losses; the stock card keeps 2-decimal unit costs', async ({
+  page,
+}) => {
+  await adminLogin(page)
+  const sku = `BC-XH-${RUN}`
+  const product = await createDoc(page, 'products', {
+    name: `Hàng xuất hủy e2e ${RUN}`,
+    sku,
+    price: 1500000,
+    status: 'draft',
+  })
+  const supplier = await createDoc(page, 'suppliers', { name: `NCC xuất hủy ${RUN}` })
+  // Backdated (an old period nobody else writes to): 1 @ 1.000.000 then 2 @ 1.000.001, so the moving average
+  // is 1.000.000,67 and the write-off on the 15th goes out at that 2-decimal unit cost.
+  const vouchers = [
+    {
+      type: 'purchase',
+      supplier: supplier.id,
+      docDate: '2025-06-10T12:00:00.000Z',
+      lines: [{ product: product.id, qty: 1, unitCost: 1000000, vatRate: 8 }],
+    },
+    {
+      type: 'purchase',
+      supplier: supplier.id,
+      docDate: '2025-06-12T12:00:00.000Z',
+      lines: [{ product: product.id, qty: 2, unitCost: 1000001, vatRate: 8 }],
+    },
+    {
+      type: 'write_off',
+      reason: 'Vỡ khi vận chuyển',
+      docDate: '2025-06-15T12:00:00.000Z',
+      lines: [{ product: product.id, qty: 1 }],
+    },
+  ]
+  for (const data of vouchers) {
+    const v = await createDoc(page, 'inventory-vouchers', data)
+    const posted = await page.request.post(`/api/inventory-vouchers/${v.id}/post`)
+    expect(posted.ok(), await posted.text()).toBe(true)
+  }
+
+  await page.goto('/admin/bao-cao?tab=lai-gop&range=custom&from=2025-06-15&to=2025-06-15')
+  await expect(page.getByRole('region', { name: 'Bảng lãi gộp' })).toContainText(
+    'Không có đơn bán trong kỳ này.',
+  )
+  const losses = page.getByRole('region', { name: 'Hao hụt trong kỳ' })
+  await expect(losses.getByRole('row', { name: /Trừ: xuất hủy/ })).toContainText('1.000.001₫')
+  await expect(losses.getByRole('row', { name: /Lãi gộp sau hao hụt/ })).toContainText(
+    '−1.000.001₫',
+  )
+
+  await page.goto(
+    `/admin/bao-cao?tab=the-kho&range=custom&from=2025-06-15&to=2025-06-15&product=${product.id}`,
+  )
+  const card = page.getByRole('region', { name: 'Thẻ kho', exact: true })
+  await expect(card.getByRole('row', { name: /Xuất hủy/ })).toContainText('1.000.000,67₫')
+})
+
+test('on a 390px phone no report tab scrolls the page sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await adminLogin(page)
+  for (const tab of ['nxt', 'the-kho', 'lai-gop', 'mua-vao']) {
+    await page.goto(`/admin/bao-cao?tab=${tab}`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Báo cáo' })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    const { w, c } = await page.evaluate(() => ({
+      w: document.documentElement.scrollWidth,
+      c: document.documentElement.clientWidth,
+    }))
+    expect(w, tab).toBeLessThanOrEqual(c)
+  }
 })

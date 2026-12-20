@@ -35,6 +35,11 @@ export type ReportBodyProps = {
   ledgerHref: (code: string) => string
 }
 
+/** Biểu đồ theo ngày tối đa 62 cột, dài hơn thì theo tháng. */
+const CHART_DAYS_MAX = 62
+const daySpan = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400_000) + 1
+
 const sumOf = <T,>(rows: T[], f: (r: T) => number) => rows.reduce((a, r) => a + f(r), 0)
 
 function CostWarning({ skus }: { skus: string[] }) {
@@ -117,6 +122,10 @@ export async function ReportBody({
     ])
     const data = grossProfit(sales.lines, losses, group)
     const { total } = data
+    // Kỳ dài hơn 62 ngày: biểu đồ gộp theo tháng (như Tổng quan) cho khỏi quá nhiều cột; bảng vẫn theo ngày.
+    const chartGroup = group === 'day' && daySpan(from, to) > CHART_DAYS_MAX ? 'month' : group
+    const chartRows =
+      chartGroup === group ? data.rows : grossProfit(sales.lines, losses, chartGroup).rows
     return (
       <>
         <ReportTotals
@@ -138,8 +147,8 @@ export async function ReportBody({
             {n}
           </Notice>
         ))}
-        {(group === 'day' || group === 'month') && (
-          <ProfitChart rows={data.rows} group={group} from={from} to={to} />
+        {(chartGroup === 'day' || chartGroup === 'month') && (
+          <ProfitChart rows={chartRows} group={chartGroup} from={from} to={to} />
         )}
         <section className={styles.panel}>
           <div className={styles.panelHead}>
