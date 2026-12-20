@@ -4,6 +4,8 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
 import { exportLedgerResponse, staffExportLedgerEndpoint } from '@/endpoints/staff/exportLedger'
+import { recordMovements } from '@/lib/inventory/ledger'
+import { inTransaction } from '@/lib/inventory/tx'
 import { cancelVoucher } from '@/lib/inventory/vouchers'
 import { loadLedgerList, type LedgerListQuery } from '@/lib/staff/ledgerList'
 import type { InventoryVoucher, User } from '@/payload-types'
@@ -19,6 +21,7 @@ const staffReq = () => createLocalReq({ user: user as User & { collection: 'user
 
 let a: number
 let b: number
+let c: number
 let v1: InventoryVoucher
 let v2: InventoryVoucher
 let order: { id: number; code: string }
@@ -56,6 +59,10 @@ describe('loadLedgerList và GET /api/staff/export/so-kho', () => {
     await payload.update({ collection: 'orders', id: o.id, data: { status: 'confirmed' } as never, overrideAccess: true })
     order = { id: o.id, code: o.code as string }
     await cancelVoucher(await staffReq(), v2.id, 'Nhập nhầm')
+
+    // Dòng không có chứng từ: điều chỉnh tay (như dòng "Đối chiếu khi chuyển đổi" của migration kho).
+    c = (await newProduct(payload, { sku: `SK${run}-C`, name: `Sổ kho ${run} C` })).id
+    await inTransaction(await staffReq(), (tx) => recordMovements(tx, [{ product: c, kind: 'manual_adjust', qtyChange: 2, occurredAt: new Date().toISOString(), note: 'Đối chiếu' }]))
   })
 
   it('mặc định không có dòng đã hủy; mới nhất trước; dẫn tới đơn và phiếu', async () => {
@@ -94,6 +101,12 @@ describe('loadLedgerList và GET /api/staff/export/so-kho', () => {
     const { rows } = await loadLedgerList(payload, query({ productId: b, showCancelled: true }))
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ productId: b, qtyChange: 3, docCode: v1.code })
+  })
+
+  it('dòng không có chứng từ: docCode rỗng, docHref null', async () => {
+    const { rows } = await loadLedgerList(payload, query({ productId: c }))
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ reason: 'manual_adjust', reasonLabel: 'Điều chỉnh tay', docCode: '', docHref: null, qtyChange: 2, qtyAfter: 2, note: 'Đối chiếu' })
   })
 
   it('lọc theo lý do', async () => {

@@ -521,7 +521,7 @@ details.as-table .table-wrap{max-height:280px;margin-top:8px;border:1px solid va
 .check-field{display:inline-flex;align-items:center;gap:8px;min-height:40px;font-size:14.5px;color:var(--c-ink);cursor:pointer}
 .check-field input{width:18px;height:18px;accent-color:var(--c-ink);margin:0}
 .t .doc{font-family:var(--font-mono);font-size:13.5px;white-space:nowrap;color:var(--c-ink);text-decoration:underline;text-decoration-color:var(--c-border-strong);text-underline-offset:3px}
-.t .prod{display:flex;flex-direction:column;max-width:320px;line-height:1.3;padding:6px 0}
+.t .prod{display:flex;flex-direction:column;max-width:240px;line-height:1.3;padding:6px 0}
 .t .prod .mono{font-size:12.5px;color:var(--c-muted)}
 .t .prod .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .t td{height:auto;min-height:var(--row-h)}
@@ -534,6 +534,10 @@ details.as-table .table-wrap{max-height:280px;margin-top:8px;border:1px solid va
 .t tr.void .chg{color:var(--c-out)}
 .reason{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .dash{color:var(--c-faint)}
+.ledger .custom-btn{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--c-border);border-radius:10px;background:var(--c-bg);font-size:14px;font-weight:500;color:var(--c-muted);text-decoration:none}
+.when{display:flex;flex-direction:column;line-height:1.3;white-space:nowrap}
+.when .tm{font-size:13px;color:var(--c-muted)}
+.t tr.void .when .tm{color:var(--c-out)}
 .export-note{font-size:13px;color:var(--c-muted);max-width:280px}
 .empty-box{padding:40px 20px;text-align:center}
 .empty-box h2{font-size:17px;font-weight:600;margin-bottom:4px}
@@ -668,8 +672,9 @@ details.as-table .table-wrap{max-height:280px;margin-top:8px;border:1px solid va
 
     <div class="period-row">
       <div class="period" role="group" aria-label="Kỳ xem">
-        <a href="#" data-soon="Đổi kỳ">Hôm nay</a><a href="#" data-soon="Đổi kỳ">7 ngày</a><a href="#" aria-current="true">Tháng này</a><a href="#" data-soon="Đổi kỳ">Tháng trước</a><a href="#" data-soon="Đổi kỳ">Quý này</a><a href="#" data-soon="Kỳ tùy chọn: hai ô ngày">Tùy chọn</a>
+        <a href="#" data-soon="Đổi kỳ">Hôm nay</a><a href="#" data-soon="Đổi kỳ">7 ngày</a><a href="#" aria-current="true">Tháng này</a><a href="#" data-soon="Đổi kỳ">Tháng trước</a><a href="#" data-soon="Đổi kỳ">Quý này</a>
       </div>
+      <a href="#" class="custom-btn" data-soon="Kỳ tùy chọn: hai ô ngày">Tùy chọn</a>
       <span class="span">01/12/2026 – 21/12/2026</span>
     </div>
 
@@ -752,7 +757,7 @@ function rowHtml(r) {
   const doc = r.doc ? `<a class="doc strike" href="#" data-soon="Mở ${r.href === 'don' ? 'đơn hàng' : 'phiếu'} ${esc(r.doc)}">${esc(r.doc)}</a>` : '<span class="dash">—</span>'
   const v = r.void ? ' class="void"' : ''
   return `<tr${v}>
-    <td class="num" style="white-space:nowrap"><span class="strike">${r.at}</span></td>
+    <td class="num"><span class="when strike"><span>${r.at.split(' ')[0]}</span><span class="tm">${r.at.split(' ')[1]}</span></span></td>
     <td>${doc}</td>
     <td><span class="prod strike" title="${esc(r.p.name)}"><span class="mono">${esc(r.p.sku)}</span><span class="nm">${esc(r.p.name)}</span></span></td>
     <td><span class="reason"><span class="strike">${esc(r.reason)}</span>${r.void ? '<span class="vs cancelled">Đã hủy</span>' : ''}</span></td>

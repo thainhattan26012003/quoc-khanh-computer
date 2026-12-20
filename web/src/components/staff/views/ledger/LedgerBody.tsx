@@ -1,13 +1,13 @@
-import { DownloadSimple } from '@phosphor-icons/react/dist/ssr'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
-import { Button, DataTable, EmptyState, FilterBar, Notice, PageHeader, Pagination, PeriodPicker, StatusBadge, dmyHm, money, qty, signedMoney, signedQty, type Column } from '@/components/staff/ui'
+import { DataTable, EmptyState, FilterBar, Notice, PageHeader, Pagination, PeriodPicker, StatusBadge, dmyHm, money, qty, signedMoney, signedQty, type Column } from '@/components/staff/ui'
 import { LEDGER_EXPORT_LIMIT, LEDGER_PAGE_SIZE, LEDGER_REASONS, ledgerRange, loadLedgerList, parseLedgerFilters, type LedgerListRow } from '@/lib/staff/ledgerList'
 import type { ResolvedRange } from '@/lib/staff/period'
 import type { StaffCtx } from '@/lib/staff/view'
 
 import styles from '../LedgerList.module.css'
+import { LedgerExportButton, LedgerExportNotice } from './LedgerExport'
 import { LedgerProductFilter } from './LedgerProductFilter'
 
 const BASE = '/admin/kho/so-kho'
@@ -126,8 +126,6 @@ export async function LedgerBody({ ctx }: { ctx: StaffCtx }) {
   const active = filterParams(f).length
   const tooMany = data.total > LEDGER_EXPORT_LIMIT
   const exportHref = `${EXPORT}?${new URLSearchParams([['from', range.from], ['to', range.to], ...filterParams(f)])}`
-  // `download` và `prefetch` đi thẳng sang <Link>: trình duyệt tải file, không gọi trước endpoint dựng file.
-  const fileLink: object = { download: '', prefetch: false }
   const keep = Object.fromEntries(filterParams(f))
 
   return (
@@ -135,28 +133,12 @@ export async function LedgerBody({ ctx }: { ctx: StaffCtx }) {
       <PageHeader
         title="Sổ kho"
         description={DESCRIPTION}
-        actions={
-          tooMany ? (
-            <Button icon={<DownloadSimple />} disabled aria-describedby="ledger-export-note">
-              Tải Excel
-            </Button>
-          ) : (
-            <Button href={exportHref} icon={<DownloadSimple />} {...fileLink}>
-              Tải Excel
-            </Button>
-          )
-        }
+        actions={<LedgerExportButton total={data.total} href={exportHref} />}
       />
       {(range.fellBack || tooMany) && (
         <div className={styles.notices}>
           {range.fellBack && <Notice tone="warn">Kỳ trong đường dẫn không hợp lệ (ngày sai, từ ngày sau đến ngày, ngày tương lai hoặc dài quá 366 ngày). Đang xem tháng này.</Notice>}
-          {tooMany && (
-            <Notice tone="warn">
-              <span id="ledger-export-note">
-                Kỳ này có {qty(data.total)} dòng, quá {qty(LEDGER_EXPORT_LIMIT)} dòng nên không tải Excel được. Chọn kỳ ngắn hơn hoặc lọc theo sản phẩm, lý do.
-              </span>
-            </Notice>
-          )}
+          <LedgerExportNotice total={data.total} />
         </div>
       )}
       <div className={styles.period}>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { cleanText, ledgerRange, parseLedgerExport, parseLedgerFilters } from '@/lib/staff/ledgerList'
+import { MOVEMENT_LABEL } from '@/lib/inventory/reports'
+import { cleanText, LEDGER_REASONS, ledgerRange, parseLedgerExport, parseLedgerFilters } from '@/lib/staff/ledgerList'
 
 // 21/12/2026 10:00 giờ Việt Nam.
 const NOW = new Date('2026-12-21T03:00:00.000Z')
@@ -89,5 +90,12 @@ describe('parseLedgerExport', () => {
 
   it('id sản phẩm sai dạng: lỗi (400), không lặng lẽ bỏ lọc', () => {
     expect(parseLedgerExport({ product: 'abc' }, NOW, 10)).toHaveProperty('error')
+  })
+})
+
+describe('LEDGER_REASONS', () => {
+  it('mọi lý do của sổ kho, nhãn đúng bằng MOVEMENT_LABEL của báo cáo', () => {
+    expect(Object.keys(LEDGER_REASONS).sort()).toEqual(Object.keys(MOVEMENT_LABEL).sort())
+    for (const [k, label] of Object.entries(LEDGER_REASONS)) expect(label).toBe(MOVEMENT_LABEL[k as keyof typeof MOVEMENT_LABEL])
   })
 })

@@ -3,6 +3,8 @@ import { sql, type SQL } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
 import { dbOf } from '@/lib/inventory/ledger'
+import { MOVEMENT_LABEL } from '@/lib/inventory/reports'
+import type { MovementKind } from '@/lib/inventory/valuation'
 import { vnDay } from '@/lib/inventory/voucherTypes'
 import { resolveRange, type ResolvedRange } from './period'
 
@@ -41,18 +43,11 @@ export type LedgerListRow = {
   note: string | null
 }
 
-/** Lý do của dòng sổ kho, đúng thứ tự và nhãn của trường `reason` trong collection `stock-movements`. */
-export const LEDGER_REASONS: Record<string, string> = {
-  sale: 'Bán hàng',
-  cancel_restore: 'Hoàn kho (hủy đơn)',
-  manual_adjust: 'Điều chỉnh tay',
-  opening: 'Tồn đầu kỳ',
-  purchase: 'Nhập mua',
-  purchase_return: 'Trả nhà cung cấp',
-  customer_return: 'Khách trả hàng',
-  write_off: 'Xuất hủy',
-  stocktake: 'Kiểm kê',
-}
+/** Lý do của dòng sổ kho theo thứ tự trong ô "Lý do" (thứ tự của trường `reason` trong collection `stock-movements`). */
+const REASON_ORDER: MovementKind[] = ['sale', 'cancel_restore', 'manual_adjust', 'opening', 'purchase', 'purchase_return', 'customer_return', 'write_off', 'stocktake']
+
+/** Lý do → nhãn, lấy từ `MOVEMENT_LABEL` của báo cáo (một nguồn nhãn cho cả báo cáo, thẻ kho và Sổ kho). */
+export const LEDGER_REASONS: Record<string, string> = Object.fromEntries(REASON_ORDER.map((k) => [k, MOVEMENT_LABEL[k]]))
 
 export const LEDGER_PAGE_SIZE = 50
 /** File Excel của Sổ kho dài nhất; quá thì 413 và màn hình khóa nút "Tải Excel". */
