@@ -69,7 +69,7 @@ export function LedgerProductFilter({ selected }: { selected: Picked | null }) {
             items={items}
             keys={['sku', 'name']}
             label="Sản phẩm"
-            placeholder={failed ? 'Không tải được danh mục sản phẩm' : 'Gõ SKU hoặc tên hàng'}
+            placeholder={failed ? 'Không tải được danh mục sản phẩm' : items.length ? 'Gõ SKU hoặc tên hàng' : 'Đang tải danh mục sản phẩm…'}
             toLabel={(p) => `${p.sku} ${p.name}`}
             render={(p) => (
               <span className={styles.option}>

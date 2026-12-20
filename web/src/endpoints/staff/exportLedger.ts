@@ -16,10 +16,12 @@ const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 export async function exportLedgerResponse(req: PayloadRequest, limit = LEDGER_EXPORT_LIMIT): Promise<Response> {
   const q = parseLedgerExport((req.query ?? {}) as Record<string, string | string[] | undefined>, new Date(), limit)
   if ('error' in q) return staffJson({ error: 'bad_request', message: q.error }, 400)
-  const [{ rows, total }, info] = await Promise.all([loadLedgerList(req.payload, q), company(req.payload)])
+  // Đếm trước (đọc một dòng) để không nạp tới `limit` dòng rồi mới từ chối.
+  const { total } = await loadLedgerList(req.payload, { ...q, pageSize: 1 })
   if (total > limit) {
     return tooLarge(`Kỳ này có ${qty(total)} dòng, quá ${qty(limit)} dòng nên không tải Excel được. Chọn kỳ ngắn hơn hoặc lọc theo sản phẩm, lý do.`)
   }
+  const [{ rows }, info] = await Promise.all([loadLedgerList(req.payload, q), company(req.payload)])
   const wb = ledgerWorkbook(info.legalName, q.from, q.to, rows)
   return new Response((await wb.xlsx.writeBuffer()) as ArrayBuffer, {
     status: 200,
