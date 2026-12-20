@@ -36,11 +36,6 @@ export const InventoryVouchers: CollectionConfig = {
   },
   fields: [
     {
-      name: 'actions',
-      type: 'ui',
-      admin: { components: { Field: '/components/admin/VoucherActions#VoucherActions' } },
-    },
-    {
       name: 'code',
       label: 'Số phiếu',
       type: 'text',

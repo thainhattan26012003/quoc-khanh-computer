@@ -5,7 +5,8 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import config from '@/payload.config'
 import { reportEndpoint } from '@/endpoints/reports'
 import { loadLedger, loadLosses, loadSaleLines, purchaseInvoices } from '@/lib/inventory/reportData'
-import { getDashboardData } from '@/lib/admin/dashboard'
+import { loadOverview } from '@/lib/staff/overview'
+import { resolveRange } from '@/lib/staff/period'
 import { grossProfit, missingCost, saleWarnings, stockCard, stockSummary } from '@/lib/inventory/reports'
 import { cancelVoucher, postVoucher } from '@/lib/inventory/vouchers'
 import type { User } from '@/payload-types'
@@ -271,12 +272,16 @@ describe('inventory reports', () => {
     it('warns about sales costed at 0 before the opening voucher, on screen data, in the Excel file and on the dashboard', async () => {
       const p = await newProduct(payload, { stockQty: 4, price: 1_100_000, vatRate: 10 })
       const o = await pricedOrder(p.id, 1, 1_100_000)
-      const before = await getDashboardData(payload, new Date())
+      const overview = async () => {
+        const now = new Date()
+        return loadOverview(payload, resolveRange('month', undefined, undefined, now), now)
+      }
+      const before = await overview()
       await setStatus(o.id, 'confirmed')
       const sales = await loadSaleLines(payload, { ...range, productId: p.id })
       expect(sales.costMissing).toEqual({ rows: 1, skus: [p.sku] })
       expect(saleWarnings(sales)).toEqual([`Có 1 dòng bán chưa có giá vốn (giá vốn tính 0): ${p.sku}`])
-      expect((await getDashboardData(payload, new Date())).grossProfitCostMissing - before.grossProfitCostMissing).toBe(1)
+      expect((await overview()).grossProfitCostMissing - before.grossProfitCostMissing).toBe(1)
 
       const res = await call('lai-gop', { ...range, group: 'product' })
       const wb = new ExcelJS.Workbook()

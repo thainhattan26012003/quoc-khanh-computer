@@ -7,7 +7,8 @@ import { createLocalReq, getPayload, type Payload, type PayloadRequest } from 'p
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
-import { getDashboardData, vnBoundaries } from '@/lib/admin/dashboard'
+import { loadOverview } from '@/lib/staff/overview'
+import { resolveRange } from '@/lib/staff/period'
 import { loadLedger, loadLosses, loadSaleLines } from '@/lib/inventory/reportData'
 import { grossProfit, stockCard, stockSummary } from '@/lib/inventory/reports'
 import { cancelVoucher, copyVoucher, postVoucher } from '@/lib/inventory/vouchers'
@@ -49,7 +50,9 @@ describe('kho: one product through every movement, all books agree', () => {
   let p: Product
   const from = vnDayAgo(3)
   const to = vnDayAgo(0)
-  let dashBefore: Awaited<ReturnType<typeof getDashboardData>>
+  let dashBefore: Awaited<ReturnType<typeof loadOverview>>
+  /** Tổng quan của tháng này (giờ VN). */
+  const dashboard = (now: Date) => loadOverview(payload, resolveRange('month', undefined, undefined, now), now)
 
   beforeAll(async () => {
     payload = await getPayload({ config })
@@ -58,7 +61,7 @@ describe('kho: one product through every movement, all books agree', () => {
     user = { id: u.id, collection: 'users' }
     supplier = (await payload.create({ collection: 'suppliers', data: { name: `NCC flow ${run}` }, overrideAccess: true })).id
     p = await newProduct(payload, { allowPreorder: true, price: 1_100_000, vatRate: 10 })
-    dashBefore = await getDashboardData(payload, new Date())
+    dashBefore = await dashboard(new Date())
   })
 
   /**
@@ -92,10 +95,10 @@ describe('kho: one product through every movement, all books agree', () => {
     expect(grossProfit(sale, { writeOff: 0, stocktakeDiff: 0 }, 'product').total).toEqual({ ...profit.total })
 
     const now = new Date()
-    const month = { from: vnDay(vnBoundaries(now).monthStart), to: vnDay(now) }
+    const month = { from: `${vnDay(now).slice(0, 8)}01`, to: vnDay(now) }
     const monthProfit = grossProfit((await loadSaleLines(payload, { ...month, productId: p.id })).lines, { writeOff: 0, stocktakeDiff: 0 }, 'month').total.profit
-    const dash = await getDashboardData(payload, now)
-    expect(dash.grossProfitMonth - dashBefore.grossProfitMonth, 'dashboard lãi gộp tháng = lãi gộp of this product').toBe(monthProfit)
+    const dash = await dashboard(now)
+    expect(dash.grossProfit.value - dashBefore.grossProfit.value, 'dashboard lãi gộp tháng = lãi gộp of this product').toBe(monthProfit)
     expect(dash.inventoryValue - dashBefore.inventoryValue, 'dashboard giá trị tồn = product stockValue').toBe(prod.stockValue)
 
     return { prod, live, nxt: nxt!, profit }

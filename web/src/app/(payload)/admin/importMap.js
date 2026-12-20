@@ -26,7 +26,6 @@ import { ProductStockField as ProductStockField_97ef1e638fc31eb4af937f0ea0f7d70a
 import { StockCell as StockCell_d89cb6ba3c851c8ee33f0ae63d75a5c7 } from '../../../components/staff/cells/StockCell'
 import { StatusCell as StatusCell_74b6a1fca2d9481e7d4e04f039f6bbde } from '../../../components/staff/cells/StatusCell'
 import { OrderStatusAction as OrderStatusAction_09c0527e2304ef82a2aca795e909efb9 } from '../../../components/admin/OrderStatusAction'
-import { VoucherActions as VoucherActions_069dda28e968d9e78aaebea00d906acb } from '../../../components/admin/VoucherActions'
 import { SupplierSummaryField as SupplierSummaryField_87e0c2666116929a142263373524bc44 } from '../../../components/staff/fields/SupplierSummaryField'
 import { StaffNav as StaffNav_69a9f48ebb65a0aecf00ff87fd3fcb50 } from '../../../components/staff/shell/StaffNav'
 import { AdminIcon as AdminIcon_699bf2a5060b362770f3cb2f3e0ff67a } from '../../../components/staff/shell/AdminIcon'
@@ -73,7 +72,6 @@ export const importMap = {
   "/components/staff/cells/StockCell#StockCell": StockCell_d89cb6ba3c851c8ee33f0ae63d75a5c7,
   "/components/staff/cells/StatusCell#StatusCell": StatusCell_74b6a1fca2d9481e7d4e04f039f6bbde,
   "/components/admin/OrderStatusAction#OrderStatusAction": OrderStatusAction_09c0527e2304ef82a2aca795e909efb9,
-  "/components/admin/VoucherActions#VoucherActions": VoucherActions_069dda28e968d9e78aaebea00d906acb,
   "/components/staff/fields/SupplierSummaryField#SupplierSummaryField": SupplierSummaryField_87e0c2666116929a142263373524bc44,
   "/components/staff/shell/StaffNav#StaffNav": StaffNav_69a9f48ebb65a0aecf00ff87fd3fcb50,
   "/components/staff/shell/AdminIcon#AdminIcon": AdminIcon_699bf2a5060b362770f3cb2f3e0ff67a,
