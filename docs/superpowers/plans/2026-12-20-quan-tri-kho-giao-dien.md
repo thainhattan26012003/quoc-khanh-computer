@@ -741,7 +741,7 @@ Thứ tự: T0 → T1 → T2 → T3, rồi T4–T14 song song (riêng T7 sau T6)
 **Interfaces:**
 - Produces: token mục 4.2 dùng được trong mọi trang `/admin`; biến `--font-sans`, `--font-mono` có ở `/admin`; `FontVars` và 2 component logo đăng ký qua `admin.components`.
 
-- [ ] Viết test trước. `tokens.spec.ts`: đọc thêm `staff-tokens.css`; thêm cặp `--c-info` trên `--c-bg`, `--c-canvas`, `--c-info-soft`; `--c-stock` trên `--c-ok-soft`; `--c-preorder` trên `--c-warn-soft`; `--c-sale` trên `--c-danger-soft`; `--c-out` trên `--c-neutral-soft`; `--c-ink` trên cả 5 nền nhạt (7:1). `admin-shell.spec.ts`:
+- [x] Viết test trước. `tokens.spec.ts`: đọc thêm `staff-tokens.css`; thêm cặp `--c-info` trên `--c-bg`, `--c-canvas`, `--c-info-soft`; `--c-stock` trên `--c-ok-soft`; `--c-preorder` trên `--c-warn-soft`; `--c-sale` trên `--c-danger-soft`; `--c-out` trên `--c-neutral-soft`; `--c-ink` trên cả 5 nền nhạt (7:1). `admin-shell.spec.ts`:
 
 ```ts
 test('trang đăng nhập sáng màu và tiếng Việt', async ({ page }) => {
@@ -759,14 +759,14 @@ test('chữ dùng IBM Plex Sans', async ({ page }) => {
 })
 ```
 
-- [ ] Chạy, thấy đỏ.
-- [ ] `pnpm add @payloadcms/translations@3.96.0`. Trong `payload.config.ts`: `i18n: { supportedLanguages: { vi }, fallbackLanguage: 'vi' }`; `admin.theme: 'light'`; `admin.dateFormat: 'dd/MM/yyyy'`; `admin.meta.titleSuffix: ' · Quốc Khánh Computer'`; `admin.components.graphics: { Logo, Icon }`; `admin.components.providers: ['/components/staff/shell/FontVars#FontVars']`. Xóa mục `beforeDashboard` chỉ ở T4, chưa ở đây.
-- [ ] `FontVars`: server component nạp IBM Plex Sans/Mono bằng `next/font/google` (cùng cấu hình `src/app/(frontend)/layout.tsx`) và render `<style>` đặt `:root { --font-sans: …; --font-mono: …; --font-body: var(--font-sans), system-ui, sans-serif }` từ `font.style.fontFamily`, rồi trả `children`. Kiểm trong trình duyệt cả hộp thoại và menu thả (chúng gắn vào `body`).
-- [ ] `AdminLogo`/`AdminIcon`: dùng `src/components/store/LogoMark.tsx` có sẵn + chữ "Quốc Khánh Computer"; `role="img"`, `aria-label`.
-- [ ] `custom.scss`: nạp `tokens.css` và `staff-tokens.css`; đặt các biến Payload theo token: nền trang `--c-canvas`, bề mặt `--c-bg`, chữ `--c-ink`, viền `--c-border`, ô nhập viền `--c-control`, bo góc theo `--radius-*`, viền tiêu điểm `--c-info`, nút chính của Payload (Lưu) dùng `--c-accent` + `--c-on-accent`. Mục tiêu cỡ chữ: thân 15px, bảng 14px (đọc `app.scss` dòng 1–110 rồi chọn cách đặt). Không ghi đè bằng tên class nội bộ của Payload trừ khi biến không đủ; mỗi chỗ ghi đè class kèm một dòng chú thích lý do.
-- [ ] Nhãn tiếng Việt: mọi collection có `labels` (Người dùng, Ảnh, Danh mục, Hãng, Sản phẩm, Bài viết, Trang, Nhật ký sửa đổi, Đơn hàng, Yêu cầu tư vấn, Nhật ký truy cập) và `admin.group` theo mục 4.6; mọi trường có `label`. Sản phẩm: Tên, Đường dẫn, SKU, Danh mục, Hãng, Ảnh, Thông số ngắn, Thuộc tính lọc, Bảng thông số, Mô tả, Bảo hành (tháng), Giá bán, Giá gốc, Giá giảm đến hết ngày, Liên hệ báo giá, Nhãn, Là máy bộ, Mốc giá máy bộ (triệu), Tồn kho, Giá vốn bình quân, Giá trị tồn, Thuế suất GTGT (%), Ngưỡng sắp hết, Cho đặt trước, Số ngày hàng về, Đã bán, Trạng thái, Dữ liệu mẫu. Đơn hàng: Mã đơn, Nguồn, Trạng thái, Tên khách, Số điện thoại, Địa chỉ, Ghi chú, Thanh toán, Dòng hàng (Sản phẩm, Tên lúc đặt, Đơn giá, Số lượng, Thuế suất GTGT (%)), Tạm tính, Tổng cộng, Mã vận đơn, Báo đơn (đã báo Zalo / chỉ email / lỗi / đang chờ), Chốt lúc, Hủy lúc. Cài đặt: Tên pháp nhân, Tên thương hiệu, Mã số thuế, Địa chỉ, Hotline, Giờ mở cửa, Link Bộ Công Thương, Số Zalo, Lời chào Zalo, Tên gọi chủ cửa hàng, Tài khoản ngân hàng (Mã ngân hàng, Số tài khoản, Tên tài khoản), Bật trả góp, Email nhận đơn. Collection chưa liệt kê: đặt nhãn theo nghĩa của trường và ghi danh sách vào báo cáo task. **Không đổi `name` của trường** (đổi `name` là đổi schema).
-- [ ] Chạy test, thấy xanh. Chụp ảnh: đăng nhập, danh sách sản phẩm, form sản phẩm, form đơn hàng, một hộp thoại, một ô ngày, một ô chọn quan hệ. Rà tương phản và chữ còn sót tiếng Anh.
-- [ ] `pnpm generate:importmap`, `pnpm lint`, `tsc`, unit, int. Commit.
+- [x] Chạy, thấy đỏ.
+- [x] `pnpm add @payloadcms/translations@3.96.0`. Trong `payload.config.ts`: `i18n: { supportedLanguages: { vi }, fallbackLanguage: 'vi' }`; `admin.theme: 'light'`; `admin.dateFormat: 'dd/MM/yyyy'`; `admin.meta.titleSuffix: ' · Quốc Khánh Computer'`; `admin.components.graphics: { Logo, Icon }`; `admin.components.providers: ['/components/staff/shell/FontVars#FontVars']`. Xóa mục `beforeDashboard` chỉ ở T4, chưa ở đây.
+- [x] `FontVars`: server component nạp IBM Plex Sans/Mono bằng `next/font/google` (cùng cấu hình `src/app/(frontend)/layout.tsx`) và render `<style>` đặt `:root { --font-sans: …; --font-mono: …; --font-body: var(--font-sans), system-ui, sans-serif }` từ `font.style.fontFamily`, rồi trả `children`. Kiểm trong trình duyệt cả hộp thoại và menu thả (chúng gắn vào `body`).
+- [x] `AdminLogo`/`AdminIcon`: dùng `src/components/store/LogoMark.tsx` có sẵn + chữ "Quốc Khánh Computer"; `role="img"`, `aria-label`.
+- [x] `custom.scss`: nạp `tokens.css` và `staff-tokens.css`; đặt các biến Payload theo token: nền trang `--c-canvas`, bề mặt `--c-bg`, chữ `--c-ink`, viền `--c-border`, ô nhập viền `--c-control`, bo góc theo `--radius-*`, viền tiêu điểm `--c-info`, nút chính của Payload (Lưu) dùng `--c-accent` + `--c-on-accent`. Mục tiêu cỡ chữ: thân 15px, bảng 14px (đọc `app.scss` dòng 1–110 rồi chọn cách đặt). Không ghi đè bằng tên class nội bộ của Payload trừ khi biến không đủ; mỗi chỗ ghi đè class kèm một dòng chú thích lý do.
+- [x] Nhãn tiếng Việt: mọi collection có `labels` (Người dùng, Ảnh, Danh mục, Hãng, Sản phẩm, Bài viết, Trang, Nhật ký sửa đổi, Đơn hàng, Yêu cầu tư vấn, Nhật ký truy cập) và `admin.group` theo mục 4.6; mọi trường có `label`. Sản phẩm: Tên, Đường dẫn, SKU, Danh mục, Hãng, Ảnh, Thông số ngắn, Thuộc tính lọc, Bảng thông số, Mô tả, Bảo hành (tháng), Giá bán, Giá gốc, Giá giảm đến hết ngày, Liên hệ báo giá, Nhãn, Là máy bộ, Mốc giá máy bộ (triệu), Tồn kho, Giá vốn bình quân, Giá trị tồn, Thuế suất GTGT (%), Ngưỡng sắp hết, Cho đặt trước, Số ngày hàng về, Đã bán, Trạng thái, Dữ liệu mẫu. Đơn hàng: Mã đơn, Nguồn, Trạng thái, Tên khách, Số điện thoại, Địa chỉ, Ghi chú, Thanh toán, Dòng hàng (Sản phẩm, Tên lúc đặt, Đơn giá, Số lượng, Thuế suất GTGT (%)), Tạm tính, Tổng cộng, Mã vận đơn, Báo đơn (đã báo Zalo / chỉ email / lỗi / đang chờ), Chốt lúc, Hủy lúc. Cài đặt: Tên pháp nhân, Tên thương hiệu, Mã số thuế, Địa chỉ, Hotline, Giờ mở cửa, Link Bộ Công Thương, Số Zalo, Lời chào Zalo, Tên gọi chủ cửa hàng, Tài khoản ngân hàng (Mã ngân hàng, Số tài khoản, Tên tài khoản), Bật trả góp, Email nhận đơn. Collection chưa liệt kê: đặt nhãn theo nghĩa của trường và ghi danh sách vào báo cáo task. **Không đổi `name` của trường** (đổi `name` là đổi schema).
+- [x] Chạy test, thấy xanh. Chụp ảnh: đăng nhập, danh sách sản phẩm, form sản phẩm, form đơn hàng, một hộp thoại, một ô ngày, một ô chọn quan hệ. Rà tương phản và chữ còn sót tiếng Anh.
+- [x] `pnpm generate:importmap`, `pnpm lint`, `tsc`, unit, int. Commit.
 
 ### T2. Bộ thành phần dùng chung
 
@@ -1095,3 +1095,15 @@ Không câu nào chặn đợt 0 và đợt 1. Mặc định ghi trong ngoặc s
 5. Chép một phiếu **đã ghi sổ** thành phiếu mới: ngày chứng từ lấy hôm nay hay giữ ngày cũ? (giữ như hiện nay và hiện cảnh báo trên phiếu chép; đổi hành vi server là việc riêng, ngoài kế hoạch này)
 6. Ngưỡng "sắp hết" mặc định 3 chiếc cho mọi mã có hợp không, hay cần đặt theo danh mục? (giữ 3, sửa từng mã trong form sản phẩm)
 7. Logo hồng sen cạnh màu cam ở menu: dùng dấu logo màu gốc hay bản một màu mực? (màu gốc)
+
+---
+
+## 11. Tiến độ
+
+Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi tiết: `P:\ba-qt\.superpowers\sdd\2026-12-20-quan-tri-kho-giao-dien\progress.md`.
+
+| Task | Trạng thái | Commit | Ghi chú |
+|---|---|---|---|
+| T0 | Xong, chủ đã duyệt | f765e15 | Bản mẫu `docs/mock/quan-tri.html` |
+| T1 | Xong, đã rà soát | 39ea118, 5464aad | Nền sáng, tiếng Việt, IBM Plex, logo, nhãn; ô ngày dd/MM/yyyy; test nhãn |
+| T2 | Đang làm |  |  |
