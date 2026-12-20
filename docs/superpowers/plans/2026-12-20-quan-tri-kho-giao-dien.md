@@ -1021,9 +1021,9 @@ export function postWarnings(s: EditorState, index: ProductIndexItem[]): string[
 **Interfaces:**
 - Produces: `staffSearch` + endpoint; `commands: { id: string; label: string; href: string; keywords: string }[]` (đi tới từng màn hình, "Tạo phiếu nhập mua", "Tạo phiếu kiểm kê", "Tạo đơn nhanh", "Tải Excel sản phẩm").
 
-- [ ] Test int: `staffSearch('NM-26')` ra phiếu; theo mã đơn và số điện thoại ra đơn; theo tên ra nhà cung cấp; 1 ký tự → rỗng; chuỗi 500 ký tự không lỗi; 401 khi chưa đăng nhập.
-- [ ] Test e2e: Ctrl+K mở hộp tìm, tiêu điểm ở ô nhập; gõ SKU → mục sản phẩm, Enter tới `/admin/kho/ton-kho?q=<sku>`; gõ "nhập mua" → lệnh "Tạo phiếu nhập mua", Enter tới trang tạo; Esc đóng và trả tiêu điểm về chỗ cũ; ô tìm ở menu trái mở cùng hộp này; đang gõ trong ô nhập của phiếu thì Ctrl+K vẫn mở, còn phím `/` thì không cướp.
-- [ ] Đỏ → viết (mở tức thì, không hoạt ảnh; `role="dialog"`, danh sách `role="listbox"`; sản phẩm tìm tại chỗ bằng products-index, nạp lần đầu khi mở) → xanh → commit.
+- [x] Test int: `staffSearch('NM-26')` ra phiếu; theo mã đơn và số điện thoại ra đơn; theo tên ra nhà cung cấp; 1 ký tự → rỗng; chuỗi 500 ký tự không lỗi; 401 khi chưa đăng nhập.
+- [x] Test e2e: Ctrl+K mở hộp tìm, tiêu điểm ở ô nhập; gõ SKU → mục sản phẩm, Enter tới `/admin/kho/ton-kho?q=<sku>`; gõ "nhập mua" → lệnh "Tạo phiếu nhập mua", Enter tới trang tạo; Esc đóng và trả tiêu điểm về chỗ cũ; ô tìm ở menu trái mở cùng hộp này; đang gõ trong ô nhập của phiếu thì Ctrl+K vẫn mở, còn phím `/` thì không cướp.
+- [x] Đỏ → viết (mở tức thì, không hoạt ảnh; `role="dialog"`, danh sách `role="listbox"`; sản phẩm tìm tại chỗ bằng products-index, nạp lần đầu khi mở) → xanh → commit.
 
 ### T15. Trang in ra khỏi khung trang khách
 
@@ -1117,5 +1117,6 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T10 | Xong, đã rà soát, đã gộp | e4beb27, cdddc5f, 90142e1 | 4 báo cáo trong vỏ quản trị, chọn kỳ nhanh, ô tổng, biểu đồ, đi xuống chứng từ, bản mẫu t10-bao-cao.html |
 | T9 | Xong, đã rà soát, đã gộp | 8cb6709, 6536084, a32935c, bb97350 | Sổ kho chỉ đọc, lọc kỳ/sản phẩm/lý do/chứng từ, Excel tối đa 20.000 dòng, bản mẫu t9-so-kho.html |
 | T13 | Xong, đã rà soát, đã gộp | ae4ed89, ced0f1c, 139b7e3 | Khối Mua hàng (NCC), Tồn kho (SP), ô danh sách có chữ; sửa tràn 390 của header Payload |
-| T14 | Code xong, đang rà soát | e09d856, 9cf5ba2 |  |
+| T14 | Xong, đã rà soát, đã gộp | e09d856, 9cf5ba2, 083e48b | Bảng lệnh Ctrl+K, tìm toàn cục, danh mục nạp lại sau 60 giây, bản mẫu t14-bang-lenh.html |
 | T12 | Xong, đã rà soát, đã gộp | caabd4a, 60b6c52, 153241c | Tạo đơn nhanh trong vỏ quản trị, dấu tích H12, bản mẫu t12-tao-don.html |
+| T15 | Đang làm (đợt 3) |  |  |
