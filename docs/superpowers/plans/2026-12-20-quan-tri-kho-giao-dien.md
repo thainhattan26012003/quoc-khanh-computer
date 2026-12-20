@@ -1007,9 +1007,9 @@ export function postWarnings(s: EditorState, index: ProductIndexItem[]): string[
 - Modify: `src/endpoints/staff/{supplierSummary,productStock}.ts`, `src/collections/{Suppliers,Products,Orders}.ts` (thêm trường `ui` và `admin.components.Cell`), `src/app/(payload)/admin/importMap.js` (sinh lại; task duy nhất ở đợt 2 được chạy `generate:importmap`, làm ở bước cuối sau khi rebase lên nhánh tích hợp)
 - Test: `tests/int/staffSummaries.int.spec.ts`, `tests/e2e/nha-cung-cap.spec.ts`
 
-- [ ] Test int: nhà cung cấp có 2 phiếu NM đã ghi sổ (tháng này 5 triệu, tháng trước 3 triệu) và 1 phiếu nháp → `purchasedMonth 5_000_000`, `purchasedYear 8_000_000`, `voucherCount 2`, `recent` không có phiếu nháp, `topProducts[0]` là mã mua nhiều nhất; nhà cung cấp lạ → `null` → endpoint 404; 401 khi chưa đăng nhập. `loadProductStock`: `sold30`, `daysLeft`, `recent` 10 dòng mới nhất.
-- [ ] Test e2e: form nhà cung cấp có khối "Mua hàng" với số phiếu và liên kết tới phiếu; form sản phẩm có khối "Tồn kho" và nút "Xem thẻ kho" tới `/admin/bao-cao?tab=the-kho&product=<id>`; danh sách đơn hàng: ô trạng thái là huy hiệu có chữ tiếng Việt; danh sách sản phẩm: mã hết hàng có chữ "Hết hàng" (không chỉ màu).
-- [ ] Đỏ → viết → `pnpm generate:importmap` → xanh → ảnh → commit.
+- [x] Test int: nhà cung cấp có 2 phiếu NM đã ghi sổ (tháng này 5 triệu, tháng trước 3 triệu) và 1 phiếu nháp → `purchasedMonth 5_000_000`, `purchasedYear 8_000_000`, `voucherCount 2`, `recent` không có phiếu nháp, `topProducts[0]` là mã mua nhiều nhất; nhà cung cấp lạ → `null` → endpoint 404; 401 khi chưa đăng nhập. `loadProductStock`: `sold30`, `daysLeft`, `recent` 10 dòng mới nhất.
+- [x] Test e2e: form nhà cung cấp có khối "Mua hàng" với số phiếu và liên kết tới phiếu; form sản phẩm có khối "Tồn kho" và nút "Xem thẻ kho" tới `/admin/bao-cao?tab=the-kho&product=<id>`; danh sách đơn hàng: ô trạng thái là huy hiệu có chữ tiếng Việt; danh sách sản phẩm: mã hết hàng có chữ "Hết hàng" (không chỉ màu).
+- [x] Đỏ → viết → `pnpm generate:importmap` → xanh → ảnh → commit.
 
 ### T14. Bảng lệnh Ctrl+K và tìm toàn cục
 
@@ -1116,6 +1116,6 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T11 | Xong, đã rà soát, đã gộp | 2b08a4a, 60e999d | Màn Excel, xem trước dryRun, bản mẫu t11-excel.html |
 | T10 | Xong, đã rà soát, đã gộp | e4beb27, cdddc5f, 90142e1 | 4 báo cáo trong vỏ quản trị, chọn kỳ nhanh, ô tổng, biểu đồ, đi xuống chứng từ, bản mẫu t10-bao-cao.html |
 | T9 | Xong, đã rà soát, đã gộp | 8cb6709, 6536084, a32935c, bb97350 | Sổ kho chỉ đọc, lọc kỳ/sản phẩm/lý do/chứng từ, Excel tối đa 20.000 dòng, bản mẫu t9-so-kho.html |
-| T13 | Code xong, đang rà soát | ae4ed89, ced0f1c |  |
+| T13 | Xong, đã rà soát, đã gộp | ae4ed89, ced0f1c, 139b7e3 | Khối Mua hàng (NCC), Tồn kho (SP), ô danh sách có chữ; sửa tràn 390 của header Payload |
 | T14 | Code xong, đang rà soát | e09d856, 9cf5ba2 |  |
 | T12 | Xong, đã rà soát, đã gộp | caabd4a, 60b6c52, 153241c | Tạo đơn nhanh trong vỏ quản trị, dấu tích H12, bản mẫu t12-tao-don.html |
