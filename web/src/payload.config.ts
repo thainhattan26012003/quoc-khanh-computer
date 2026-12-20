@@ -5,6 +5,8 @@ import { s3Storage } from '@payloadcms/storage-s3'
 import { vi } from '@payloadcms/translations/languages/vi'
 import path from 'path'
 
+import { staffEndpoints } from '@/admin/endpoints'
+import { staffViews } from '@/admin/views'
 import { resolvePoolMax } from '@/lib/dbPool'
 import { buildConfig, type Plugin } from 'payload'
 import { fileURLToPath } from 'url'
@@ -61,9 +63,12 @@ export default buildConfig({
     dateFormat: 'dd/MM/yyyy',
     meta: { titleSuffix: ' · Quốc Khánh Computer' },
     components: {
-      beforeDashboard: ['/components/admin/DashboardBlocks#DashboardBlocks'],
       graphics: { Logo: '/components/staff/shell/AdminLogo#AdminLogo', Icon: '/components/staff/shell/AdminIcon#AdminIcon' },
-      providers: ['/components/staff/shell/FontVars#FontVars'],
+      // Menu trái tự viết (kế hoạch mục 4.6) và bảng lệnh Ctrl+K bọc toàn bộ quản trị.
+      Nav: '/components/staff/shell/StaffNav#StaffNav',
+      providers: ['/components/staff/shell/FontVars#FontVars', '/components/staff/shell/CommandPalette#CommandPalette'],
+      // Màn hình nghiệp vụ (mục 3.2): Tổng quan thay view dashboard; Phiếu kho, Tồn kho, Sổ kho, Báo cáo, Excel, Tạo đơn nhanh.
+      views: staffViews,
     },
     importMap: { baseDir: path.resolve(dirname) },
   },
@@ -85,6 +90,8 @@ export default buildConfig({
     RequestLogs,
   ],
   globals: [SiteSettings],
+  // JSON cho trình duyệt của quản trị: /api/staff/* (mục 5.3). Chép mảng: Payload thêm endpoint gốc của nó vào mảng này.
+  endpoints: [...staffEndpoints],
   editor: lexicalEditor(),
   secret,
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },

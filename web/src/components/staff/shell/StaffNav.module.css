@@ -1,0 +1,347 @@
+/* Menu trái của quản trị (kế hoạch mục 4.6, bản mẫu docs/mock/quan-tri.html). Từ 1024px menu đứng cạnh nội dung;
+   dưới 1024px menu là ngăn kéo trượt từ trái. Khung lưới của trang (template-default) chỉnh ở StaffNav.tsx. */
+
+.nav {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  width: var(--nav-width);
+  background: var(--c-bg);
+  border-right: 1px solid var(--c-border);
+}
+
+.scroll {
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-4) var(--sp-3) var(--sp-3);
+  overscroll-behavior: contain;
+}
+
+.scrim {
+  display: none;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 2px var(--sp-2) 14px;
+}
+
+.brand {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--c-ink);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.logo {
+  display: block;
+  width: 36px;
+  height: 29px;
+  flex: none;
+  color: var(--c-logo);
+}
+
+.close {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -8px -8px 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--c-ink);
+  cursor: pointer;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: 38px;
+  margin-bottom: 10px;
+  padding: 0 var(--sp-2) 0 10px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-input);
+  background: var(--c-canvas);
+  color: var(--c-muted);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease;
+}
+
+.searchText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kbd {
+  padding: 2px 5px;
+  border: 1px solid var(--c-border-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--c-bg);
+  color: var(--c-muted);
+  font: 500 12px/1 var(--font-mono);
+}
+
+.links {
+  display: block;
+}
+
+.group {
+  margin-top: var(--sp-3);
+}
+
+.groupLabel {
+  margin: 0;
+  padding: 0 10px var(--sp-1);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--c-muted);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--c-ink);
+  font-size: 14.5px;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: background-color 100ms ease;
+}
+
+.icon {
+  flex: none;
+  color: var(--c-muted);
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+}
+
+.item[aria-current='page'] {
+  background: var(--c-soft);
+  font-weight: 600;
+}
+
+.item[aria-current='page'] .icon {
+  color: var(--c-accent-text);
+}
+
+/* Vạch cam bên trái mục đang mở, sát mép menu. */
+.item[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--sp-3));
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--c-accent);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+  /* H9: số đổi thì mờ chuyển (phần tử dựng lại theo key). */
+  animation: badge-in var(--dur-fast) ease-out;
+}
+
+@keyframes badge-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.toneInfo {
+  background: var(--c-info-soft);
+  color: var(--c-info);
+}
+
+.toneWarn {
+  background: var(--c-warn-soft);
+  color: var(--c-preorder);
+}
+
+.foot {
+  margin-top: auto;
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--c-border);
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--sp-2) 10px 0;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--c-info-soft);
+  color: var(--c-info);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.userName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 4px;
+  border-radius: 6px;
+  color: var(--c-muted);
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .item:hover:not([aria-current='page']) {
+    background: var(--c-canvas);
+  }
+
+  .search:hover {
+    border-color: var(--c-control);
+  }
+
+  .logout:hover {
+    color: var(--c-ink);
+  }
+}
+
+@media (pointer: coarse) {
+  .item,
+  .logout {
+    min-height: 44px;
+  }
+
+  .search {
+    min-height: 44px;
+  }
+}
+
+/* Dưới 1024px: ngăn kéo trượt từ trái, có nền mờ phía sau. Khi đóng thì ẩn hẳn (visibility) sau khi trượt xong. */
+@media (max-width: 1023px) {
+  .nav {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: var(--z-dialog);
+    width: min(300px, 86vw);
+    border-right: 0;
+    box-shadow: var(--shadow-2);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform var(--dur-sheet) var(--ease-drawer),
+      visibility 0s linear var(--dur-sheet);
+  }
+
+  .nav[data-open] {
+    transform: none;
+    visibility: visible;
+    transition:
+      transform var(--dur-sheet) var(--ease-drawer),
+      visibility 0s;
+  }
+
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-dialog) - 1);
+    background: var(--c-scrim);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-sheet) ease;
+  }
+
+  .scrim[data-open] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .item {
+    min-height: 44px;
+  }
+
+  .kbd {
+    display: none;
+  }
+}
+
+/* Giảm chuyển động: ngăn kéo hiện bằng mờ dần, không trượt. */
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  .nav,
+  .nav[data-open] {
+    transform: none;
+  }
+
+  .nav {
+    opacity: 0;
+    transition:
+      opacity var(--dur-base) ease,
+      visibility 0s linear var(--dur-base);
+  }
+
+  .nav[data-open] {
+    opacity: 1;
+    transition:
+      opacity var(--dur-base) ease,
+      visibility 0s;
+  }
+}

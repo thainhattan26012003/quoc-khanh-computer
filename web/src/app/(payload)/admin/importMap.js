@@ -23,10 +23,19 @@ import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { OrderStatusAction as OrderStatusAction_09c0527e2304ef82a2aca795e909efb9 } from '../../../components/admin/OrderStatusAction'
 import { VoucherActions as VoucherActions_069dda28e968d9e78aaebea00d906acb } from '../../../components/admin/VoucherActions'
+import { StaffNav as StaffNav_69a9f48ebb65a0aecf00ff87fd3fcb50 } from '../../../components/staff/shell/StaffNav'
 import { AdminIcon as AdminIcon_699bf2a5060b362770f3cb2f3e0ff67a } from '../../../components/staff/shell/AdminIcon'
 import { AdminLogo as AdminLogo_10752ad976f1be68ec88ce3d97853c1e } from '../../../components/staff/shell/AdminLogo'
-import { DashboardBlocks as DashboardBlocks_bc123866645e9eb22eeadb13d6ac3191 } from '../../../components/admin/DashboardBlocks'
 import { FontVars as FontVars_f34ff1c1442c1ffc89ff8fb5e0d1b659 } from '../../../components/staff/shell/FontVars'
+import { CommandPalette as CommandPalette_4fae1f504bf107d28d59bc368e105d59 } from '../../../components/staff/shell/CommandPalette'
+import { Overview as Overview_1a79bbae0c4583522deb5bfae3109093 } from '../../../components/staff/views/Overview'
+import { VoucherList as VoucherList_412a2bf0cc455e6224d42fe505a90e75 } from '../../../components/staff/views/VoucherList'
+import { VoucherDocView as VoucherDocView_2c4f851eba01f804ea0330f65da142cb } from '../../../components/staff/views/VoucherDocView'
+import { StockList as StockList_cead249e8571b0b1775d8ab3bb828e42 } from '../../../components/staff/views/StockList'
+import { LedgerList as LedgerList_3b7c0c5c0e7e66ede1f5988ea2a5b0e7 } from '../../../components/staff/views/LedgerList'
+import { Reports as Reports_5581ee9259fefc8362cbd8a3be5ffe01 } from '../../../components/staff/views/Reports'
+import { Excel as Excel_98a7b5a5584fe7f5b1fd30e9be0be875 } from '../../../components/staff/views/Excel'
+import { QuickOrderView as QuickOrderView_dd0c1ddfbc497161772c4f52a896c90e } from '../../../components/staff/views/QuickOrderView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -56,9 +65,18 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/admin/OrderStatusAction#OrderStatusAction": OrderStatusAction_09c0527e2304ef82a2aca795e909efb9,
   "/components/admin/VoucherActions#VoucherActions": VoucherActions_069dda28e968d9e78aaebea00d906acb,
+  "/components/staff/shell/StaffNav#StaffNav": StaffNav_69a9f48ebb65a0aecf00ff87fd3fcb50,
   "/components/staff/shell/AdminIcon#AdminIcon": AdminIcon_699bf2a5060b362770f3cb2f3e0ff67a,
   "/components/staff/shell/AdminLogo#AdminLogo": AdminLogo_10752ad976f1be68ec88ce3d97853c1e,
-  "/components/admin/DashboardBlocks#DashboardBlocks": DashboardBlocks_bc123866645e9eb22eeadb13d6ac3191,
   "/components/staff/shell/FontVars#FontVars": FontVars_f34ff1c1442c1ffc89ff8fb5e0d1b659,
+  "/components/staff/shell/CommandPalette#CommandPalette": CommandPalette_4fae1f504bf107d28d59bc368e105d59,
+  "/components/staff/views/Overview#Overview": Overview_1a79bbae0c4583522deb5bfae3109093,
+  "/components/staff/views/VoucherList#VoucherList": VoucherList_412a2bf0cc455e6224d42fe505a90e75,
+  "/components/staff/views/VoucherDocView#VoucherDocView": VoucherDocView_2c4f851eba01f804ea0330f65da142cb,
+  "/components/staff/views/StockList#StockList": StockList_cead249e8571b0b1775d8ab3bb828e42,
+  "/components/staff/views/LedgerList#LedgerList": LedgerList_3b7c0c5c0e7e66ede1f5988ea2a5b0e7,
+  "/components/staff/views/Reports#Reports": Reports_5581ee9259fefc8362cbd8a3be5ffe01,
+  "/components/staff/views/Excel#Excel": Excel_98a7b5a5584fe7f5b1fd30e9be0be875,
+  "/components/staff/views/QuickOrderView#QuickOrderView": QuickOrderView_dd0c1ddfbc497161772c4f52a896c90e,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

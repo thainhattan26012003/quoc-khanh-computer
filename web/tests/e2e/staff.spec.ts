@@ -89,7 +89,9 @@ test('one-tap status action moves the order forward and cancel restores stock', 
   expect((await g304Stock(page)).stockQty).toBe(before.stockQty)
 })
 
-test('admin dashboard shows the four blocks', async ({ page }) => {
+// T3 gỡ beforeDashboard: /admin hiện thân tạm "Đang xây dựng" cho tới khi task Tổng quan (T4) viết màn hình mới
+// và thay test này bằng test của màn hình đó.
+test.fixme('admin dashboard shows the four blocks', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 })
   await adminLogin(page)
   const blocks = page.getByRole('region', { name: 'Tổng quan cửa hàng' })
