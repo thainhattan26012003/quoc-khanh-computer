@@ -911,8 +911,8 @@ export function canSave(s: EditorState): { ok: boolean; reason?: string } // ít
 export function postWarnings(s: EditorState, index: ProductIndexItem[]): string[] // KK: "Còn n mã có tồn chưa đếm. Các mã này giữ nguyên tồn."
 ```
 
-- [ ] Test unit: `addProduct` hai lần cùng mã → 1 dòng `qty 2`, `focusKey` là dòng đó; mã mới ở phiếu NM lấy `unitCost = lastCost`, `vatRate = p.vatRate`; `lineTotal('purchase', { qty: 10, unitCost: 620000 }) === 6200000`; `lineTotal('write_off', …) === null`; `stocktakeDiff({ stockQty: 10, qty: 7, avgCost: 1000 })` = `{ diff: -3, value: -3000, label: 'Thiếu' }`; `uncounted` với index có 3 mã còn tồn và 1 mã tồn 0, phiếu đã có 1 trong 3 mã → trả đúng 2 mã còn lại; `postWarnings` của phiếu đó chứa "Còn 2 mã có tồn chưa đếm"; `canSave` với 0 dòng → `{ ok: false, reason: 'Phiếu chưa có dòng nào' }`, với một dòng `qty null` → `ok: false`; `toPayload` không chứa `status`, `code`, `amount`, `total`; `dirty` thành `true` sau mọi thay đổi.
-- [ ] Test e2e (`phieu-kho-editor.spec.ts`), sản phẩm thử tạo ở trạng thái nháp như `kho.spec.ts`:
+- [x] Test unit: `addProduct` hai lần cùng mã → 1 dòng `qty 2`, `focusKey` là dòng đó; mã mới ở phiếu NM lấy `unitCost = lastCost`, `vatRate = p.vatRate`; `lineTotal('purchase', { qty: 10, unitCost: 620000 }) === 6200000`; `lineTotal('write_off', …) === null`; `stocktakeDiff({ stockQty: 10, qty: 7, avgCost: 1000 })` = `{ diff: -3, value: -3000, label: 'Thiếu' }`; `uncounted` với index có 3 mã còn tồn và 1 mã tồn 0, phiếu đã có 1 trong 3 mã → trả đúng 2 mã còn lại; `postWarnings` của phiếu đó chứa "Còn 2 mã có tồn chưa đếm"; `canSave` với 0 dòng → `{ ok: false, reason: 'Phiếu chưa có dòng nào' }`, với một dòng `qty null` → `ok: false`; `toPayload` không chứa `status`, `code`, `amount`, `total`; `dirty` thành `true` sau mọi thay đổi.
+- [x] Test e2e (`phieu-kho-editor.spec.ts`), sản phẩm thử tạo ở trạng thái nháp như `kho.spec.ts`:
   - Nhập mua bằng bàn phím: `/admin/kho/phieu/moi?type=purchase`, chọn nhà cung cấp, gõ SKU + Enter, gõ 10 + Enter, gõ 620000 + Enter → con trỏ quay lại ô thêm; "Thành tiền" hiện `6.200.000 ₫`; "Lưu nháp" → URL thành `/admin/kho/phieu/<id>`; "Ghi sổ" → hộp thoại có câu "Tồn tăng 10 chiếc" → xác nhận → thấy "Đã ghi sổ", số phiếu khớp `/^NM-\d{4}-\d{4}$/`, tồn sản phẩm qua `/api/products/<id>` tăng 10.
   - Hủy: "Hủy phiếu" không nhập lý do → báo "Cần lý do hủy phiếu"; nhập lý do → trạng thái "Đã hủy", tồn trở về số cũ.
   - Chép: "Chép thành phiếu mới" → mở phiếu nháp mới có cùng dòng.
@@ -925,9 +925,9 @@ export function postWarnings(s: EditorState, index: ProductIndexItem[]): string[
   - Bấm "Ghi sổ" trong hộp thoại hai lần nhanh → chỉ có một yêu cầu `/post` (đếm bằng `page.on('request')`).
   - 390px: không cuộn ngang trang; thanh đáy có "Lưu nháp" và "Ghi sổ".
   - `AxeBuilder`: không vi phạm `serious`/`critical`.
-- [ ] Đỏ. Viết theo mục 4.7c. Trước khi viết, đọc `src/hooks/voucherGuards.ts` để biết server tự điền gì khi lưu và từ chối gì; không lặp lại kiểm tra của server ngoài `voucherProblems`.
-- [ ] Hiệu ứng H1, H3, H5, H6 theo mục 4.5.
-- [ ] Xanh. Ảnh chụp: NM nháp, NM đã ghi sổ, KK có lệch, hộp thoại ghi sổ, 390px. Commit.
+- [x] Đỏ. Viết theo mục 4.7c. Trước khi viết, đọc `src/hooks/voucherGuards.ts` để biết server tự điền gì khi lưu và từ chối gì; không lặp lại kiểm tra của server ngoài `voucherProblems`.
+- [x] Hiệu ứng H1, H3, H5, H6 theo mục 4.5.
+- [x] Xanh. Ảnh chụp: NM nháp, NM đã ghi sổ, KK có lệch, hộp thoại ghi sổ, 390px. Commit.
 
 ### T8. Tồn kho
 
@@ -1112,7 +1112,7 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T5 | Xong, đã rà soát, đã gộp | 0bff2ae, 7d4c6f0 | Danh sách phiếu: tab đếm, lọc URL, menu Tạo phiếu 6 loại, Suspense |
 | T6 | Xong, đã rà soát, đã gộp | 5b9887a | voucherDoc, productIndex, dán từ Excel, xem trước ghi sổ + 2 endpoint |
 | T8 | Xong, đã rà soát, đã gộp | a9442a2, 32df8e3, b078b04 | Tồn kho: tab tình trạng, tìm không dấu, khóa cột SKU, chọn mã lập phiếu, tải Excel |
-| T7 | Code xong, đang rà soát | 68f4b80, a8a77af |  |
+| T7 | Xong, đã rà soát, đã gộp | 68f4b80, a8a77af, 3eea20b | Trình soạn/xem phiếu: bàn phím, dán Excel, kiểm kê có tab, 1.100 dòng, con dấu, xóa phiếu nháp; bản mẫu t7-phieu-kiem-ke.html |
 | T11 | Xong, đã rà soát, đã gộp | 2b08a4a, 60e999d | Màn Excel, xem trước dryRun, bản mẫu t11-excel.html |
 | T10 | Xong, đã rà soát, đã gộp | e4beb27, cdddc5f, 90142e1 | 4 báo cáo trong vỏ quản trị, chọn kỳ nhanh, ô tổng, biểu đồ, đi xuống chứng từ, bản mẫu t10-bao-cao.html |
 | T9 | Xong, đã rà soát, đã gộp | 8cb6709, 6536084, a32935c, bb97350 | Sổ kho chỉ đọc, lọc kỳ/sản phẩm/lý do/chứng từ, Excel tối đa 20.000 dòng, bản mẫu t9-so-kho.html |
