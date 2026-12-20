@@ -27,9 +27,21 @@ async function g304Stock(page: Page): Promise<{ id: number; stockQty: number }> 
   return { id: doc.id, stockQty: doc.stockQty }
 }
 
-test('anonymous visitors are redirected from quick order', async ({ page }) => {
-  await page.goto('/nhanh/tao-don')
-  await expect(page).toHaveURL(/\/admin\/login/, { timeout: 30_000 })
+// Payload coi view có `path` riêng là công khai: staffCtx là lớp chặn duy nhất của /admin/tao-don.
+for (const url of ['/admin/tao-don', '/nhanh/tao-don']) {
+  test(`anonymous visitors are redirected from quick order (${url})`, async ({ page }) => {
+    await page.goto(url)
+    await expect(page).toHaveURL(/\/admin\/login/, { timeout: 30_000 })
+    await expect(page.getByRole('searchbox', { name: /Tìm sản phẩm/ })).toHaveCount(0)
+    await expect(page.getByText('Lưu và chốt')).toHaveCount(0)
+  })
+}
+
+test('the old quick order URL moves to the admin shell and keeps the query', async ({ page }) => {
+  await adminLogin(page)
+  await page.goto('/nhanh/tao-don?nguon=zalo&x=1')
+  await expect(page).toHaveURL(/\/admin\/tao-don\?nguon=zalo&x=1$/, { timeout: 30_000 })
+  await expect(page.getByRole('heading', { level: 1, name: 'Tạo đơn nhanh' })).toBeVisible()
 })
 
 test('quick order on a phone creates a confirmed store order and deducts stock', async ({ page }) => {
@@ -37,10 +49,15 @@ test('quick order on a phone creates a confirmed store order and deducts stock',
   await adminLogin(page)
   const before = await g304Stock(page)
 
-  await page.goto('/nhanh/tao-don')
-  await page.waitForLoadState('networkidle')
-  await page.getByRole('searchbox', { name: /Tìm sản phẩm/ }).fill('G304')
-  await page.getByRole('button', { name: /G304/ }).first().click()
+  await page.goto('/admin/tao-don')
+  await expect(page.getByRole('heading', { level: 1, name: 'Tạo đơn nhanh' })).toBeVisible()
+  // Vỏ quản trị không đạt "networkidle" khi chạy next dev: gõ lại cho tới khi ô tìm đã hydrate và ra gợi ý.
+  const hit = page.getByRole('button', { name: /G304/ }).first()
+  await expect(async () => {
+    await page.getByRole('searchbox', { name: /Tìm sản phẩm/ }).fill('G304')
+    await expect(hit).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 30_000 })
+  await hit.click()
   await page.getByRole('button', { name: 'Tăng số lượng' }).click()
   await page.getByRole('button', { name: 'Tăng số lượng' }).click()
   await expect(page.getByLabel('Số lượng', { exact: true })).toHaveValue('3')
@@ -87,16 +104,4 @@ test('one-tap status action moves the order forward and cancel restores stock', 
   await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận hủy' }).click()
   await expect(page.getByRole('button', { name: /Chuyển sang/ })).toHaveCount(0)
   expect((await g304Stock(page)).stockQty).toBe(before.stockQty)
-})
-
-// T3 gỡ beforeDashboard: /admin hiện thân tạm "Đang xây dựng" cho tới khi task Tổng quan (T4) viết màn hình mới
-// và thay test này bằng test của màn hình đó.
-test.fixme('admin dashboard shows the four blocks', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 800 })
-  await adminLogin(page)
-  const blocks = page.getByRole('region', { name: 'Tổng quan cửa hàng' })
-  await expect(blocks.getByRole('heading', { name: 'Đơn mới' })).toBeVisible()
-  await expect(blocks.getByRole('heading', { name: 'Doanh thu' })).toBeVisible()
-  await expect(blocks.getByRole('heading', { name: 'Sắp hết hàng' })).toBeVisible()
-  await expect(blocks.getByRole('heading', { name: 'Bán chạy tháng này' })).toBeVisible()
 })

@@ -1,7 +1,9 @@
 'use client'
 
+import { Check, X } from '@phosphor-icons/react/dist/ssr'
 import { useMemo, useRef, useState } from 'react'
 
+import { Button, Notice, StatusBadge, type Tone } from '@/components/staff/ui'
 import { createSearch } from '@/lib/domain/search'
 import { formatVnd } from '@/lib/domain/money'
 import { normalizePhoneVN } from '@/lib/domain/phone'
@@ -18,10 +20,10 @@ const MAX_PRICE = 1_000_000_000
 const parsePrice = (v: string): number | null => (/^\d+$/.test(v) && Number(v) <= MAX_PRICE ? Number(v) : null)
 const unitOf = (l: Line): number | null => (l.item.price == null ? parsePrice(l.price) : l.item.price)
 
-function stockLabel(st: StockInfo | undefined): { text: string; tone: 'ok' | 'warn' | 'out' } {
-  if (!st) return { text: 'Không rõ tồn', tone: 'out' }
+function stockLabel(st: StockInfo | undefined): { text: string; tone: Tone } {
+  if (!st) return { text: 'Không rõ tồn', tone: 'neutral' }
   if (st.stockQty > 0) return { text: `Còn ${st.stockQty}`, tone: 'ok' }
-  return st.allowPreorder ? { text: 'Đặt trước', tone: 'warn' } : { text: 'Hết hàng', tone: 'out' }
+  return st.allowPreorder ? { text: 'Đặt trước', tone: 'warn' } : { text: 'Hết hàng', tone: 'neutral' }
 }
 
 const clampQty = (n: number) => Math.min(99, Math.max(1, Math.round(n) || 1))
@@ -85,15 +87,18 @@ export function QuickOrder({ items, stock }: { items: SearchItem[]; stock: Recor
 
   if (done) {
     return (
-      <section className={s.wrap} aria-live="polite">
-        <h1 className={s.title}>Đã chốt đơn</h1>
+      <section className={s.done} aria-live="polite">
+        <span className={s.tick} aria-hidden="true">
+          <Check weight="bold" />
+        </span>
+        <h2 className={s.doneTitle}>Đã chốt đơn</h2>
         <p className={s.code} data-testid="order-code">
           {done.code}
         </p>
         <p className={s.muted}>Tổng {formatVnd(done.total)} · kho đã được trừ</p>
-        <button type="button" className={s.primary} onClick={reset}>
+        <Button variant="primary" size="lg" className={s.wide} onClick={reset}>
           Tạo đơn khác
-        </button>
+        </Button>
       </section>
     )
   }
@@ -106,7 +111,6 @@ export function QuickOrder({ items, stock }: { items: SearchItem[]; stock: Recor
         void submit()
       }}
     >
-      <h1 className={s.title}>Tạo đơn nhanh</h1>
       <input
         type="search"
         className={s.search}
@@ -128,7 +132,7 @@ export function QuickOrder({ items, stock }: { items: SearchItem[]; stock: Recor
                   <span className={s.hitName}>{h.name}</span>
                   <span className={s.hitMeta}>
                     <b>{h.price == null ? 'Liên hệ' : formatVnd(h.price)}</b>
-                    <span className={s[st.tone]}>{st.text}</span>
+                    <StatusBadge tone={st.tone}>{st.text}</StatusBadge>
                   </span>
                 </button>
               </li>
@@ -144,8 +148,8 @@ export function QuickOrder({ items, stock }: { items: SearchItem[]; stock: Recor
               {l.item.name}
               {l.item.price != null && <span className={s.muted}> · {formatVnd(l.item.price)}</span>}
               {l.item.price == null && (
-                <label className={s.muted}>
-                  {' · '}Đơn giá (₫)
+                <label className={s.priceIn}>
+                  Đơn giá (₫)
                   <input
                     aria-label={`Đơn giá ${l.item.name}`}
                     inputMode="numeric"
@@ -170,7 +174,7 @@ export function QuickOrder({ items, stock }: { items: SearchItem[]; stock: Recor
                 +
               </button>
               <button type="button" className={s.remove} aria-label={`Xóa ${l.item.name}`} onClick={() => setLines((ls) => ls.filter((x) => x.item.id !== l.item.id))}>
-                ✕
+                <X aria-hidden="true" />
               </button>
             </div>
           </li>
@@ -200,12 +204,10 @@ export function QuickOrder({ items, stock }: { items: SearchItem[]; stock: Recor
         <p className={s.total}>
           Tổng <b>{formatVnd(total)}</b>
         </p>
-        <p role="alert" className={s.error}>
-          {error}
-        </p>
-        <button type="submit" className={s.primary} disabled={pending || lines.length === 0}>
+        {error && <Notice tone="danger">{error}</Notice>}
+        <Button type="submit" variant="primary" size="lg" className={s.wide} busy={pending} disabled={lines.length === 0}>
           {pending ? 'Đang lưu...' : 'Lưu và chốt'}
-        </button>
+        </Button>
       </div>
     </form>
   )
