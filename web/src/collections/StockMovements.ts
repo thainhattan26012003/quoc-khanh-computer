@@ -7,7 +7,7 @@ import { loggedIn } from './access'
 export const StockMovements: CollectionConfig = {
   slug: 'stock-movements',
   labels: { singular: 'Dòng sổ kho', plural: 'Sổ kho' },
-  admin: { group: 'Kho', defaultColumns: ['occurredAt', 'product', 'reason', 'qtyChange', 'valueChange', 'qtyAfter'] },
+  admin: { group: 'Kho', hidden: true, defaultColumns: ['occurredAt', 'product', 'reason', 'qtyChange', 'valueChange', 'qtyAfter'] },
   // Rows are written only by the ledger service (src/lib/inventory/ledger.ts); nobody edits or deletes them.
   access: { create: () => false, read: loggedIn, update: () => false, delete: () => false },
   endpoints: [reportEndpoint],
