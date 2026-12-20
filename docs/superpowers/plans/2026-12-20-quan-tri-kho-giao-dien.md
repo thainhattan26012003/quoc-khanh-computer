@@ -801,7 +801,7 @@ test('chữ dùng IBM Plex Sans', async ({ page }) => {
   - `staffEndpoints: Endpoint[]` (`src/admin/endpoints.ts`): đường dẫn theo mục 5.3.
   - Mỗi file view tạm export đúng tên component mà task sau sẽ viết: `Overview`, `VoucherList`, `VoucherDocView`, `StockList`, `LedgerList`, `Reports`, `Excel`, `QuickOrderView`.
 
-- [ ] Viết test trước. `staffPeriod.spec.ts` (với `now = 2026-12-20T03:00:00Z`, tức 10:00 giờ VN):
+- [x] Viết test trước. `staffPeriod.spec.ts` (với `now = 2026-12-20T03:00:00Z`, tức 10:00 giờ VN):
 
 ```ts
 expect(resolveRange('month', undefined, undefined, now)).toMatchObject({ from: '2026-12-01', to: '2026-12-20', prevFrom: '2026-11-01', prevTo: '2026-11-30' })
@@ -816,12 +816,12 @@ expect(resolveRange('quarter', undefined, undefined, now)).toMatchObject({ from:
 ```
 
   `staffTodo.int.spec.ts`: tạo 1 đơn `new`, 1 phiếu nháp, sản phẩm tồn 0 / tồn 2 (ngưỡng 3) / tồn 5 giá vốn 0 → `loadTodo` trả `newOrders 1, draftVouchers 1, outOfStock 1, lowStock 1, costMissing ≥ 1`; `GET /api/staff/todo` không cookie → 401, có đăng nhập → đúng các số đó. `admin-shell.spec.ts` thêm: chưa đăng nhập mở từng URL ở bảng mục 3 → về `/admin/login`; đã đăng nhập: menu có đủ 7 nhóm và các mục mục 4.6, mục "Phiếu kho" có `aria-current="page"` khi ở `/admin/kho/phieu`, huy hiệu "Phiếu kho" hiện số phiếu nháp; ở 390px mở menu bằng nút và bấm một mục thì menu đóng.
-- [ ] Chạy, thấy đỏ.
-- [ ] Viết `period.ts`, `todo.ts`, `view.tsx`. Trước khi viết `StaffView`, đọc `node_modules/@payloadcms/next/dist/views/Root/{getRouteData,isPathMatchingRoute}.js` để chắc cách khớp đường dẫn (`/kho/phieu` phải `exact`, `/kho/phieu/:id` nhận cả `moi`) và `templateType`.
-- [ ] Viết `StaffNav` theo mục 4.6: đọc `node_modules/@payloadcms/next/dist/elements/Nav/index.js` và `index.client.js`, dựng lại khung đó với danh sách mục cố định của ta; giữ `beforeNav`/`afterNav`, nút đăng xuất, hành vi đóng mở. `NavBadges` (client) gọi `/api/staff/todo`.
-- [ ] `payload.config.ts`: `admin.components.Nav`, `admin.components.views: staffViews`, thêm `CommandPalette` vào `providers`, `endpoints: staffEndpoints`, gỡ `beforeDashboard` (từ đây tới T4 trang `/admin` hiện thân tạm "Đang xây dựng"; `DashboardBlocks.tsx` và `src/lib/admin/dashboard.ts` còn nguyên tới T16). `pnpm generate:importmap`.
-- [ ] Chạy test, thấy xanh. Chụp ảnh menu ở 1440px và 390px.
-- [ ] `pnpm lint`, `tsc`, unit, int, e2e `admin-shell`. Commit.
+- [x] Chạy, thấy đỏ.
+- [x] Viết `period.ts`, `todo.ts`, `view.tsx`. Trước khi viết `StaffView`, đọc `node_modules/@payloadcms/next/dist/views/Root/{getRouteData,isPathMatchingRoute}.js` để chắc cách khớp đường dẫn (`/kho/phieu` phải `exact`, `/kho/phieu/:id` nhận cả `moi`) và `templateType`.
+- [x] Viết `StaffNav` theo mục 4.6: đọc `node_modules/@payloadcms/next/dist/elements/Nav/index.js` và `index.client.js`, dựng lại khung đó với danh sách mục cố định của ta; giữ `beforeNav`/`afterNav`, nút đăng xuất, hành vi đóng mở. `NavBadges` (client) gọi `/api/staff/todo`.
+- [x] `payload.config.ts`: `admin.components.Nav`, `admin.components.views: staffViews`, thêm `CommandPalette` vào `providers`, `endpoints: staffEndpoints`, gỡ `beforeDashboard` (từ đây tới T4 trang `/admin` hiện thân tạm "Đang xây dựng"; `DashboardBlocks.tsx` và `src/lib/admin/dashboard.ts` còn nguyên tới T16). `pnpm generate:importmap`.
+- [x] Chạy test, thấy xanh. Chụp ảnh menu ở 1440px và 390px.
+- [x] `pnpm lint`, `tsc`, unit, int, e2e `admin-shell`. Commit.
 
 ### T4. Tổng quan
 
@@ -1107,4 +1107,9 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T0 | Xong, chủ đã duyệt | f765e15 | Bản mẫu `docs/mock/quan-tri.html` |
 | T1 | Xong, đã rà soát | 39ea118, 5464aad | Nền sáng, tiếng Việt, IBM Plex, logo, nhãn; ô ngày dd/MM/yyyy; test nhãn |
 | T2 | Xong, đã rà soát | bb5efd5, 415f41d | 17 thành phần dùng chung; biểu đồ định dạng ở server; tiêu đề bảng dính |
-| T3 | Đang làm |  |  |
+| T3 | Xong, đã rà soát | ea822e5, 58d56aa | Menu trái, staffCtx + chốt chặn test, staffEndpoint, kỳ báo cáo, 8 view và 8 endpoint đăng ký sẵn |
+| T4 | Đang làm (đợt 2, lượt A) |  |  |
+| T5 | Đang làm (đợt 2, lượt A) |  |  |
+| T6 | Đang làm (đợt 2, lượt A) |  |  |
+| T8 | Đang làm (đợt 2, lượt A) |  |  |
+| T7 | Chờ T6 (cùng worktree) |  |  |
