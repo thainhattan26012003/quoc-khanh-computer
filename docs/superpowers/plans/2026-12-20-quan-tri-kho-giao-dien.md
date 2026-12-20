@@ -970,10 +970,10 @@ export function postWarnings(s: EditorState, index: ProductIndexItem[]): string[
 - Consumes: hàm báo cáo có sẵn (mục 5.1), `resolveRange`, `PeriodPicker`, `DataTable`, `BarChart`, `Combobox`, endpoint products-index.
 - Produces: `/admin/bao-cao?tab=nxt|the-kho|lai-gop|mua-vao&range=&from=&to=&product=&group=`.
 
-- [ ] Sửa `bao-cao.spec.ts` trước: mọi `goto('/nhanh/bao-cao…')` thành `/admin/bao-cao…`; thêm: `/nhanh/bao-cao?tab=lai-gop&from=2026-12-01&to=2026-12-20` chuyển tới `/admin/bao-cao` với đúng các tham số đó; bấm "Tháng trước" đổi kỳ; tab Thẻ kho gõ SKU trong ô chọn và Enter → hiện thẻ kho của mã; Lãi gộp theo ngày có biểu đồ và `<details>` bảng; liên kết "Tải Excel" trỏ đúng `/api/stock-movements/reports/<name>` với `from`, `to` của kỳ đang xem; bấm SKU ở bảng nhập–xuất–tồn mở tab Thẻ kho của mã đó với cùng `from`, `to`; bấm số chứng từ ở thẻ kho tới `/admin/kho/so-kho?code=…`; không còn header trang khách (`page.locator('header').filter({ hasText: 'Giỏ hàng' })` đếm 0).
-- [ ] Đỏ. Chuyển 4 bảng sang `DataTable`, giữ nguyên cột, hàng tổng, cảnh báo và chữ. Ô tổng phía trên: NXT (tồn đầu, nhập, xuất, tồn cuối theo giá trị); Lãi gộp (doanh thu chưa VAT, giá vốn, lãi gộp, tỷ suất, lãi gộp sau hao hụt); Mua vào (giá trị chưa thuế, thuế GTGT, số hóa đơn); Thẻ kho (tồn đầu, nhập, xuất, tồn cuối theo số lượng).
-- [ ] `Suspense` có `Skeleton` làm fallback.
-- [ ] Xanh → ảnh 4 tab → commit.
+- [x] Sửa `bao-cao.spec.ts` trước: mọi `goto('/nhanh/bao-cao…')` thành `/admin/bao-cao…`; thêm: `/nhanh/bao-cao?tab=lai-gop&from=2026-12-01&to=2026-12-20` chuyển tới `/admin/bao-cao` với đúng các tham số đó; bấm "Tháng trước" đổi kỳ; tab Thẻ kho gõ SKU trong ô chọn và Enter → hiện thẻ kho của mã; Lãi gộp theo ngày có biểu đồ và `<details>` bảng; liên kết "Tải Excel" trỏ đúng `/api/stock-movements/reports/<name>` với `from`, `to` của kỳ đang xem; bấm SKU ở bảng nhập–xuất–tồn mở tab Thẻ kho của mã đó với cùng `from`, `to`; bấm số chứng từ ở thẻ kho tới `/admin/kho/so-kho?code=…`; không còn header trang khách (`page.locator('header').filter({ hasText: 'Giỏ hàng' })` đếm 0).
+- [x] Đỏ. Chuyển 4 bảng sang `DataTable`, giữ nguyên cột, hàng tổng, cảnh báo và chữ. Ô tổng phía trên: NXT (tồn đầu, nhập, xuất, tồn cuối theo giá trị); Lãi gộp (doanh thu chưa VAT, giá vốn, lãi gộp, tỷ suất, lãi gộp sau hao hụt); Mua vào (giá trị chưa thuế, thuế GTGT, số hóa đơn); Thẻ kho (tồn đầu, nhập, xuất, tồn cuối theo số lượng).
+- [x] `Suspense` có `Skeleton` làm fallback.
+- [x] Xanh → ảnh 4 tab → commit.
 
 ### T11. Excel
 
@@ -1112,10 +1112,10 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T5 | Xong, đã rà soát, đã gộp | 0bff2ae, 7d4c6f0 | Danh sách phiếu: tab đếm, lọc URL, menu Tạo phiếu 6 loại, Suspense |
 | T6 | Xong, đã rà soát, đã gộp | 5b9887a | voucherDoc, productIndex, dán từ Excel, xem trước ghi sổ + 2 endpoint |
 | T8 | Xong, đã rà soát, đã gộp | a9442a2, 32df8e3, b078b04 | Tồn kho: tab tình trạng, tìm không dấu, khóa cột SKU, chọn mã lập phiếu, tải Excel |
-| T7 | Đang làm |  |  |
+| T7 | Code xong, đang rà soát | 68f4b80, a8a77af |  |
 | T11 | Xong, đã rà soát, đã gộp | 2b08a4a, 60e999d | Màn Excel, xem trước dryRun, bản mẫu t11-excel.html |
-| T10 | Code xong, đang rà soát | e4beb27, cdddc5f |  |
+| T10 | Xong, đã rà soát, đã gộp | e4beb27, cdddc5f, 90142e1 | 4 báo cáo trong vỏ quản trị, chọn kỳ nhanh, ô tổng, biểu đồ, đi xuống chứng từ, bản mẫu t10-bao-cao.html |
 | T9 | Xong, đã rà soát, đã gộp | 8cb6709, 6536084, a32935c, bb97350 | Sổ kho chỉ đọc, lọc kỳ/sản phẩm/lý do/chứng từ, Excel tối đa 20.000 dòng, bản mẫu t9-so-kho.html |
-| T13 | Đang làm (đợt 2, lượt B) |  |  |
-| T14 | Đang làm (đợt 2, lượt B) |  |  |
-| T12 | Đang làm (đợt 2, lượt B) |  |  |
+| T13 | Code xong, đang rà soát | ae4ed89, ced0f1c |  |
+| T14 | Code xong, đang rà soát | e09d856, 9cf5ba2 |  |
+| T12 | Code xong, đang rà soát | caabd4a, 60b6c52 |  |
