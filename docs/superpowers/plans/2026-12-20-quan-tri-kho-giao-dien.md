@@ -1084,6 +1084,8 @@ Báo cáo khi xong: danh sách file đã đổi; đầu ra thật của pnpm lin
 
 ## 10. Câu hỏi chờ chủ quyết
 
+**Chủ đã trả lời ngày 22/12/2026:** 1 duyệt bản mẫu; 2 tồn lâu = 90 ngày; 3 doanh thu gồm VAT; 4 cửa hàng **không có** máy quét mã vạch (ô thêm sản phẩm vẫn nhận gõ phím như bình thường, không làm gì riêng cho máy quét); 5 giữ hành vi chép phiếu hiện tại + cảnh báo; 6 ngưỡng sắp hết 3 chiếc; 7 logo màu gốc.
+
 Không câu nào chặn đợt 0 và đợt 1. Mặc định ghi trong ngoặc sẽ được dùng nếu chưa có trả lời.
 
 1. Duyệt bản mẫu `docs/mock/quan-tri.html` (màu, bố cục, con dấu). Chặn đợt 2.
