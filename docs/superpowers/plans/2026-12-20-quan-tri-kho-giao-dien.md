@@ -834,10 +834,10 @@ expect(resolveRange('quarter', undefined, undefined, now)).toMatchObject({ from:
 - Consumes: `staffCtx`, `resolveRange`, `loadTodo`, bộ `ui`, `loadSaleLines`, `grossProfit`.
 - Produces: `loadOverview` (mục 5.2).
 
-- [ ] Test int trước: dựng dữ liệu bằng `tests/helpers/inventory.ts` (nhập mua, chốt 2 đơn hôm nay, 1 đơn tháng trước) rồi khẳng định: `revenue.value` = tổng `total` hai đơn; `revenue.prev` = đơn tháng trước khi `range = month`; `grossProfit.value` bằng `grossProfit(...).total.profit` của cùng kỳ (so với báo cáo, không tự tính lại); `series` có đúng một phần tử cho mỗi ngày của kỳ và tổng `revenue` của `series` = `revenue.value`; `inventoryValue` = tổng `stockValue`; `restock` chỉ chứa mã có `stockQty ≤ threshold`, sắp theo `daysLeft` tăng (null xếp cuối); `onboarding.openingPosted` là `false` khi chưa có phiếu DK đã ghi sổ; `deltaPct` là `null` khi `prev = 0`.
-- [ ] Test e2e: đăng nhập, `/admin` có tiêu đề "Tổng quan"; khối "Việc hôm nay" có câu chứa "phiếu kho nháp" dẫn tới `/admin/kho/phieu?status=draft`; bấm "7 ngày" → URL có `range=7d` và nút đó `aria-pressed="true"`; biểu đồ có `<details>` "Xem dạng bảng"; ở 390px `document.documentElement.scrollWidth <= clientWidth`; `AxeBuilder` không có vi phạm `serious`/`critical`.
-- [ ] Chạy, thấy đỏ. Viết `overview.ts` (dùng lại truy vấn của `src/lib/admin/dashboard.ts`, không chép logic lãi gộp) rồi view theo mục 4.7a.
-- [ ] Chạy test, thấy xanh. Chụp ảnh 1440px và 390px, so với bản mẫu T0. Commit.
+- [x] Test int trước: dựng dữ liệu bằng `tests/helpers/inventory.ts` (nhập mua, chốt 2 đơn hôm nay, 1 đơn tháng trước) rồi khẳng định: `revenue.value` = tổng `total` hai đơn; `revenue.prev` = đơn tháng trước khi `range = month`; `grossProfit.value` bằng `grossProfit(...).total.profit` của cùng kỳ (so với báo cáo, không tự tính lại); `series` có đúng một phần tử cho mỗi ngày của kỳ và tổng `revenue` của `series` = `revenue.value`; `inventoryValue` = tổng `stockValue`; `restock` chỉ chứa mã có `stockQty ≤ threshold`, sắp theo `daysLeft` tăng (null xếp cuối); `onboarding.openingPosted` là `false` khi chưa có phiếu DK đã ghi sổ; `deltaPct` là `null` khi `prev = 0`.
+- [x] Test e2e: đăng nhập, `/admin` có tiêu đề "Tổng quan"; khối "Việc hôm nay" có câu chứa "phiếu kho nháp" dẫn tới `/admin/kho/phieu?status=draft`; bấm "7 ngày" → URL có `range=7d` và nút đó `aria-pressed="true"`; biểu đồ có `<details>` "Xem dạng bảng"; ở 390px `document.documentElement.scrollWidth <= clientWidth`; `AxeBuilder` không có vi phạm `serious`/`critical`.
+- [x] Chạy, thấy đỏ. Viết `overview.ts` (dùng lại truy vấn của `src/lib/admin/dashboard.ts`, không chép logic lãi gộp) rồi view theo mục 4.7a.
+- [x] Chạy test, thấy xanh. Chụp ảnh 1440px và 390px, so với bản mẫu T0. Commit.
 
 ### T5. Danh sách phiếu kho
 
@@ -1108,7 +1108,7 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T1 | Xong, đã rà soát | 39ea118, 5464aad | Nền sáng, tiếng Việt, IBM Plex, logo, nhãn; ô ngày dd/MM/yyyy; test nhãn |
 | T2 | Xong, đã rà soát | bb5efd5, 415f41d | 17 thành phần dùng chung; biểu đồ định dạng ở server; tiêu đề bảng dính |
 | T3 | Xong, đã rà soát | ea822e5, 58d56aa | Menu trái, staffCtx + chốt chặn test, staffEndpoint, kỳ báo cáo, 8 view và 8 endpoint đăng ký sẵn |
-| T4 | Code xong, đang rà soát | d285595 |  |
+| T4 | Xong, đã rà soát, đã gộp | d285595, b09d34d | Tổng quan: việc hôm nay, 4 chỉ số, biểu đồ, cần nhập hàng (ưu tiên mã có bán), Suspense |
 | T5 | Code xong, đang rà soát | 0bff2ae |  |
 | T6 | Xong, đã rà soát, đã gộp | 5b9887a | voucherDoc, productIndex, dán từ Excel, xem trước ghi sổ + 2 endpoint |
 | T8 | Code xong, đang rà soát | a9442a2, 32df8e3 |  |
