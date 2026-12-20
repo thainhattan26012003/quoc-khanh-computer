@@ -986,9 +986,9 @@ export function postWarnings(s: EditorState, index: ProductIndexItem[]): string[
 **Interfaces:**
 - Produces: `POST /api/products/import` nhận `dryRun` (`'1' | 'true' | 'on'`): chạy đủ phần đọc và kiểm, bỏ qua mọi `payload.update`/`payload.create` và `revalidateAfterCommit`, trả thêm `dryRun: true`.
 
-- [ ] Test int trước: nhập file có 1 dòng cập nhật giá, 1 dòng tạo mới, 1 dòng sai danh mục với `dryRun=1` → `{ updated: 1, created: 1, errors: [{ row, message }], dryRun: true }` và giá sản phẩm trong CSDL **không đổi**, sản phẩm mới **không tồn tại**; gửi lại không có `dryRun` → giá đổi, sản phẩm mới có.
-- [ ] Test e2e: thả file vào thẻ "Sản phẩm" → thấy "Sẽ cập nhật 1 mã, tạo mới 0 mã" và nút "Áp dụng"; trước khi bấm, giá qua API chưa đổi; bấm → "Đã cập nhật 1 mã"; thẻ "Kiểm kê": tải file mẫu, tải lên file hợp lệ → có nút "Mở phiếu nháp" dẫn tới `/admin/kho/phieu/<id>`; file sai → bảng lỗi có cột "Dòng"; chọn file bằng bàn phím được (ô `input[type=file]` vẫn có trong DOM, có nhãn); `/nhanh/excel` chuyển tới `/admin/excel`.
-- [ ] Đỏ → viết (mục 4.7h, H10) → xanh → ảnh → commit.
+- [x] Test int trước: nhập file có 1 dòng cập nhật giá, 1 dòng tạo mới, 1 dòng sai danh mục với `dryRun=1` → `{ updated: 1, created: 1, errors: [{ row, message }], dryRun: true }` và giá sản phẩm trong CSDL **không đổi**, sản phẩm mới **không tồn tại**; gửi lại không có `dryRun` → giá đổi, sản phẩm mới có.
+- [x] Test e2e: thả file vào thẻ "Sản phẩm" → thấy "Sẽ cập nhật 1 mã, tạo mới 0 mã" và nút "Áp dụng"; trước khi bấm, giá qua API chưa đổi; bấm → "Đã cập nhật 1 mã"; thẻ "Kiểm kê": tải file mẫu, tải lên file hợp lệ → có nút "Mở phiếu nháp" dẫn tới `/admin/kho/phieu/<id>`; file sai → bảng lỗi có cột "Dòng"; chọn file bằng bàn phím được (ô `input[type=file]` vẫn có trong DOM, có nhãn); `/nhanh/excel` chuyển tới `/admin/excel`.
+- [x] Đỏ → viết (mục 4.7h, H10) → xanh → ảnh → commit.
 
 ### T12. Tạo đơn nhanh trong vỏ quản trị
 
@@ -1108,9 +1108,14 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T1 | Xong, đã rà soát | 39ea118, 5464aad | Nền sáng, tiếng Việt, IBM Plex, logo, nhãn; ô ngày dd/MM/yyyy; test nhãn |
 | T2 | Xong, đã rà soát | bb5efd5, 415f41d | 17 thành phần dùng chung; biểu đồ định dạng ở server; tiêu đề bảng dính |
 | T3 | Xong, đã rà soát | ea822e5, 58d56aa | Menu trái, staffCtx + chốt chặn test, staffEndpoint, kỳ báo cáo, 8 view và 8 endpoint đăng ký sẵn |
-| T4 | Đang làm (đợt 2, lượt A) |  |  |
-| T5 | Đang làm (đợt 2, lượt A) |  |  |
+| T4 | Code xong, đang rà soát | d285595 |  |
+| T5 | Code xong, đang rà soát | 0bff2ae |  |
 | T6 | Xong, đã rà soát, đã gộp | 5b9887a | voucherDoc, productIndex, dán từ Excel, xem trước ghi sổ + 2 endpoint |
-| T8 | Đang làm (đợt 2, lượt A) |  |  |
+| T8 | Code xong, đang rà soát | a9442a2, 32df8e3 |  |
 | T7 | Đang làm |  |  |
-| T11 | Đang làm (đợt 2, lượt B) |  |  |
+| T11 | Xong, đã rà soát, đã gộp | 2b08a4a, 60e999d | Màn Excel, xem trước dryRun, bản mẫu t11-excel.html |
+| T10 | Đang làm (đợt 2, lượt B) |  |  |
+| T9 | Đang làm (đợt 2, lượt B) |  |  |
+| T13 | Đang làm (đợt 2, lượt B) |  |  |
+| T14 | Đang làm (đợt 2, lượt B) |  |  |
+| T12 | Đang làm (đợt 2, lượt B) |  |  |
