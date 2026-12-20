@@ -866,7 +866,7 @@ expect(resolveRange('quarter', undefined, undefined, now)).toMatchObject({ from:
 - Consumes: `readLockedDay(req)` (`src/lib/inventory/ledger.ts`, chỉ đọc), `voucherProblems`, `vnDay`.
 - Produces: `loadVoucherDoc`, `loadProductIndex`, `parsePastedLines`, `previewVoucher(req: PayloadRequest, id: number): Promise<VoucherPreview | null>` (kiểu `VoucherPreview` export từ `voucherPreview.ts`, mục 5.3), hai endpoint tương ứng (mục 5.2, 5.3).
 
-- [ ] Test unit `pasteLines.spec.ts` (index có `G304-BK`, `K120`):
+- [x] Test unit `pasteLines.spec.ts` (index có `G304-BK`, `K120`):
 
 ```ts
 const r = parsePastedLines('SKU\tSL\tĐơn giá\n G304-BK \t10\t620.000\nK120\t2\t1,200,000\n\nXYZ\t1\t5\nK120\t3\t9\nG304-BK\t1,5\t1', 'purchase', index)
@@ -884,8 +884,8 @@ expect(parsePastedLines('G304-BK\t5', 'purchase', index).errors[0].message).toBe
 expect(parsePastedLines('G304-BK\t99999999', 'write_off', index).errors[0].message).toBe('Số lượng tối đa 1.000.000')
 ```
 
-- [ ] Test int: `loadVoucherDoc` của phiếu NM trả `supplier.name`, từng dòng có `sku`, `stockQty`, `avgCost`; phiếu đã ghi sổ có `history` gồm `created` và `posted`, `movements` đủ số dòng; id không có → `null`. `GET /api/staff/products-index`: 401 khi chưa đăng nhập; `lastCost` = đơn giá phiếu NM gần nhất chưa hủy, `null` khi chưa nhập lần nào. `GET /api/staff/vouchers/:id/preview`: XH 5 chiếc khi tồn 3 → `problems` chứa "Dòng 1: xuất 5, chỉ còn 3"; KK đếm 7 khi tồn 10 → `lines[0]` = `{ before: 10, change: -3, after: 7 }`; phiếu ngày hôm qua → `backdated: true`; ngày ≤ `lockedThrough` → `problems` có câu khóa sổ; id `abc` → 400; id lạ → 404.
-- [ ] Đỏ → viết → xanh → commit.
+- [x] Test int: `loadVoucherDoc` của phiếu NM trả `supplier.name`, từng dòng có `sku`, `stockQty`, `avgCost`; phiếu đã ghi sổ có `history` gồm `created` và `posted`, `movements` đủ số dòng; id không có → `null`. `GET /api/staff/products-index`: 401 khi chưa đăng nhập; `lastCost` = đơn giá phiếu NM gần nhất chưa hủy, `null` khi chưa nhập lần nào. `GET /api/staff/vouchers/:id/preview`: XH 5 chiếc khi tồn 3 → `problems` chứa "Dòng 1: xuất 5, chỉ còn 3"; KK đếm 7 khi tồn 10 → `lines[0]` = `{ before: 10, change: -3, after: 7 }`; phiếu ngày hôm qua → `backdated: true`; ngày ≤ `lockedThrough` → `problems` có câu khóa sổ; id `abc` → 400; id lạ → 404.
+- [x] Đỏ → viết → xanh → commit.
 
 ### T7. Trình soạn và xem phiếu kho
 
@@ -1110,6 +1110,7 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T3 | Xong, đã rà soát | ea822e5, 58d56aa | Menu trái, staffCtx + chốt chặn test, staffEndpoint, kỳ báo cáo, 8 view và 8 endpoint đăng ký sẵn |
 | T4 | Đang làm (đợt 2, lượt A) |  |  |
 | T5 | Đang làm (đợt 2, lượt A) |  |  |
-| T6 | Đang làm (đợt 2, lượt A) |  |  |
+| T6 | Xong, đã rà soát, đã gộp | 5b9887a | voucherDoc, productIndex, dán từ Excel, xem trước ghi sổ + 2 endpoint |
 | T8 | Đang làm (đợt 2, lượt A) |  |  |
-| T7 | Chờ T6 (cùng worktree) |  |  |
+| T7 | Đang làm |  |  |
+| T11 | Đang làm (đợt 2, lượt B) |  |  |
