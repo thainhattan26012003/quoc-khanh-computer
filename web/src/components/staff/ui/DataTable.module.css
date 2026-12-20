@@ -5,6 +5,12 @@
   max-width: 100%;
   overscroll-behavior-x: contain;
 }
+/* Có giới hạn chiều cao thì khung cuộn dọc bên trong và tiêu đề cột (sticky top) dính được. */
+@media (min-width: 720px) {
+  .capped {
+    max-height: calc(100dvh - 260px);
+  }
+}
 .wrap:focus-visible {
   outline: 2px solid var(--c-info);
   outline-offset: -2px;

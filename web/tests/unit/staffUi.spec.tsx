@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { BarChart, Combobox, DataTable, StatTile, Tabs, VoucherStatus, VoucherTypeChip, type Column } from '@/components/staff/ui'
+import { BarChart, Button, Combobox, DataTable, money, StatTile, Tabs, VoucherStatus, VoucherTypeChip, type Column } from '@/components/staff/ui'
+import { BarChartView } from '@/components/staff/ui/BarChartView'
 
 afterEach(cleanup)
 
@@ -34,6 +36,13 @@ describe('DataTable', () => {
     expect(within(headers[2]).getByRole('link').getAttribute('href')).toBe('?sort=total')
   })
 
+  it('mặc định giới hạn chiều cao khung (tiêu đề dính), capHeight={false} thì không', () => {
+    const { rerender } = render(<DataTable columns={columns} rows={[]} rowKey={(r) => r.id} caption="Phiếu" empty="Trống" />)
+    expect(screen.getByRole('region', { name: 'Phiếu' }).className).toMatch(/capped/)
+    rerender(<DataTable columns={columns} rows={[]} rowKey={(r) => r.id} caption="Phiếu" empty="Trống" capHeight={false} />)
+    expect(screen.getByRole('region', { name: 'Phiếu' }).className).not.toMatch(/capped/)
+  })
+
   it('không có dòng nào thì hiện nội dung empty', () => {
     render(<DataTable columns={columns} rows={[]} rowKey={(r) => r.id} caption="Phiếu" empty={<p>Chưa có phiếu nào.</p>} />)
     expect(screen.getByText('Chưa có phiếu nào.')).toBeTruthy()
@@ -43,6 +52,30 @@ describe('DataTable', () => {
   it('rowHref biến ô đầu thành liên kết mở dòng', () => {
     render(<DataTable columns={columns} rows={[{ id: 7, code: 'NM-2612-0007', total: 5 }]} rowKey={(r) => r.id} rowHref={(r) => `/admin/kho/phieu/${r.id}`} caption="Phiếu" empty="Trống" />)
     expect(screen.getByRole('link', { name: 'NM-2612-0007' }).getAttribute('href')).toBe('/admin/kho/phieu/7')
+  })
+})
+
+describe('Button', () => {
+  it('có href: là liên kết, giữ onClick, data-* và aria-*', () => {
+    const onClick = vi.fn((e: { preventDefault: () => void }) => e.preventDefault())
+    render(
+      <Button href="/admin/kho/phieu" onClick={onClick} data-testid="mo" aria-describedby="giai-thich">
+        Phiếu kho
+      </Button>,
+    )
+    const link = screen.getByRole('link', { name: 'Phiếu kho' })
+    expect(link.getAttribute('href')).toBe('/admin/kho/phieu')
+    expect(link.getAttribute('data-testid')).toBe('mo')
+    expect(link.getAttribute('aria-describedby')).toBe('giai-thich')
+    fireEvent.click(link)
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('busy: khóa nút', () => {
+    render(<Button busy>Lưu nháp</Button>)
+    const b = screen.getByRole('button', { name: 'Lưu nháp' }) as HTMLButtonElement
+    expect(b.disabled).toBe(true)
+    expect(b.getAttribute('aria-busy')).toBe('true')
   })
 })
 
@@ -127,12 +160,32 @@ describe('Combobox', () => {
     expect(options[0].textContent).toContain('G304-BK')
     expect(input.getAttribute('aria-expanded')).toBe('true')
 
-    fireEvent.keyDown(input, { key: 'ArrowDown' })
     expect(input.getAttribute('aria-activedescendant')).toBe(options[0].id)
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(onPick).toHaveBeenCalledWith(products[0])
     expect((input as HTMLInputElement).value).toBe('')
     expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('nhiều kết quả: ↓ sang mục 2, ↓ nữa quay về mục 1, ↑ vòng xuống mục cuối, Enter lấy mục đang chọn', () => {
+    const { input, onPick } = renderCombobox()
+    fireEvent.change(input, { target: { value: 'logitech' } })
+    const options = within(screen.getByRole('listbox')).getAllByRole('option')
+    expect(options).toHaveLength(2)
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[0].id)
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[1].id)
+    expect(options[1].getAttribute('aria-selected')).toBe('true')
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[0].id)
+    fireEvent.keyDown(input, { key: 'ArrowUp' })
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[1].id)
+
+    const second = products.find((p) => options[1].textContent?.includes(p.sku))
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onPick).toHaveBeenCalledTimes(1)
+    expect(onPick).toHaveBeenCalledWith(second)
   })
 
   it('gõ không dấu "chuot" khớp "Chuột"', () => {
@@ -152,7 +205,51 @@ describe('Combobox', () => {
   })
 })
 
+/** Tìm phần tử đầu tiên có `type` trong cây phần tử React (không render). */
+function findElement(node: ReactNode, type: unknown): ReactElement<Record<string, unknown>> | null {
+  if (Array.isArray(node)) {
+    for (const n of node) {
+      const hit = findElement(n, type)
+      if (hit) return hit
+    }
+    return null
+  }
+  if (!isValidElement<Record<string, unknown>>(node)) return null
+  if (node.type === type) return node
+  return findElement(node.props.children as ReactNode, type)
+}
+
+/** Đường dẫn tới mọi hàm trong một giá trị: props qua ranh giới server → client không được có hàm. */
+function functionPaths(v: unknown, path = 'props'): string[] {
+  if (typeof v === 'function') return [path]
+  if (Array.isArray(v)) return v.flatMap((x, i) => functionPaths(x, `${path}[${i}]`))
+  if (v && typeof v === 'object') return Object.entries(v).flatMap(([k, x]) => functionPaths(x, `${path}.${k}`))
+  return []
+}
+
 describe('BarChart', () => {
+  it('là server component: gọi format tại server, phần client chỉ nhận chuỗi và số', () => {
+    const data = [
+      { label: '01/12', a: 4_200_000, b: 800_000, prev: 3_000_000 },
+      { label: '02/12', a: 6_100_000, b: -150_000, prev: 5_000_000 },
+    ]
+    // Gọi thẳng như React Server Components gọi một server component: không có cha client, không render DOM.
+    const tree = BarChart({ data, aLabel: 'Doanh thu', bLabel: 'Lãi gộp', format: money, summary: 'Doanh thu theo ngày' })
+    const view = findElement(tree, BarChartView)
+    expect(view).not.toBeNull()
+    expect(functionPaths(view!.props)).toEqual([])
+    expect(() => structuredClone(view!.props)).not.toThrow()
+
+    const props = view!.props as unknown as { data: { aText: string; bText?: string; prevText?: string }[]; ticks: { text: string }[] }
+    expect(props.data[0]).toMatchObject({ aText: money(4_200_000), bText: money(800_000), prevText: money(3_000_000) })
+    expect(props.data[1].bText).toBe('−150.000₫')
+    expect(props.ticks.map((t) => t.text)).toEqual(['−2', '0', '2', '4', '6', '8'])
+
+    render(tree)
+    expect(screen.getByRole('img', { name: `01/12: Doanh thu ${money(4_200_000)}, Lãi gộp ${money(800_000)}, Kỳ trước ${money(3_000_000)}` })).toBeTruthy()
+    expect(screen.getByText('triệu ₫')).toBeTruthy()
+  })
+
   it('có <details> "Xem dạng bảng" chứa bảng đủ số dòng', () => {
     const data = [
       { label: '01/12', a: 4_200_000, b: 800_000 },

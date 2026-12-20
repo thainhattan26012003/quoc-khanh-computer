@@ -58,10 +58,10 @@
   background: var(--c-chart-b);
 }
 
+/* Không cắt: tooltip được phép nổi ra ngoài khung vẽ (BarChartView giữ nó trong bề ngang của khung). */
 .chart {
   position: relative;
   padding: var(--sp-1) 0 0;
-  overflow: hidden;
 }
 .chart svg {
   display: block;
@@ -155,7 +155,7 @@
   font-size: 13px;
   color: var(--c-ink);
   pointer-events: none;
-  transform: translate(-50%, calc(-100% - 10px));
+  white-space: nowrap;
 }
 .tip b {
   display: block;

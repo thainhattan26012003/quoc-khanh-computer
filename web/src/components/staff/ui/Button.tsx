@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react'
 
 import styles from './Button.module.css'
 
@@ -23,9 +23,10 @@ export function Button({ variant = 'secondary', size = 'md', href, busy = false,
     </>
   )
   if (href && !disabled && !busy) {
-    const { id, title, style, tabIndex, role, 'aria-label': ariaLabel, 'aria-describedby': ariaDescribedby } = rest
+    // Thuộc tính chỉ có nghĩa với <button> (form…) bị bỏ; còn lại (onClick, data-*, aria-*, id…) chuyển sang liên kết.
+    const { form: _form, formAction: _formAction, formEncType: _formEncType, formMethod: _formMethod, formNoValidate: _formNoValidate, formTarget: _formTarget, name: _name, value: _value, ...anchor } = rest
     return (
-      <Link href={href} className={cls} id={id} title={title} style={style} tabIndex={tabIndex} role={role} aria-label={ariaLabel} aria-describedby={ariaDescribedby}>
+      <Link {...(anchor as AnchorHTMLAttributes<HTMLAnchorElement>)} href={href} className={cls}>
         {inner}
       </Link>
     )

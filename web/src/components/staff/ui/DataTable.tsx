@@ -20,17 +20,23 @@ export type DataTableProps<T> = {
   sort?: { key: string; dir: 'asc' | 'desc'; hrefFor: (key: string) => string }
   /** Khóa cột đầu khi cuộn ngang. */
   stickyFirst?: boolean
+  /**
+   * Mặc định `true`: từ 720px trở lên khung cao tối đa `100dvh − 260px` và cuộn dọc bên trong, nhờ vậy tiêu đề cột dính.
+   * `false` cho bảng ngắn nằm trong khối (vd. 8 dòng "Cần nhập hàng"): không cuộn dọc trong khung, tiêu đề không dính.
+   * Dưới 720px không bao giờ giới hạn chiều cao (trang cuộn, bảng chỉ cuộn ngang).
+   */
+  capHeight?: boolean
 }
 
 /**
  * Bảng kiểu sổ kho (server component): đường kẻ ngang mảnh, số căn phải, tiêu đề dính, khung cuộn ngang riêng
  * (`role="region"`, `tabIndex=0` để cuộn được bằng bàn phím). Sắp xếp là liên kết thật (`sort.hrefFor`), không cần JS.
  */
-export function DataTable<T>({ columns, rows, rowKey, rowHref, footer, empty, caption, sort, stickyFirst = false }: DataTableProps<T>) {
+export function DataTable<T>({ columns, rows, rowKey, rowHref, footer, empty, caption, sort, stickyFirst = false, capHeight = true }: DataTableProps<T>) {
   const linkCol = stickyFirst && columns.length > 1 ? 1 : 0
   const alignCls = (c: Column<T>) => (c.align === 'right' ? styles.right : undefined)
   return (
-    <div className={styles.wrap} role="region" aria-label={caption} tabIndex={0}>
+    <div className={[styles.wrap, capHeight ? styles.capped : ''].filter(Boolean).join(' ')} role="region" aria-label={caption} tabIndex={0}>
       <table className={[styles.table, stickyFirst ? styles.sticky : ''].filter(Boolean).join(' ')}>
         <caption className={styles.caption}>{caption}</caption>
         <thead>

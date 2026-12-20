@@ -8,8 +8,7 @@
   background: var(--c-bg);
   color: var(--c-ink);
   box-shadow: var(--shadow-2);
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
 }
 .dialog[open] {
   display: flex;
@@ -60,6 +59,7 @@
 }
 
 .head {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -78,13 +78,19 @@
   color: var(--c-sale);
 }
 .body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
   display: grid;
+  align-content: start;
   gap: var(--sp-3);
   padding: var(--sp-2) var(--sp-5) var(--sp-4);
   font-size: 15px;
   overflow-wrap: anywhere;
 }
 .foot {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
