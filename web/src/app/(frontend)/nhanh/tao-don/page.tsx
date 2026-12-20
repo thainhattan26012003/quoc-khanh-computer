@@ -1,41 +1,24 @@
-import config from '@payload-config'
-import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
-import { getPayload } from 'payload'
-
-import { getSearchItems } from '@/lib/data/products'
-
-import { QuickOrder, type StockInfo } from './QuickOrder'
 
 export const metadata = { title: 'Tạo đơn nhanh', robots: { index: false, follow: false } }
 
-async function QuickOrderContent() {
-  const payload = await getPayload({ config })
-  const { user } = await payload.auth({ headers: await headers() })
-  if (!user) redirect('/admin/login')
+type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
-  const items = await getSearchItems()
-  // Live stock (the search index is cached); staff session, so normal access rules apply.
-  const products = await payload.find({
-    collection: 'products',
-    pagination: false,
-    depth: 0,
-    user,
-    overrideAccess: false,
-    select: { stockQty: true, allowPreorder: true },
-  })
-  const stock: Record<string, StockInfo> = {}
-  for (const p of products.docs) stock[String(p.id)] = { stockQty: p.stockQty ?? 0, allowPreorder: Boolean(p.allowPreorder) }
-
-  return <QuickOrder items={items} stock={stock} />
+/** Đường dẫn cũ: chuyển sang màn hình trong quản trị, giữ nguyên query. */
+async function ToAdmin({ searchParams }: { searchParams: SearchParams }): Promise<never> {
+  const qs = new URLSearchParams()
+  for (const [k, v] of Object.entries(await searchParams)) {
+    for (const one of Array.isArray(v) ? v : v === undefined ? [] : [v]) qs.append(k, one)
+  }
+  redirect(qs.size ? `/admin/tao-don?${qs}` : '/admin/tao-don')
 }
 
-// Runtime data (cookies via headers) must sit under Suspense with cacheComponents.
-export default function QuickOrderPage() {
+// searchParams chỉ có lúc chạy: với cacheComponents phải đọc dưới Suspense.
+export default function QuickOrderRedirect({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense fallback={null}>
-      <QuickOrderContent />
+      <ToAdmin searchParams={searchParams} />
     </Suspense>
   )
 }
