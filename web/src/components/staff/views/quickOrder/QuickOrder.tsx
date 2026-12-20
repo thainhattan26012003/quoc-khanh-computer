@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, X } from '@phosphor-icons/react/dist/ssr'
+import { X } from '@phosphor-icons/react/dist/ssr'
 import { useMemo, useRef, useState } from 'react'
 
 import { Button, Notice, StatusBadge, type Tone } from '@/components/staff/ui'
@@ -37,6 +37,8 @@ export function QuickOrder({ items, stock }: { items: SearchItem[]; stock: Recor
   const [phone, setPhone] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** Lần bấm "Lưu và chốt" vừa rồi bị chặn vì thiếu đơn giá: tô đỏ các ô đơn giá còn sai. */
+  const [priceError, setPriceError] = useState(false)
   const [done, setDone] = useState<{ code: string; total: number } | null>(null)
   const key = useRef<string>('')
 
@@ -54,8 +56,12 @@ export function QuickOrder({ items, stock }: { items: SearchItem[]; stock: Recor
   async function submit() {
     if (pending) return
     setError(null)
+    setPriceError(false)
     if (lines.length === 0) return setError('Chưa chọn sản phẩm nào')
-    if (lines.some((l) => unitOf(l) === null)) return setError('Nhập đơn giá hợp lệ (số nguyên từ 0 đến 1.000.000.000) cho hàng liên hệ báo giá')
+    if (lines.some((l) => unitOf(l) === null)) {
+      setPriceError(true)
+      return setError('Nhập đơn giá hợp lệ (số nguyên từ 0 đến 1.000.000.000) cho hàng liên hệ báo giá')
+    }
     if (phone.trim() && !normalizePhoneVN(phone)) return setError('Số điện thoại không hợp lệ')
     setPending(true)
     try {
@@ -82,6 +88,7 @@ export function QuickOrder({ items, stock }: { items: SearchItem[]; stock: Recor
     setPhone('')
     setQuery('')
     setError(null)
+    setPriceError(false)
     setDone(null)
   }
 
@@ -89,7 +96,10 @@ export function QuickOrder({ items, stock }: { items: SearchItem[]; stock: Recor
     return (
       <section className={s.done} aria-live="polite">
         <span className={s.tick} aria-hidden="true">
-          <Check weight="bold" />
+          {/* H12: dấu tích vẽ nét một lần (stroke-dashoffset). */}
+          <svg className={s.checkDraw} viewBox="0 0 24 24">
+            <path d="m5 12.5 4.5 4.5L19 7" />
+          </svg>
         </span>
         <h2 className={s.doneTitle}>Đã chốt đơn</h2>
         <p className={s.code} data-testid="order-code">
@@ -106,6 +116,8 @@ export function QuickOrder({ items, stock }: { items: SearchItem[]; stock: Recor
   return (
     <form
       className={s.wrap}
+      // Kiểm tra bằng code (chữ tiếng Việt, ô đơn giá sai có aria-invalid) thay cho bong bóng "required" của trình duyệt.
+      noValidate
       onSubmit={(e) => {
         e.preventDefault()
         void submit()
@@ -154,6 +166,7 @@ export function QuickOrder({ items, stock }: { items: SearchItem[]; stock: Recor
                     aria-label={`Đơn giá ${l.item.name}`}
                     inputMode="numeric"
                     required
+                    aria-invalid={priceError && unitOf(l) === null ? true : undefined}
                     value={l.price}
                     onChange={(e) => setPrice(l.item.id, e.target.value)}
                   />

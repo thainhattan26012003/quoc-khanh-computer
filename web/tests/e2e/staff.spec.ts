@@ -37,24 +37,23 @@ for (const url of ['/admin/tao-don', '/nhanh/tao-don']) {
   })
 }
 
-test('the old quick order URL moves to the admin shell and keeps the query', async ({ page }) => {
-  await adminLogin(page)
-  await page.goto('/nhanh/tao-don?nguon=zalo&x=1')
-  await expect(page).toHaveURL(/\/admin\/tao-don\?nguon=zalo&x=1$/, { timeout: 30_000 })
-  await expect(page.getByRole('heading', { level: 1, name: 'Tạo đơn nhanh' })).toBeVisible()
-})
-
 test('quick order on a phone creates a confirmed store order and deducts stock', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 })
   await adminLogin(page)
   const before = await g304Stock(page)
 
-  await page.goto('/admin/tao-don')
+  // Đường dẫn cũ chuyển sang màn hình trong quản trị, giữ nguyên query (chung một lần đăng nhập với ca này).
+  await page.goto('/nhanh/tao-don?nguon=zalo&x=1')
+  await expect(page).toHaveURL(/\/admin\/tao-don\?nguon=zalo&x=1$/, { timeout: 30_000 })
   await expect(page.getByRole('heading', { level: 1, name: 'Tạo đơn nhanh' })).toBeVisible()
-  // Vỏ quản trị không đạt "networkidle" khi chạy next dev: gõ lại cho tới khi ô tìm đã hydrate và ra gợi ý.
+  // Không chờ "networkidle": khi chạy next dev, các lần gọi GET /api/staff/todo của menu treo lâu (đã đo) nên trang
+  // không bao giờ "rảnh". Gõ lại cho tới khi ô tìm đã hydrate và ra gợi ý.
   const hit = page.getByRole('button', { name: /G304/ }).first()
   await expect(async () => {
-    await page.getByRole('searchbox', { name: /Tìm sản phẩm/ }).fill('G304')
+    const box = page.getByRole('searchbox', { name: /Tìm sản phẩm/ })
+    // Xóa trước: chữ gõ lúc chưa hydrate còn nằm trong ô thì fill cùng giá trị không phát onChange.
+    await box.fill('')
+    await box.fill('G304')
     await expect(hit).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: 30_000 })
   await hit.click()
