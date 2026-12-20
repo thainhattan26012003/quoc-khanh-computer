@@ -939,10 +939,10 @@ export function postWarnings(s: EditorState, index: ProductIndexItem[]): string[
 **Interfaces:**
 - Produces: mọi thứ của `stockList.ts` ở mục 5.2; `stockWorkbook(company: string, rows: StockRow[], asOf: string): ExcelJS.Workbook` (dùng `buildSheet` của `src/lib/excel/reportSheets.ts`); endpoint `export/ton-kho`.
 
-- [ ] Test unit: `stockStatus(0, 3) === 'out'`, `(-1, 3) === 'negative'`, `(3, 3) === 'low'`, `(4, 3) === 'ok'`; `daysLeft(4, 18) === 6`, `daysLeft(5, 0) === null`, `daysLeft(0, 9) === 0`; `parseStockQuery({ filter: 'x', sort: 'drop table', page: '0' })` → mặc định `all`, `sku`, `asc`, trang 1, 50 dòng.
-- [ ] Test int: dựng 5 mã (đủ hàng; sắp hết; hết; tồn có giá vốn 0; tồn > 0 và lần xuất cuối 120 ngày trước) → `counts` đúng từng bộ lọc; `sold30` bằng số bán trừ số hoàn; `filter: 'slow'` chỉ ra mã thứ 5; `totals.value` = tổng `stockValue`; `q` khớp cả SKU và tên; sắp theo `stockValue desc` đúng thứ tự. Endpoint xuất: 401 khi chưa đăng nhập; file có đúng số dòng khớp lọc và cột "Giá trị tồn" là số.
-- [ ] Test e2e: tab "Sắp hết" lọc đúng; chọn 2 mã → "Tạo phiếu nhập" tới `/admin/kho/phieu/moi?type=purchase&products=…`; bấm hàng tới thẻ kho; "Tải Excel" tải được file `.xlsx`; 390px không cuộn ngang trang.
-- [ ] Đỏ → viết → xanh → ảnh → commit.
+- [x] Test unit: `stockStatus(0, 3) === 'out'`, `(-1, 3) === 'negative'`, `(3, 3) === 'low'`, `(4, 3) === 'ok'`; `daysLeft(4, 18) === 6`, `daysLeft(5, 0) === null`, `daysLeft(0, 9) === 0`; `parseStockQuery({ filter: 'x', sort: 'drop table', page: '0' })` → mặc định `all`, `sku`, `asc`, trang 1, 50 dòng.
+- [x] Test int: dựng 5 mã (đủ hàng; sắp hết; hết; tồn có giá vốn 0; tồn > 0 và lần xuất cuối 120 ngày trước) → `counts` đúng từng bộ lọc; `sold30` bằng số bán trừ số hoàn; `filter: 'slow'` chỉ ra mã thứ 5; `totals.value` = tổng `stockValue`; `q` khớp cả SKU và tên; sắp theo `stockValue desc` đúng thứ tự. Endpoint xuất: 401 khi chưa đăng nhập; file có đúng số dòng khớp lọc và cột "Giá trị tồn" là số.
+- [x] Test e2e: tab "Sắp hết" lọc đúng; chọn 2 mã → "Tạo phiếu nhập" tới `/admin/kho/phieu/moi?type=purchase&products=…`; bấm hàng tới thẻ kho; "Tải Excel" tải được file `.xlsx`; 390px không cuộn ngang trang.
+- [x] Đỏ → viết → xanh → ảnh → commit.
 
 ### T9. Sổ kho
 
@@ -1111,7 +1111,7 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T4 | Xong, đã rà soát, đã gộp | d285595, b09d34d | Tổng quan: việc hôm nay, 4 chỉ số, biểu đồ, cần nhập hàng (ưu tiên mã có bán), Suspense |
 | T5 | Code xong, đang rà soát | 0bff2ae |  |
 | T6 | Xong, đã rà soát, đã gộp | 5b9887a | voucherDoc, productIndex, dán từ Excel, xem trước ghi sổ + 2 endpoint |
-| T8 | Code xong, đang rà soát | a9442a2, 32df8e3 |  |
+| T8 | Xong, đã rà soát, đã gộp | a9442a2, 32df8e3, b078b04 | Tồn kho: tab tình trạng, tìm không dấu, khóa cột SKU, chọn mã lập phiếu, tải Excel |
 | T7 | Đang làm |  |  |
 | T11 | Xong, đã rà soát, đã gộp | 2b08a4a, 60e999d | Màn Excel, xem trước dryRun, bản mẫu t11-excel.html |
 | T10 | Đang làm (đợt 2, lượt B) |  |  |
