@@ -778,12 +778,12 @@ test('chữ dùng IBM Plex Sans', async ({ page }) => {
 - Consumes: token của T1; `VoucherType`, `VoucherStatus`, `VOUCHER_TYPES`, `VOUCHER_STATUS_LABEL` (`src/lib/inventory/voucherTypes.ts`); `formatVnd` (`src/lib/domain/money.ts`); `ResolvedRange`, `RangeKey` (khai báo kiểu ở `src/lib/staff/period.ts`; T2 tạo file này chỉ với phần kiểu, T3 viết hàm).
 - Produces: đúng các chữ ký ở mục 4.4, export qua `@/components/staff/ui`.
 
-- [ ] Viết test trước. `staffFmt.spec.ts`: `signedQty(10) === '+10'`, `signedQty(-3) === '−3'`, `signedQty(0) === '0'`, `money(12400000) === formatVnd(12400000)`, `signedMoney(-6200000)` bắt đầu bằng `−`, `pct(0.1904) === '19,0%'`, `pct(null) === '–'`, `dmy('2026-12-20') === '20/12/2026'`. `staffUi.spec.tsx` (Testing Library): `DataTable` render `caption`, tiêu đề cột số có class căn phải, cột đang sắp có `aria-sort="descending"`, `rows=[]` hiện `empty`; `StatTile` với `delta.pct = -0.04` và `goodWhen: 'up'` có chữ "−4%" và tên truy cập chứa "giảm"; `Tabs` đặt `aria-current="page"` đúng mục; `VoucherStatus status="posted"` có chữ "Đã ghi sổ"; `Combobox` gõ "g304" lọc ra đúng mục, ↓ rồi Enter gọi `onPick`, gõ "chuot" khớp "Chuột" (bỏ dấu); `BarChart` có `<details>` chứa bảng đủ số dòng.
-- [ ] Chạy, thấy đỏ.
-- [ ] Viết các thành phần. `Combobox` bỏ dấu bằng hàm có sẵn trong `src/lib/domain/text.ts` hoặc `search.ts` (đọc trước, dùng lại). `Dialog` bọc `<dialog>` gốc như `VoucherActions.tsx` đang làm. `BarChart`: nạp skill `dataviz` trước; cột `a` màu `--c-chart-a`, đường `b` màu `--c-chart-b` nét liền có điểm tròn, `prev` màu `--c-chart-prev`; trục có đơn vị ("triệu ₫"); điểm có `tabindex` và nhãn giá trị khi tiêu điểm/rê chuột.
-- [ ] CSS theo mục 4.2–4.5 (H2, H4, H5, H6, H7, H8, H11). Không mã hex.
-- [ ] Chạy test, thấy xanh. (Không làm trang trưng bày thành phần; ảnh chụp thật có ở T4 trở đi.)
-- [ ] `pnpm lint`, `tsc`, unit. Commit.
+- [x] Viết test trước. `staffFmt.spec.ts`: `signedQty(10) === '+10'`, `signedQty(-3) === '−3'`, `signedQty(0) === '0'`, `money(12400000) === formatVnd(12400000)`, `signedMoney(-6200000)` bắt đầu bằng `−`, `pct(0.1904) === '19,0%'`, `pct(null) === '–'`, `dmy('2026-12-20') === '20/12/2026'`. `staffUi.spec.tsx` (Testing Library): `DataTable` render `caption`, tiêu đề cột số có class căn phải, cột đang sắp có `aria-sort="descending"`, `rows=[]` hiện `empty`; `StatTile` với `delta.pct = -0.04` và `goodWhen: 'up'` có chữ "−4%" và tên truy cập chứa "giảm"; `Tabs` đặt `aria-current="page"` đúng mục; `VoucherStatus status="posted"` có chữ "Đã ghi sổ"; `Combobox` gõ "g304" lọc ra đúng mục, ↓ rồi Enter gọi `onPick`, gõ "chuot" khớp "Chuột" (bỏ dấu); `BarChart` có `<details>` chứa bảng đủ số dòng.
+- [x] Chạy, thấy đỏ.
+- [x] Viết các thành phần. `Combobox` bỏ dấu bằng hàm có sẵn trong `src/lib/domain/text.ts` hoặc `search.ts` (đọc trước, dùng lại). `Dialog` bọc `<dialog>` gốc như `VoucherActions.tsx` đang làm. `BarChart`: nạp skill `dataviz` trước; cột `a` màu `--c-chart-a`, đường `b` màu `--c-chart-b` nét liền có điểm tròn, `prev` màu `--c-chart-prev`; trục có đơn vị ("triệu ₫"); điểm có `tabindex` và nhãn giá trị khi tiêu điểm/rê chuột.
+- [x] CSS theo mục 4.2–4.5 (H2, H4, H5, H6, H7, H8, H11). Không mã hex.
+- [x] Chạy test, thấy xanh. (Không làm trang trưng bày thành phần; ảnh chụp thật có ở T4 trở đi.)
+- [x] `pnpm lint`, `tsc`, unit. Commit.
 
 ### T3. Khung: `staffCtx`, kỳ báo cáo, menu trái, đăng ký view và endpoint
 
@@ -1106,4 +1106,5 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 |---|---|---|---|
 | T0 | Xong, chủ đã duyệt | f765e15 | Bản mẫu `docs/mock/quan-tri.html` |
 | T1 | Xong, đã rà soát | 39ea118, 5464aad | Nền sáng, tiếng Việt, IBM Plex, logo, nhãn; ô ngày dd/MM/yyyy; test nhãn |
-| T2 | Đang làm |  |  |
+| T2 | Xong, đã rà soát | bb5efd5, 415f41d | 17 thành phần dùng chung; biểu đồ định dạng ở server; tiêu đề bảng dính |
+| T3 | Đang làm |  |  |
