@@ -53,6 +53,15 @@ export const Orders: CollectionConfig = {
       required: true,
       index: true,
       options: ORDER_STATUS_OPTIONS,
+      // Đơn mới cần xác nhận (chú ý), đang xử lý (thông tin), xong (tốt), hủy (trung tính).
+      admin: {
+        components: {
+          Cell: {
+            path: '/components/staff/cells/StatusCell#StatusCell',
+            clientProps: { tones: { new: 'warn', confirmed: 'info', shipping: 'info', completed: 'ok', cancelled: 'neutral' } },
+          },
+        },
+      },
     },
     { name: 'customerName', label: 'Tên khách', type: 'text', required: true },
     {
@@ -92,7 +101,7 @@ export const Orders: CollectionConfig = {
       ],
     },
     { name: 'subtotal', label: 'Tạm tính', type: 'number', admin: { readOnly: true } },
-    { name: 'total', label: 'Tổng cộng', type: 'number', admin: { readOnly: true } },
+    { name: 'total', label: 'Tổng cộng', type: 'number', admin: { readOnly: true, components: { Cell: '/components/staff/cells/MoneyCell#MoneyCell' } } },
     { name: 'trackingCode', label: 'Mã vận đơn', type: 'text' },
     {
       name: 'notifyStatus',

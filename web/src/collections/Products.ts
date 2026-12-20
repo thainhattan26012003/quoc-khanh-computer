@@ -54,7 +54,16 @@ export const Products: CollectionConfig = {
     },
     { name: 'description', label: 'Mô tả', type: 'richText' },
     { name: 'warrantyMonths', label: 'Bảo hành (tháng)', type: 'number' },
-    { name: 'price', label: 'Giá bán', type: 'number', min: 0, admin: { description: 'Để trống nghĩa là liên hệ' } },
+    {
+      name: 'price',
+      label: 'Giá bán',
+      type: 'number',
+      min: 0,
+      admin: {
+        description: 'Để trống nghĩa là liên hệ',
+        components: { Cell: { path: '/components/staff/cells/MoneyCell#MoneyCell', clientProps: { emptyText: 'Liên hệ' } } },
+      },
+    },
     { name: 'compareAtPrice', label: 'Giá gốc', type: 'number', min: 0 },
     {
       name: 'saleEndsAt',
@@ -85,6 +94,12 @@ export const Products: CollectionConfig = {
       validate: (v: number | null | undefined) =>
         v == null || [10, 15, 20, 30].includes(v) ? true : 'Chỉ nhận 10, 15, 20 hoặc 30',
     },
+    // Khối chỉ đọc "Tồn kho": tồn, giá vốn, bán 30 ngày, đủ bán, 10 dòng sổ kho gần nhất, nút "Xem thẻ kho".
+    {
+      name: 'stockSummary',
+      type: 'ui',
+      admin: { components: { Field: '/components/staff/fields/ProductStockField#ProductStockField' } },
+    },
     {
       name: 'stockQty',
       label: 'Tồn kho',
@@ -93,7 +108,11 @@ export const Products: CollectionConfig = {
       required: true,
       // Moves only through the stock ledger (vouchers, orders). Staff input is dropped; productStock refuses server writes.
       access: { read: staffOrServer, create: () => false, update: () => false },
-      admin: { readOnly: true, description: 'Chỉ đổi qua phiếu kho (Kho → Phiếu kho)' },
+      admin: {
+        readOnly: true,
+        description: 'Chỉ đổi qua phiếu kho (Kho → Phiếu kho)',
+        components: { Cell: '/components/staff/cells/StockCell#StockCell' },
+      },
     },
     {
       name: 'avgCost',
@@ -133,6 +152,7 @@ export const Products: CollectionConfig = {
         { label: 'Nháp', value: 'draft' },
         { label: 'Đã đăng', value: 'published' },
       ],
+      admin: { components: { Cell: { path: '/components/staff/cells/StatusCell#StatusCell', clientProps: { tones: { draft: 'warn', published: 'ok' } } } } },
     },
     { name: 'isSample', label: 'Dữ liệu mẫu', type: 'checkbox', defaultValue: false, index: true },
   ],
