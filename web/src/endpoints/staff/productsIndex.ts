@@ -1,8 +1,10 @@
-import { notBuilt, staffEndpoint } from './respond'
+import { loadProductIndex } from '@/lib/staff/productIndex'
 
-/** `GET /api/staff/products-index` → `{ items: ProductIndexItem[] }`. Thân tạm (T3): task sau thay thân `handler`, giữ tên export, đường dẫn và `staffEndpoint`. */
+import { staffEndpoint, staffJson } from './respond'
+
+/** `GET /api/staff/products-index` → `{ items: ProductIndexItem[] }`: cả danh mục cho ô gõ tìm sản phẩm (có giá vốn, chỉ cho người đã đăng nhập). */
 export const staffProductsIndexEndpoint = staffEndpoint({
   path: '/staff/products-index',
   method: 'get',
-  handler: () => notBuilt(),
+  handler: async (req) => staffJson({ items: await loadProductIndex(req.payload) }),
 })

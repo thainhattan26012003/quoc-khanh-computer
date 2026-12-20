@@ -1,11 +1,15 @@
-import { notBuilt, parseId, staffEndpoint, staffJson } from './respond'
+import { previewVoucher } from '@/lib/staff/voucherPreview'
 
-/** `GET /api/staff/vouchers/:id/preview` → `VoucherPreview` (hộp thoại xác nhận ghi sổ). Thân tạm (T3): task sau thay thân `handler`, giữ tên export, đường dẫn và `staffEndpoint`. */
+import { notFound, parseId, staffEndpoint, staffJson } from './respond'
+
+/** `GET /api/staff/vouchers/:id/preview` → `VoucherPreview` (hộp thoại xác nhận ghi sổ). */
 export const staffVoucherPreviewEndpoint = staffEndpoint({
   path: '/staff/vouchers/:id/preview',
   method: 'get',
-  handler: (req) => {
-    if (parseId(req.routeParams?.id) === null) return staffJson({ error: 'Id không hợp lệ' }, 400)
-    return notBuilt()
+  handler: async (req) => {
+    const id = parseId(req.routeParams?.id)
+    if (id === null) return staffJson({ error: 'Id không hợp lệ' }, 400)
+    const preview = await previewVoucher(req, id)
+    return preview ? staffJson(preview) : notFound('Không tìm thấy phiếu')
   },
 })
