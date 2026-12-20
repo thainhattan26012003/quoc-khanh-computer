@@ -1,0 +1,325 @@
+/* Bảng lệnh Ctrl+K (T14, bản mẫu docs/mock/quan-tri/t14-bang-lenh.html). Mở và đóng tức thì: không có hoạt ảnh
+   (mục 4.5 "Không làm: hoạt ảnh mở bảng lệnh Ctrl+K"). */
+.dialog {
+  box-sizing: border-box;
+  border: 0;
+  padding: 0;
+  margin: 12vh auto auto;
+  width: min(640px, calc(100vw - 24px));
+  max-width: none;
+  max-height: min(560px, calc(100dvh - 24vh));
+  border-radius: 14px;
+  background: var(--c-bg);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+  font: 400 14.5px/1.4 var(--font-sans, inherit);
+}
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.dialog::backdrop {
+  background: var(--c-scrim);
+}
+
+.head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 var(--sp-2) 0 var(--sp-4);
+  border-bottom: 1px solid var(--c-border);
+}
+.head:focus-within {
+  box-shadow: inset 0 -2px 0 var(--c-info);
+}
+.headIcon {
+  flex: none;
+  color: var(--c-muted);
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--c-ink);
+  font: 400 17px var(--font-sans, inherit);
+  outline: none;
+}
+/* Viền tiêu điểm của ô là vạch xanh dưới thanh tìm (.head:focus-within), không phải khung quanh ô. */
+.dialog .input:focus,
+.dialog .input:focus-visible {
+  outline: none;
+  border: 0;
+  box-shadow: none;
+}
+.input::placeholder {
+  color: var(--c-muted);
+}
+.close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--c-muted);
+  cursor: pointer;
+}
+.close:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 0;
+}
+.closeX {
+  display: none;
+}
+
+.body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-1) var(--sp-2) var(--sp-2);
+}
+.group {
+  padding-top: var(--sp-2);
+}
+.groupTitle {
+  padding: var(--sp-1) 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-muted);
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  color: var(--c-ink);
+}
+/* Mục đang chọn (tiêu điểm thật của bàn phím nằm ở ô gõ): nền xanh nhạt và vạch --c-info 3px bên trái, để dấu chọn
+   luôn nhìn thấy, không chỉ dựa vào nền nhạt. */
+.option[aria-selected='true'] {
+  background: var(--c-info-soft);
+  box-shadow: inset 3px 0 0 var(--c-info);
+}
+.ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--c-canvas);
+  color: var(--c-muted);
+}
+.ic[data-tint='in'] {
+  background: var(--c-ok-soft);
+  color: var(--c-stock);
+}
+.ic[data-tint='out'] {
+  background: var(--c-danger-soft);
+  color: var(--c-sale);
+}
+.ic[data-tint='set'] {
+  background: var(--c-info-soft);
+  color: var(--c-info);
+}
+.ic[data-tint='act'] {
+  background: var(--c-soft);
+  color: var(--c-accent-text);
+}
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.title,
+.sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sub {
+  font-size: 13px;
+  color: var(--c-muted);
+}
+.mono {
+  font: 500 13.5px var(--font-mono, monospace);
+  letter-spacing: -0.01em;
+}
+.meta {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+kbd.enter,
+.closeKey,
+.foot kbd {
+  font: 500 12px/1 var(--font-mono, monospace);
+  padding: 2px 5px;
+  border: 1px solid var(--c-border-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--c-bg);
+  color: var(--c-muted);
+}
+kbd.enter {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .option[aria-selected='true'] kbd.enter {
+    display: inline-block;
+  }
+  .close:hover {
+    background: var(--c-canvas);
+    color: var(--c-ink);
+  }
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: var(--sp-3);
+  font-size: 14px;
+  color: var(--c-muted);
+}
+.status[data-tone='error'] {
+  color: var(--c-sale);
+}
+/* "Đang tìm…" chỉ hiện khi chờ quá 300ms (như khung xương H7), để gõ nhanh không nháy chữ. */
+.late {
+  animation: appear 0s linear 300ms both;
+}
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+.spin {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--c-border-strong);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+    border-right-color: var(--c-border-strong);
+  }
+}
+.retry {
+  margin-left: auto;
+  flex: none;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-btn, 10px);
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font: 500 13.5px var(--font-sans, inherit);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.retry:active {
+  transform: scale(0.97);
+}
+.retry:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 2px;
+}
+.empty {
+  padding: 28px var(--sp-4) var(--sp-6);
+  text-align: center;
+  color: var(--c-muted);
+}
+.empty b {
+  display: block;
+  margin-bottom: var(--sp-1);
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+.foot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--sp-4);
+  padding: 10px var(--sp-4);
+  border-top: 1px solid var(--c-border);
+  background: var(--c-canvas);
+  font-size: 13px;
+  color: var(--c-muted);
+}
+.keys {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.count {
+  margin-left: auto;
+}
+
+@media (pointer: coarse) {
+  .option {
+    min-height: 52px;
+  }
+  .retry {
+    min-height: 44px;
+    padding: 0 var(--sp-3);
+  }
+  .keys {
+    display: none;
+  }
+  .close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+/* Điện thoại: đầy màn hình, ô gõ 16px để iOS không tự phóng to, nút Đóng là dấu ✕ 44px. */
+@media (max-width: 719px) {
+  .dialog {
+    margin: 0;
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .input {
+    font-size: 16px;
+  }
+  .close {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .closeKey,
+  .keys {
+    display: none;
+  }
+  .closeX {
+    display: block;
+  }
+}
