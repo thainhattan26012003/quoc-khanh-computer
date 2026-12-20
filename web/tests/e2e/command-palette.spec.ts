@@ -1,19 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
+import { adminLogin } from './admin'
 
 // Bảng lệnh Ctrl+K (T14): mở tức thì, tiêu điểm ở ô tìm, sản phẩm tìm tại chỗ, lệnh đi tới màn hình, Esc trả tiêu điểm.
-const ADMIN = { email: 'e2e-admin@test.local', password: 'e2e-admin-pass-1' }
 // Ảnh chụp cho người duyệt: E2E_SHOTS=1 thì lưu vào docs/mock/quan-tri/shots.
 const SHOTS = process.env.E2E_SHOTS === '1'
 const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: `../docs/mock/quan-tri/shots/t14-${name}.png` })
-}
-
-async function adminLogin(page: Page) {
-  await page.goto('/admin/login')
-  await page.fill('#field-email', ADMIN.email)
-  await page.fill('#field-password', ADMIN.password)
-  await page.click('button[type="submit"]')
-  await page.waitForURL(/\/admin(\/)?$/)
 }
 
 const palette = (page: Page) => page.getByRole('dialog', { name: 'Bảng lệnh' })

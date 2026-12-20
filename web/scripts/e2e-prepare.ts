@@ -8,6 +8,7 @@ import sharp from 'sharp'
 import { findDeals } from '../src/lib/data/productsRead'
 import config from '../src/payload.config'
 import { runSeed } from '../src/lib/sample/seed'
+import { ADMIN_SLOTS } from '../tests/e2e/admin'
 import { GALLERY, PC_PHOTO_TIERS } from '../tests/e2e/gallery'
 
 const url = process.env.DATABASE_URL ?? ''
@@ -97,8 +98,11 @@ await payload.updateGlobal({
   context: { skipRevalidate: true },
 })
 
-// Admin account the e2e specs use to change prices through the REST API.
-await payload.delete({ collection: 'users', where: { email: { equals: 'e2e-admin@test.local' } }, overrideAccess: true })
-await payload.create({ collection: 'users', data: { email: 'e2e-admin@test.local', password: 'e2e-admin-pass-1' }, overrideAccess: true })
+// Admin accounts for the e2e specs, one per Playwright worker (tests/e2e/admin.ts explains why: concurrent logins of one
+// account overwrite each other's session). The old shared account is removed too.
+await payload.delete({ collection: 'users', where: { email: { like: 'e2e-admin' } }, overrideAccess: true })
+for (let i = 0; i < ADMIN_SLOTS; i++) {
+  await payload.create({ collection: 'users', data: { email: `e2e-admin-${i}@test.local`, password: 'e2e-admin-pass-1' }, overrideAccess: true })
+}
 
 process.exit(0)

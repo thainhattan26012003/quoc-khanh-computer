@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator } from '@playwright/test'
+import { ADMIN } from './admin'
 
-const ADMIN = { email: 'e2e-admin@test.local', password: 'e2e-admin-pass-1' }
 const H1 = 'Laptop, PC và linh kiện, giao và lắp đặt tận nơi trong nội thành Đà Nẵng'
 
 test('trang chủ có đúng một h1 chứa "Đà Nẵng"', async ({ page }) => {

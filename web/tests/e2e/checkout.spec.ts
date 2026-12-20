@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { ADMIN } from './admin'
 
-const ADMIN = { email: 'e2e-admin@test.local', password: 'e2e-admin-pass-1' }
 const CODE_RE = /QK\d{6}-[A-Z2-9]{4}/
 
 type Item = { id: string; slug: string; name: string }

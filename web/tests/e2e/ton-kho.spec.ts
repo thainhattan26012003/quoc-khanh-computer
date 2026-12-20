@@ -1,18 +1,10 @@
 import ExcelJS from 'exceljs'
 import { expect, test, type Page } from '@playwright/test'
+import { adminLogin } from './admin'
 
-const ADMIN = { email: 'e2e-admin@test.local', password: 'e2e-admin-pass-1' }
 const RUN = Date.now().toString(36)
 const PREFIX = `TK-E2E-${RUN}`
 const LIST = `/admin/kho/ton-kho?q=${PREFIX}`
-
-async function adminLogin(page: Page) {
-  await page.goto('/admin/login')
-  await page.fill('#field-email', ADMIN.email)
-  await page.fill('#field-password', ADMIN.password)
-  await page.click('button[type="submit"]')
-  await page.waitForURL(/\/admin(\/)?$/)
-}
 
 async function createDoc(page: Page, collection: string, data: Record<string, unknown>) {
   const res = await page.request.post(`/api/${collection}`, { data })

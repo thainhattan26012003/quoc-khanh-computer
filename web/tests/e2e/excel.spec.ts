@@ -2,19 +2,11 @@ import ExcelJS from 'exceljs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { EXCEL_COLUMNS } from '../../src/lib/excel/rowToProduct'
+import { adminLogin } from './admin'
 
 // Màn hình Nhập / xuất Excel (T11): xem trước rồi mới áp dụng, phiếu nháp DK/KK, bảng lỗi theo dòng.
-const ADMIN = { email: 'e2e-admin@test.local', password: 'e2e-admin-pass-1' }
 const RUN = Date.now().toString(36)
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-
-async function adminLogin(page: Page) {
-  await page.goto('/admin/login')
-  await page.fill('#field-email', ADMIN.email)
-  await page.fill('#field-password', ADMIN.password)
-  await page.click('button[type="submit"]')
-  await page.waitForURL(/\/admin(\/)?$/)
-}
 
 async function workbook(header: readonly string[], rows: unknown[][]): Promise<Buffer> {
   const wb = new ExcelJS.Workbook()

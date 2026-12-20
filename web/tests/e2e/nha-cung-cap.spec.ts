@@ -1,18 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
+import { adminLogin } from './admin'
 
 // T13: khối "Mua hàng" ở form nhà cung cấp, khối "Tồn kho" ở form sản phẩm, ô trạng thái / tiền / tồn ở danh sách.
-const ADMIN = { email: 'e2e-admin@test.local', password: 'e2e-admin-pass-1' }
 const RUN = Date.now().toString(36)
 // Ảnh màn hình thật cho báo cáo (SHOTS=1): docs/mock/quan-tri/shots/t13-*.png
 const SHOTS = process.env.SHOTS ? '../docs/mock/quan-tri/shots/' : null
-
-async function adminLogin(page: Page) {
-  await page.goto('/admin/login')
-  await page.fill('#field-email', ADMIN.email)
-  await page.fill('#field-password', ADMIN.password)
-  await page.click('button[type="submit"]')
-  await page.waitForURL(/\/admin(\/)?$/)
-}
 
 async function createDoc(page: Page, collection: string, data: Record<string, unknown>) {
   const res = await page.request.post(`/api/${collection}`, { data })

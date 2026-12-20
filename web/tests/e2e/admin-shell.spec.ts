@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { adminLogin } from './admin'
 
 // Vỏ quản trị (T1): chỉ nền sáng dù máy đặt nền tối, chữ tiếng Việt, logo cửa hàng, chữ IBM Plex Sans.
 test('trang đăng nhập sáng màu và tiếng Việt', async ({ page }) => {
@@ -25,15 +26,6 @@ test('chữ dùng IBM Plex Sans', async ({ page }) => {
 })
 
 // Khung quản trị (T3): view riêng, menu trái, huy hiệu.
-const ADMIN = { email: 'e2e-admin@test.local', password: 'e2e-admin-pass-1' }
-
-async function adminLogin(page: Page) {
-  await page.goto('/admin/login')
-  await page.fill('#field-email', ADMIN.email)
-  await page.fill('#field-password', ADMIN.password)
-  await page.click('button[type="submit"]')
-  await page.waitForURL(/\/admin(\/)?$/)
-}
 
 const STAFF_URLS = [
   '/admin',

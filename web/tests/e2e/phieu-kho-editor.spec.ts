@@ -1,19 +1,12 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { adminLogin } from './admin'
+import { one, shown } from './settled'
 
 // Trình soạn và xem phiếu kho (T7): /admin/kho/phieu/moi?type=…, /admin/kho/phieu/:id.
-const ADMIN = { email: 'e2e-admin@test.local', password: 'e2e-admin-pass-1' }
 const RUN = Date.now().toString(36)
 let seq = 0
 const SHOTS = process.env.T7_SHOTS ? '../docs/mock/quan-tri/shots' : null
-
-async function adminLogin(page: Page) {
-  await page.goto('/admin/login')
-  await page.fill('#field-email', ADMIN.email)
-  await page.fill('#field-password', ADMIN.password)
-  await page.click('button[type="submit"]')
-  await page.waitForURL(/\/admin(\/)?$/)
-}
 
 async function getJson<T = Record<string, unknown>>(page: Page, url: string): Promise<T> {
   const res = await page.request.get(url)
@@ -143,7 +136,7 @@ test('nhập mua bằng bàn phím, ghi sổ (bấm đúp chỉ một yêu cầu
   await expect(dlg.getByText('Tồn tăng 10 chiếc', { exact: false })).toBeVisible()
   if (SHOTS) await page.waitForTimeout(400).then(() => page.screenshot({ path: `${SHOTS}/t7-hop-thoai-ghi-so-1440.png` }))
   await dlg.getByRole('button', { name: 'Ghi sổ', exact: true }).dblclick()
-  await expect(page.getByTestId('voucher-stamp').filter({ visible: true })).toHaveText('Đã ghi sổ')
+  await expect(shown(page.getByTestId('voucher-stamp'))).toHaveText('Đã ghi sổ')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Phiếu nhập mua NM-\d{4}-\d{4}$/)
   const code = (await page.getByRole('heading', { level: 1 }).textContent())!.replace('Phiếu nhập mua ', '')
   expect(code).toMatch(/^NM-\d{4}-\d{4}$/)
@@ -164,7 +157,7 @@ test('nhập mua bằng bàn phím, ghi sổ (bấm đúp chỉ một yêu cầu
   await expect(cancel.getByText('Cần lý do hủy phiếu')).toBeVisible()
   await cancel.getByLabel('Lý do hủy').fill('Nhập nhầm đơn giá')
   await cancel.getByRole('button', { name: 'Xác nhận hủy' }).click()
-  await expect(page.getByTestId('voucher-stamp').filter({ visible: true })).toHaveText('Đã hủy')
+  await expect(shown(page.getByTestId('voucher-stamp'))).toHaveText('Đã hủy')
   await expect(page.getByText('Nhập nhầm đơn giá').first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Hủy phiếu' })).toHaveCount(0)
   expect(await stockOf(page, p.id)).toBe(before)
@@ -172,7 +165,7 @@ test('nhập mua bằng bàn phím, ghi sổ (bấm đúp chỉ một yêu cầu
   // Chép thành phiếu nháp mới có cùng dòng.
   await page.getByRole('button', { name: 'Chép thành phiếu mới' }).click()
   await page.waitForURL((u) => /\/admin\/kho\/phieu\/\d+$/.test(u.pathname) && !u.pathname.endsWith(`/${id}`))
-  await expect(page.getByTestId('voucher-stamp').filter({ visible: true })).toHaveText('Nháp')
+  await expect(shown(page.getByTestId('voucher-stamp'))).toHaveText('Nháp')
   await expect(lineRows(page)).toHaveCount(1)
   await expect(lineRows(page).first()).toContainText(p.sku)
   await expect(page.getByRole('textbox', { name: 'Số lượng dòng 1' })).toHaveValue('10')
@@ -309,8 +302,20 @@ test('Review Focus 1: phiếu tồn đầu kỳ 1.100 dòng mở được, tìm 
     type: 'opening',
     lines: ids.map((product, i) => ({ product, qty: (i % 9) + 1, unitCost: 1000 + i })),
   })
+  try {
+    await checkLongVoucher(page, v.id, tag, ids)
+  } finally {
+    // Dọn phiếu nháp và 1.100 sản phẩm: để lại thì CSDL kiểm thử phình ra và test int xuất Excel sản phẩm chạy quá giờ.
+    await page.request.delete(`/api/inventory-vouchers/${v.id}`)
+    for (let start = 0; start < ids.length; start += 100) {
+      const res = await page.request.delete(`/api/products?where[id][in]=${ids.slice(start, start + 100).join(',')}&limit=100`)
+      expect(res.ok(), await res.text()).toBe(true)
+    }
+  }
+})
 
-  await open(page, `/admin/kho/phieu/${v.id}`)
+async function checkLongVoucher(page: Page, id: number, tag: string, ids: number[]) {
+  await open(page, `/admin/kho/phieu/${id}`)
   await expect(page.getByText('1.100 dòng').first()).toBeVisible({ timeout: 20_000 })
   await expect(lineRows(page)).toHaveCount(100)
   await expect(page.getByText('Trang 1 / 11')).toBeVisible()
@@ -322,12 +327,11 @@ test('Review Focus 1: phiếu tồn đầu kỳ 1.100 dòng mở được, tìm 
   await q.fill('42')
   await page.getByRole('button', { name: 'Lưu nháp' }).click()
   await expect(page.getByText(/Đã lưu lúc/)).toBeVisible({ timeout: 30_000 })
-  const saved = await getJson<{ lines: { product: number; qty: number }[] }>(page, `/api/inventory-vouchers/${v.id}?depth=0`)
+  const saved = await getJson<{ lines: { product: number; qty: number }[] }>(page, `/api/inventory-vouchers/${id}?depth=0`)
   expect(saved.lines.length).toBe(1100)
   expect(saved.lines[777]).toMatchObject({ product: ids[777], qty: 42 })
   expect(saved.lines[778].qty).toBe((778 % 9) + 1)
-  await page.request.delete(`/api/inventory-vouchers/${v.id}`)
-})
+}
 
 test('Review Focus 3: phiếu đã ghi sổ ở tab khác thì Lưu nháp báo rõ và giữ số đang gõ', async ({ page, context }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -345,14 +349,14 @@ test('Review Focus 3: phiếu đã ghi sổ ở tab khác thì Lưu nháp báo r
 
   await page.getByRole('button', { name: 'Ghi sổ', exact: true }).click()
   await page.getByRole('dialog', { name: /Ghi sổ/ }).getByRole('button', { name: 'Ghi sổ', exact: true }).click()
-  await expect(page.getByTestId('voucher-stamp').filter({ visible: true })).toHaveText('Đã ghi sổ')
+  await expect(shown(page.getByTestId('voucher-stamp'))).toHaveText('Đã ghi sổ')
 
   const q = b.getByRole('textbox', { name: 'Số lượng dòng 1' })
   await q.fill('5')
   await b.getByRole('button', { name: 'Lưu nháp' }).click()
   await expect(b.getByText('Phiếu này đã được ghi sổ ở nơi khác. Tải lại để xem.')).toBeVisible()
   await expect(q).toHaveValue('5')
-  await expect(b.getByTestId('voucher-stamp').filter({ visible: true })).toHaveText('Nháp')
+  await expect(b.getByTestId('voucher-stamp')).toHaveText(['Nháp'])
   await b.close()
 })
 
@@ -367,7 +371,7 @@ test('điện thoại 390px: không cuộn ngang, thanh đáy có Lưu nháp và
   })
   await open(page, `/admin/kho/phieu/${v.id}`)
   await expect(lineRows(page)).toHaveCount(1)
-  const bar = page.getByTestId('edit-bar').filter({ visible: true })
+  const bar = await one(page.getByTestId('edit-bar'))
   await expect(bar).toBeVisible()
   await expect(bar.getByRole('button', { name: 'Lưu nháp' })).toBeVisible()
   await expect(bar.getByRole('button', { name: 'Ghi sổ' })).toBeVisible()
@@ -397,7 +401,7 @@ test('không vi phạm khả năng truy cập mức nghiêm trọng (soạn và 
   const res = await page.request.post(`/api/inventory-vouchers/${v.id}/post`)
   expect(res.ok()).toBe(true)
   await open(page, `/admin/kho/phieu/${v.id}`)
-  await expect(page.getByTestId('voucher-stamp').filter({ visible: true })).toHaveText('Đã ghi sổ')
+  await expect(page.getByTestId('voucher-stamp')).toHaveText(['Đã ghi sổ'])
   expect(await bad()).toEqual([])
   if (SHOTS) {
     await page.setViewportSize({ width: 390, height: 844 })
@@ -521,7 +525,7 @@ test('xóa phiếu nháp: hỏi lại, xóa, về danh sách có thông báo', a
   // Phiếu chưa lưu thì chưa có gì để xóa.
   await expect(page.getByRole('button', { name: 'Xóa phiếu nháp' })).toHaveCount(0)
   await addBySku(page, p.sku)
-  await page.getByLabel('Lý do xuất hủy').filter({ visible: true }).fill('Thử xóa')
+  await (await one(page.getByLabel('Lý do xuất hủy'))).fill('Thử xóa')
   await page.getByRole('button', { name: 'Lưu nháp' }).click()
   await page.waitForURL(/\/admin\/kho\/phieu\/\d+$/)
   const id = Number(new URL(page.url()).pathname.match(/(\d+)$/)![1])
@@ -558,5 +562,5 @@ test('ghi sổ bị server từ chối: hộp thoại hiện nguyên văn lời 
   await confirm.click()
   await expect(dlg.getByRole('alert').filter({ hasText: msg })).toHaveText(msg)
   await expect(confirm).toBeEnabled()
-  await expect(page.getByTestId('voucher-stamp').filter({ visible: true })).toHaveText('Nháp')
+  await expect(page.getByTestId('voucher-stamp')).toHaveText(['Nháp'])
 })

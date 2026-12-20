@@ -1,15 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
+import { adminLogin } from './admin'
+import { one, shown } from './settled'
 
-const ADMIN = { email: 'e2e-admin@test.local', password: 'e2e-admin-pass-1' }
 const RUN = Date.now().toString(36)
-
-async function adminLogin(page: Page) {
-  await page.goto('/admin/login')
-  await page.fill('#field-email', ADMIN.email)
-  await page.fill('#field-password', ADMIN.password)
-  await page.click('button[type="submit"]')
-  await page.waitForURL(/\/admin(\/)?$/)
-}
 
 // The Next dev server can reset a connection while it recompiles a route: retry plain reads.
 async function getJson(page: Page, url: string) {
@@ -56,7 +49,7 @@ test('accountant posts, cancels and copies a purchase voucher on a phone', async
   await expect(page.locator('.not-found')).toBeVisible()
 
   await openDoc(page, `/admin/kho/phieu/${voucher.id}`)
-  const bar = page.getByTestId('edit-bar').filter({ visible: true })
+  const bar = await one(page.getByTestId('edit-bar'))
   const post = bar.getByRole('button', { name: 'Ghi sổ', exact: true })
   await expect(post).toBeEnabled()
   // A draft is not cancelled: it is posted, or deleted.
@@ -74,7 +67,7 @@ test('accountant posts, cancels and copies a purchase voucher on a phone', async
   await post.click()
   await page.getByRole('dialog', { name: /Ghi sổ/ }).getByRole('button', { name: 'Ghi sổ', exact: true }).click()
 
-  await expect(page.getByTestId('voucher-stamp').filter({ visible: true })).toHaveText('Đã ghi sổ')
+  await expect(shown(page.getByTestId('voucher-stamp'))).toHaveText('Đã ghi sổ')
   const saved = (await getJson(page, `/api/inventory-vouchers/${voucher.id}?depth=0`)) as { code: string; status: string }
   expect(saved.status).toBe('posted')
   expect(saved.code).toMatch(/^NM-\d{4}-\d{4}$/)
@@ -100,7 +93,7 @@ test('accountant posts, cancels and copies a purchase voucher on a phone', async
   await dialog.getByLabel('Lý do hủy').fill('Nhập nhầm')
   await dialog.getByRole('button', { name: 'Xác nhận hủy' }).click()
 
-  await expect(page.getByTestId('voucher-stamp').filter({ visible: true })).toHaveText('Đã hủy')
+  await expect(shown(page.getByTestId('voucher-stamp'))).toHaveText('Đã hủy')
   await expect(page.getByText('Lý do: Nhập nhầm').first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Hủy phiếu' })).toHaveCount(0)
   const o2 = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }))
@@ -112,7 +105,7 @@ test('accountant posts, cancels and copies a purchase voucher on a phone', async
   const copy = (await getJson(page, `/api/inventory-vouchers/${newId}?depth=0`)) as { status: string; lines: unknown[] }
   expect(copy.status).toBe('draft')
   expect(copy.lines).toHaveLength(1)
-  await expect(page.getByTestId('edit-bar').filter({ visible: true }).getByRole('button', { name: 'Ghi sổ', exact: true })).toBeVisible()
+  await expect(shown(page.getByTestId('edit-bar')).getByRole('button', { name: 'Ghi sổ', exact: true })).toBeVisible()
 })
 
 test('a voucher that cannot be posted lists the problems and keeps the button off', async ({ page }) => {
@@ -124,7 +117,7 @@ test('a voucher that cannot be posted lists the problems and keeps the button of
     lines: [{ product: product.id, qty: 1, unitCost: 1000, vatRate: 10 }],
   })
   await openDoc(page, `/admin/kho/phieu/${out.id}`)
-  await page.getByTestId('edit-bar').filter({ visible: true }).getByRole('button', { name: 'Ghi sổ', exact: true }).click()
+  await (await one(page.getByTestId('edit-bar'))).getByRole('button', { name: 'Ghi sổ', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: /Ghi sổ/ })
   await expect(dialog.getByRole('alert').filter({ hasText: 'Thiếu nhà cung cấp' })).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Ghi sổ', exact: true })).toBeDisabled()
