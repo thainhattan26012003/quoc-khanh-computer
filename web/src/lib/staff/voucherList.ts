@@ -28,7 +28,7 @@ export type VoucherListRow = {
   /** Tên nhà cung cấp (NM, TL), mã đơn (KT), lý do cắt 60 ký tự (XH), null (DK, KK). */
   party: string | null
   lineCount: number
-  /** Tổng cộng của server; null với loại không có giá (KT, XH, KK). */
+  /** Tổng cộng của server; null với loại không có giá (KT, XH, KK) hoặc khi server chưa tính. */
   total: number | null
   updatedAt: string
 }
@@ -42,9 +42,9 @@ const LIST_PATH = '/admin/kho/phieu'
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
 
-/** Chuỗi `YYYY-MM-DD` là ngày có thật (không nhận 2026-02-30). */
+/** Chuỗi `YYYY-MM-DD` là ngày có thật (không nhận 2026-02-30), năm 1900–9999 (năm 0000 làm `::date` của Postgres lỗi). */
 function realDay(v: string | undefined): string | undefined {
-  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return undefined
+  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v) || Number(v.slice(0, 4)) < 1900) return undefined
   const t = Date.parse(`${v}T00:00:00Z`)
   return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v ? v : undefined
 }
@@ -58,7 +58,8 @@ export function parseVoucherQuery(sp: Record<string, string | string[] | undefin
   const type = first(sp.type)
   const supplier = first(sp.supplier)
   const page = first(sp.page)
-  const q = first(sp.q)?.trim().slice(0, Q_MAX)
+  // Ký tự điều khiển (NUL làm ILIKE lỗi mã hóa UTF8) bị bỏ trước khi cắt khoảng trắng.
+  const q = first(sp.q)?.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, Q_MAX)
   return {
     status: isStatus(status) ? status : 'all',
     type: isType(type) ? type : undefined,
@@ -83,6 +84,16 @@ export function voucherListHref(q: VoucherQuery, over: Partial<VoucherQuery> = {
   if (v.q) sp.set('q', v.q)
   if (v.page > 1) sp.set('page', String(v.page))
   return sp.size ? `${LIST_PATH}?${sp}` : LIST_PATH
+}
+
+/** Số bộ lọc đang bật (trạng thái là tab, không tính): số trong "Xóa lọc (n)". */
+export function activeFilterCount(q: VoucherQuery): number {
+  return [q.type, q.from, q.to, q.supplierId, q.q].filter((v) => v != null).length
+}
+
+/** Lần đầu dùng: không lọc gì và chưa có phiếu nào. Màn hình hiện "Chưa có phiếu nào" + nút nhập tồn đầu kỳ. */
+export function isFirstUse(q: VoucherQuery, counts: VoucherCounts): boolean {
+  return activeFilterCount(q) === 0 && counts.all === 0
 }
 
 const VN_DAY = sql.raw(`(v.doc_date AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`)
@@ -155,7 +166,7 @@ export async function loadVoucherList(payload: Payload, q: VoucherQuery): Promis
       docDate: String(r.doc_day),
       party: partyOf(type, r),
       lineCount: Number(r.line_count ?? 0),
-      total: PRICED_TYPES.includes(type) ? Number(r.total ?? 0) : null,
+      total: PRICED_TYPES.includes(type) && r.total != null ? Number(r.total) : null,
       updatedAt: String(r.updated_at),
     }
   })

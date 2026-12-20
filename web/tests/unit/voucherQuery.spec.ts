@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { parseVoucherQuery, voucherListHref } from '@/lib/staff/voucherList'
+import { activeFilterCount, isFirstUse, parseVoucherQuery, voucherListHref } from '@/lib/staff/voucherList'
 
 describe('parseVoucherQuery', () => {
   it('trạng thái lạ về "all", trang âm về 1, loại đúng được giữ, 25 dòng một trang', () => {
@@ -47,6 +47,36 @@ describe('parseVoucherQuery', () => {
     expect(bad.from).toBeUndefined()
     expect(bad.to).toBeUndefined()
     expect(parseVoucherQuery({ from: 'x' }).from).toBeUndefined()
+  })
+
+  it('năm dưới 1900 bị bỏ (năm 0000 làm ::date của Postgres lỗi 500)', () => {
+    const q = parseVoucherQuery({ from: '0000-01-01', to: '0000-12-31' })
+    expect(q.from).toBeUndefined()
+    expect(q.to).toBeUndefined()
+    expect(parseVoucherQuery({ from: '1899-12-31' }).from).toBeUndefined()
+    expect(parseVoucherQuery({ from: '1900-01-01', to: '9999-12-31' })).toMatchObject({ from: '1900-01-01', to: '9999-12-31' })
+  })
+
+  it('q bỏ ký tự điều khiển (NUL làm ILIKE lỗi mã hóa UTF8)', () => {
+    expect(parseVoucherQuery({ q: '\u0000' }).q).toBeUndefined()
+    expect(parseVoucherQuery({ q: ' NM\u0000-26\u001f12\u007f ' }).q).toBe('NM-2612')
+    expect(parseVoucherQuery({ q: '\tHD 1\n' }).q).toBe('HD 1')
+  })
+})
+
+describe('activeFilterCount và isFirstUse', () => {
+  const none = { all: 0, draft: 0, posted: 0, cancelled: 0 }
+  it('trạng thái là tab, không tính là bộ lọc', () => {
+    expect(activeFilterCount(parseVoucherQuery({ status: 'draft' }))).toBe(0)
+    expect(activeFilterCount(parseVoucherQuery({ type: 'purchase', from: '2026-12-01', supplier: '3', q: 'x' }))).toBe(4)
+  })
+  it('lần đầu dùng: không lọc và chưa có phiếu nào, ở tab nào cũng vậy', () => {
+    expect(isFirstUse(parseVoucherQuery({}), none)).toBe(true)
+    expect(isFirstUse(parseVoucherQuery({ status: 'cancelled' }), none)).toBe(true)
+  })
+  it('không phải lần đầu: đang lọc (dù không ra phiếu nào) hoặc đã có phiếu', () => {
+    expect(isFirstUse(parseVoucherQuery({ q: 'zzz' }), none)).toBe(false)
+    expect(isFirstUse(parseVoucherQuery({}), { ...none, all: 1, posted: 1 })).toBe(false)
   })
 })
 

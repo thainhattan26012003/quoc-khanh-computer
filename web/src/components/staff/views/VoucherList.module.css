@@ -10,7 +10,7 @@
 /* Ô trong bảng. */
 .code {
   font-family: var(--font-mono, monospace);
-  font-size: 0.93em;
+  font-size: 14px;
   font-weight: 500;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -18,7 +18,7 @@
 .noCode {
   color: var(--c-muted);
   font-style: italic;
-  font-size: 13.5px;
+  font-size: 13px;
   white-space: nowrap;
 }
 .num {
@@ -66,13 +66,13 @@
 }
 .menu {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + var(--sp-2));
   right: 0;
   z-index: var(--z-popover);
   display: grid;
-  gap: 2px;
+  gap: var(--sp-1);
   width: min(340px, calc(100vw - 32px));
-  padding: 6px;
+  padding: var(--sp-2);
   background: var(--c-bg);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-card);
@@ -114,8 +114,8 @@
   justify-items: start;
   gap: var(--sp-1);
   min-height: 44px;
-  padding: 9px 10px;
-  border-radius: 8px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-input);
   color: var(--c-ink);
   text-decoration: none;
   transition: background-color 100ms ease;

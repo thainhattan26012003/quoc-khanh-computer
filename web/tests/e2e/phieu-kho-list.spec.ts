@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 // Phiếu kho, danh sách (T5): /admin/kho/phieu.
 const ADMIN = { email: 'e2e-admin@test.local', password: 'e2e-admin-pass-1' }
@@ -27,6 +27,9 @@ async function countVouchers(page: Page, status?: string) {
   return ((await res.json()) as { totalDocs: number }).totalDocs
 }
 
+/** Chỉ bản đang hiện (bỏ bản ẩn còn sót trong DOM lúc Suspense thay chỗ). */
+const visible = (l: Locator) => l.filter({ visible: true })
+
 async function noHorizontalScroll(page: Page) {
   const o = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }))
   expect(o.w).toBeLessThanOrEqual(o.c)
@@ -46,9 +49,10 @@ test('chưa có phiếu nào: trạng thái trống có nút "Nhập tồn đầ
   // e2e-prepare xóa mọi phiếu trước khi chạy; spec khác chạy song song có thể đã tạo phiếu thì không kiểm được ở lần này.
   test.skip((await countVouchers(page)) > 0, 'CSDL kiểm thử đã có phiếu do spec khác chạy song song tạo')
   await page.goto('/admin/kho/phieu')
-  await expect(page.getByText('Chưa có phiếu nào.')).toBeVisible()
-  await expect(page.getByText('Bắt đầu bằng phiếu tồn đầu kỳ.')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Nhập tồn đầu kỳ từ Excel' })).toHaveAttribute('href', '/admin/excel')
+  // Thân trang đến sau qua Suspense: lúc React đang thay chỗ, bản ẩn và bản hiện có thể cùng nằm trong DOM.
+  await expect(visible(page.getByText('Chưa có phiếu nào.'))).toBeVisible()
+  await expect(visible(page.getByText('Bắt đầu bằng phiếu tồn đầu kỳ.'))).toBeVisible()
+  await expect(visible(page.getByRole('link', { name: 'Nhập tồn đầu kỳ từ Excel' }))).toHaveAttribute('href', '/admin/excel')
   await expect(page.getByRole('region', { name: 'Phiếu kho, mới nhất trước' })).toHaveCount(0)
 })
 
@@ -77,7 +81,7 @@ test('tab, lọc, mở phiếu, menu Tạo phiếu, điện thoại', async ({ p
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/admin/kho/phieu')
     await expect(page.getByRole('heading', { level: 1, name: 'Phiếu kho' })).toBeVisible()
-    const table = page.getByRole('region', { name: 'Phiếu kho, mới nhất trước' })
+    const table = visible(page.getByRole('region', { name: 'Phiếu kho, mới nhất trước' }))
     const postedRow = table.getByRole('row').filter({ hasText: code })
     await expect(postedRow).toContainText(SUPPLIER)
     await expect(postedRow).toContainText('330.000₫')
@@ -86,28 +90,28 @@ test('tab, lọc, mở phiếu, menu Tạo phiếu, điện thoại', async ({ p
     await expect(draftRow).toContainText('220.000₫')
     if (SHOTS) await page.screenshot({ path: '../docs/mock/quan-tri/shots/t5-phieu-kho-1440.png', fullPage: true })
 
-    // Tab "Nháp": số trên tab bằng số phiếu nháp, bảng chỉ còn phiếu nháp.
-    const tabs = page.getByRole('navigation', { name: 'Trạng thái phiếu' })
-    const drafts = await countVouchers(page, 'draft')
+    // Tab "Nháp": có số (ít nhất phiếu nháp của lần chạy này), bảng chỉ còn phiếu nháp. Spec khác chạy song song
+    // có thể thêm hoặc xóa phiếu nháp bất cứ lúc nào, nên không so số tuyệt đối với API.
+    const tabs = visible(page.getByRole('navigation', { name: 'Trạng thái phiếu' }))
     const draftTab = tabs.getByRole('link', { name: /^Nháp/ })
-    await expect(draftTab).toHaveText(`Nháp${drafts.toLocaleString('vi-VN')}`)
-    await expect(tabs.getByRole('link', { name: /^Tất cả/ })).toHaveText(`Tất cả${(await countVouchers(page)).toLocaleString('vi-VN')}`)
+    const draftCount = Number((await draftTab.locator('span').innerText()).replace(/\D/g, ''))
+    expect(draftCount).toBeGreaterThanOrEqual(1)
     await draftTab.click()
     await expect(page).toHaveURL(/\/admin\/kho\/phieu\?status=draft$/)
     await expect(draftTab).toHaveAttribute('aria-current', 'page')
     await expect(draftRow).toBeVisible()
     await expect(table.getByRole('row').filter({ hasText: code })).toHaveCount(0)
     const statuses = await table.locator('tbody tr td:last-child').allInnerTexts()
-    expect(statuses.length).toBe(Math.min(drafts, 25))
+    expect(statuses.length).toBeGreaterThanOrEqual(1)
     expect(new Set(statuses.map((s) => s.trim()))).toEqual(new Set(['Nháp']))
 
     // Lọc bằng form GET: tìm số hóa đơn, giữ tab đang mở; "Xóa lọc (1)" bỏ lọc nhưng giữ tab.
-    await page.getByRole('searchbox', { name: 'Tìm' }).fill(`HD${RUN}`)
-    await page.getByRole('button', { name: 'Lọc', exact: true }).click()
+    await visible(page.getByRole('searchbox', { name: 'Tìm' })).fill(`HD${RUN}`)
+    await visible(page.getByRole('button', { name: 'Lọc', exact: true })).click()
     await expect(page).toHaveURL(new RegExp(`status=draft.*q=HD${RUN}`))
     await expect(table.locator('tbody tr')).toHaveCount(1)
-    await expect(page.getByText('Trang 1 / 1 · 1 phiếu')).toBeVisible()
-    await page.getByRole('link', { name: 'Xóa lọc (1)' }).click()
+    await expect(visible(page.getByText('Trang 1 / 1 · 1 phiếu'))).toBeVisible()
+    await visible(page.getByRole('link', { name: 'Xóa lọc (1)' })).click()
     await expect(page).toHaveURL(/\/admin\/kho\/phieu\?status=draft$/)
 
     // Bấm cả hàng để mở phiếu: bấm vào ô "Đối tượng" (không phải liên kết). Lớp phủ của liên kết ở ô đầu nhận cú bấm,
@@ -138,9 +142,14 @@ test('tab, lọc, mở phiếu, menu Tạo phiếu, điện thoại', async ({ p
     await menu.getByRole('menuitem', { name: /Nhập mua/ }).click()
     await expect(page).toHaveURL(/\/admin\/kho\/phieu\/moi\?type=purchase$/)
 
-    // Ngày sai trên URL: bỏ qua và báo, không lỗi.
+    // Ngày sai trên URL: bỏ qua và báo, không lỗi. Năm 0000 và NUL trong q (sửa tay URL) cũng không gây 500.
     await page.goto('/admin/kho/phieu?from=2026-02-30')
-    await expect(page.getByText('Ngày lọc không hợp lệ')).toBeVisible()
+    await expect(visible(page.getByText('Ngày lọc không hợp lệ'))).toBeVisible()
+    const odd = await page.goto('/admin/kho/phieu?from=0000-01-01&to=0000-12-31&q=%00')
+    expect(odd?.status()).toBe(200)
+    await expect(page.getByRole('heading', { level: 1, name: 'Phiếu kho' })).toBeVisible()
+    await expect(visible(page.getByText('Ngày lọc không hợp lệ'))).toBeVisible()
+    await expect(table).toBeVisible()
 
     // 390px: trang không cuộn ngang, bảng cuộn trong khung của nó.
     await page.setViewportSize({ width: 390, height: 844 })

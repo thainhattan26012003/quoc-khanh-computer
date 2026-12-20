@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
 import { cancelVoucher, postVoucher } from '@/lib/inventory/vouchers'
-import { loadVoucherList, type VoucherQuery } from '@/lib/staff/voucherList'
+import { loadVoucherList, parseVoucherQuery, type VoucherQuery } from '@/lib/staff/voucherList'
 import type { User } from '@/payload-types'
 import { dayOnly, newProduct, postPurchase, vnDayAgo, type StaffUser } from '../helpers/inventory'
 
@@ -140,5 +140,48 @@ describe('loadVoucherList', () => {
     expect(y.total).toBe(0)
     const pct = await loadVoucherList(payload, base({ q: '%' }))
     expect(pct.total).toBe(0)
+  })
+
+  it('đối tượng và tổng theo loại: KT mã đơn, TL nhà cung cấp, DK/KK không có; KT/KK không có tổng', async () => {
+    const p = await newProduct(payload)
+    const supplierB = await payload.create({ collection: 'suppliers', data: { name: `NCC B ${run}` }, overrideAccess: true })
+    const order = await payload.create({
+      collection: 'orders',
+      data: {
+        source: 'store',
+        status: 'new',
+        customerName: 'Khách danh sách phiếu',
+        payment: 'cod',
+        lines: [{ product: p.id, nameSnapshot: 'x', unitPrice: 100000, qty: 1 }],
+      } as never,
+      overrideAccess: true,
+    })
+    const draft = (data: Record<string, unknown>) =>
+      payload.create({
+        collection: 'inventory-vouchers',
+        data: { status: 'draft', docDate: dayOnly(today), ...data } as never,
+        user,
+        overrideAccess: false,
+      })
+    const kt = await draft({ type: 'customer_return', order: order.id, lines: [{ product: p.id, qty: 1 }] })
+    const tl = await draft({ type: 'purchase_return', supplier: supplierB.id, lines: [{ product: p.id, qty: 1, unitCost: 70000, vatRate: 10 }] })
+    const dk = await draft({ type: 'opening', lines: [{ product: p.id, qty: 4, unitCost: 50000 }] })
+    const kk = await draft({ type: 'stocktake', lines: [{ product: p.id, qty: 3 }] })
+
+    const { rows } = await loadVoucherList(payload, base({ status: 'draft', pageSize: 500 }))
+    const byId = new Map(rows.map((r) => [r.id, r]))
+    expect(order.code).toBeTruthy()
+    expect(byId.get(kt.id)).toMatchObject({ type: 'customer_return', party: order.code, total: null })
+    expect(byId.get(tl.id)).toMatchObject({ type: 'purchase_return', party: supplierB.name, total: 77000 })
+    expect(byId.get(dk.id)).toMatchObject({ type: 'opening', party: null, total: 200000 })
+    expect(byId.get(kk.id)).toMatchObject({ type: 'stocktake', party: null, total: null })
+  })
+
+  it('tham số URL sửa tay (năm 0000, NUL trong q) không làm truy vấn lỗi', async () => {
+    const q = parseVoucherQuery({ from: '0000-01-01', to: '0000-12-31', q: '%00\u0000' })
+    const res = await loadVoucherList(payload, q)
+    expect(res.total).toBe(0)
+    const nul = await loadVoucherList(payload, parseVoucherQuery({ q: '\u0000' }))
+    expect(nul.total).toBe(nul.counts.all)
   })
 })
