@@ -834,10 +834,10 @@ expect(resolveRange('quarter', undefined, undefined, now)).toMatchObject({ from:
 - Consumes: `staffCtx`, `resolveRange`, `loadTodo`, bộ `ui`, `loadSaleLines`, `grossProfit`.
 - Produces: `loadOverview` (mục 5.2).
 
-- [ ] Test int trước: dựng dữ liệu bằng `tests/helpers/inventory.ts` (nhập mua, chốt 2 đơn hôm nay, 1 đơn tháng trước) rồi khẳng định: `revenue.value` = tổng `total` hai đơn; `revenue.prev` = đơn tháng trước khi `range = month`; `grossProfit.value` bằng `grossProfit(...).total.profit` của cùng kỳ (so với báo cáo, không tự tính lại); `series` có đúng một phần tử cho mỗi ngày của kỳ và tổng `revenue` của `series` = `revenue.value`; `inventoryValue` = tổng `stockValue`; `restock` chỉ chứa mã có `stockQty ≤ threshold`, sắp theo `daysLeft` tăng (null xếp cuối); `onboarding.openingPosted` là `false` khi chưa có phiếu DK đã ghi sổ; `deltaPct` là `null` khi `prev = 0`.
-- [ ] Test e2e: đăng nhập, `/admin` có tiêu đề "Tổng quan"; khối "Việc hôm nay" có câu chứa "phiếu kho nháp" dẫn tới `/admin/kho/phieu?status=draft`; bấm "7 ngày" → URL có `range=7d` và nút đó `aria-pressed="true"`; biểu đồ có `<details>` "Xem dạng bảng"; ở 390px `document.documentElement.scrollWidth <= clientWidth`; `AxeBuilder` không có vi phạm `serious`/`critical`.
-- [ ] Chạy, thấy đỏ. Viết `overview.ts` (dùng lại truy vấn của `src/lib/admin/dashboard.ts`, không chép logic lãi gộp) rồi view theo mục 4.7a.
-- [ ] Chạy test, thấy xanh. Chụp ảnh 1440px và 390px, so với bản mẫu T0. Commit.
+- [x] Test int trước: dựng dữ liệu bằng `tests/helpers/inventory.ts` (nhập mua, chốt 2 đơn hôm nay, 1 đơn tháng trước) rồi khẳng định: `revenue.value` = tổng `total` hai đơn; `revenue.prev` = đơn tháng trước khi `range = month`; `grossProfit.value` bằng `grossProfit(...).total.profit` của cùng kỳ (so với báo cáo, không tự tính lại); `series` có đúng một phần tử cho mỗi ngày của kỳ và tổng `revenue` của `series` = `revenue.value`; `inventoryValue` = tổng `stockValue`; `restock` chỉ chứa mã có `stockQty ≤ threshold`, sắp theo `daysLeft` tăng (null xếp cuối); `onboarding.openingPosted` là `false` khi chưa có phiếu DK đã ghi sổ; `deltaPct` là `null` khi `prev = 0`.
+- [x] Test e2e: đăng nhập, `/admin` có tiêu đề "Tổng quan"; khối "Việc hôm nay" có câu chứa "phiếu kho nháp" dẫn tới `/admin/kho/phieu?status=draft`; bấm "7 ngày" → URL có `range=7d` và nút đó `aria-pressed="true"`; biểu đồ có `<details>` "Xem dạng bảng"; ở 390px `document.documentElement.scrollWidth <= clientWidth`; `AxeBuilder` không có vi phạm `serious`/`critical`.
+- [x] Chạy, thấy đỏ. Viết `overview.ts` (dùng lại truy vấn của `src/lib/admin/dashboard.ts`, không chép logic lãi gộp) rồi view theo mục 4.7a.
+- [x] Chạy test, thấy xanh. Chụp ảnh 1440px và 390px, so với bản mẫu T0. Commit.
 
 ### T5. Danh sách phiếu kho
 
@@ -850,10 +850,10 @@ expect(resolveRange('quarter', undefined, undefined, now)).toMatchObject({ from:
 - Consumes: `staffCtx`, bộ `ui`.
 - Produces: `parseVoucherQuery`, `loadVoucherList` (mục 5.2). Liên kết ra: `/admin/kho/phieu/:id`, `/admin/kho/phieu/moi?type=<VoucherType>`, `/admin/excel`.
 
-- [ ] Test unit: `parseVoucherQuery({ status: 'xyz', page: '-3', type: 'purchase' })` → `{ status: 'all', page: 1, type: 'purchase', pageSize: 25 }`; `q` cắt 60 ký tự; ngày sai bị bỏ.
-- [ ] Test int: 3 phiếu (NM nháp, NM đã ghi sổ của nhà cung cấp A, XH đã hủy) → `counts = { all: 3, draft: 1, posted: 1, cancelled: 1 }`; lọc `type: 'purchase'` thì `counts.all = 2`; `party` của NM là tên nhà cung cấp; `q` = số hóa đơn tìm ra phiếu; `lineCount` đúng; phân trang `total` đúng.
-- [ ] Test e2e: tab "Nháp" hiện đúng số và lọc bảng; bấm hàng mở `/admin/kho/phieu/<id>`; "Tạo phiếu" → "Nhập mua" tới `/admin/kho/phieu/moi?type=purchase`; danh sách rỗng hiện trạng thái trống có nút "Nhập tồn đầu kỳ từ Excel"; 390px không cuộn ngang trang.
-- [ ] Đỏ → viết → xanh → ảnh chụp → commit.
+- [x] Test unit: `parseVoucherQuery({ status: 'xyz', page: '-3', type: 'purchase' })` → `{ status: 'all', page: 1, type: 'purchase', pageSize: 25 }`; `q` cắt 60 ký tự; ngày sai bị bỏ.
+- [x] Test int: 3 phiếu (NM nháp, NM đã ghi sổ của nhà cung cấp A, XH đã hủy) → `counts = { all: 3, draft: 1, posted: 1, cancelled: 1 }`; lọc `type: 'purchase'` thì `counts.all = 2`; `party` của NM là tên nhà cung cấp; `q` = số hóa đơn tìm ra phiếu; `lineCount` đúng; phân trang `total` đúng.
+- [x] Test e2e: tab "Nháp" hiện đúng số và lọc bảng; bấm hàng mở `/admin/kho/phieu/<id>`; "Tạo phiếu" → "Nhập mua" tới `/admin/kho/phieu/moi?type=purchase`; danh sách rỗng hiện trạng thái trống có nút "Nhập tồn đầu kỳ từ Excel"; 390px không cuộn ngang trang.
+- [x] Đỏ → viết → xanh → ảnh chụp → commit.
 
 ### T6. Dữ liệu cho trình soạn phiếu
 
@@ -939,10 +939,10 @@ export function postWarnings(s: EditorState, index: ProductIndexItem[]): string[
 **Interfaces:**
 - Produces: mọi thứ của `stockList.ts` ở mục 5.2; `stockWorkbook(company: string, rows: StockRow[], asOf: string): ExcelJS.Workbook` (dùng `buildSheet` của `src/lib/excel/reportSheets.ts`); endpoint `export/ton-kho`.
 
-- [ ] Test unit: `stockStatus(0, 3) === 'out'`, `(-1, 3) === 'negative'`, `(3, 3) === 'low'`, `(4, 3) === 'ok'`; `daysLeft(4, 18) === 6`, `daysLeft(5, 0) === null`, `daysLeft(0, 9) === 0`; `parseStockQuery({ filter: 'x', sort: 'drop table', page: '0' })` → mặc định `all`, `sku`, `asc`, trang 1, 50 dòng.
-- [ ] Test int: dựng 5 mã (đủ hàng; sắp hết; hết; tồn có giá vốn 0; tồn > 0 và lần xuất cuối 120 ngày trước) → `counts` đúng từng bộ lọc; `sold30` bằng số bán trừ số hoàn; `filter: 'slow'` chỉ ra mã thứ 5; `totals.value` = tổng `stockValue`; `q` khớp cả SKU và tên; sắp theo `stockValue desc` đúng thứ tự. Endpoint xuất: 401 khi chưa đăng nhập; file có đúng số dòng khớp lọc và cột "Giá trị tồn" là số.
-- [ ] Test e2e: tab "Sắp hết" lọc đúng; chọn 2 mã → "Tạo phiếu nhập" tới `/admin/kho/phieu/moi?type=purchase&products=…`; bấm hàng tới thẻ kho; "Tải Excel" tải được file `.xlsx`; 390px không cuộn ngang trang.
-- [ ] Đỏ → viết → xanh → ảnh → commit.
+- [x] Test unit: `stockStatus(0, 3) === 'out'`, `(-1, 3) === 'negative'`, `(3, 3) === 'low'`, `(4, 3) === 'ok'`; `daysLeft(4, 18) === 6`, `daysLeft(5, 0) === null`, `daysLeft(0, 9) === 0`; `parseStockQuery({ filter: 'x', sort: 'drop table', page: '0' })` → mặc định `all`, `sku`, `asc`, trang 1, 50 dòng.
+- [x] Test int: dựng 5 mã (đủ hàng; sắp hết; hết; tồn có giá vốn 0; tồn > 0 và lần xuất cuối 120 ngày trước) → `counts` đúng từng bộ lọc; `sold30` bằng số bán trừ số hoàn; `filter: 'slow'` chỉ ra mã thứ 5; `totals.value` = tổng `stockValue`; `q` khớp cả SKU và tên; sắp theo `stockValue desc` đúng thứ tự. Endpoint xuất: 401 khi chưa đăng nhập; file có đúng số dòng khớp lọc và cột "Giá trị tồn" là số.
+- [x] Test e2e: tab "Sắp hết" lọc đúng; chọn 2 mã → "Tạo phiếu nhập" tới `/admin/kho/phieu/moi?type=purchase&products=…`; bấm hàng tới thẻ kho; "Tải Excel" tải được file `.xlsx`; 390px không cuộn ngang trang.
+- [x] Đỏ → viết → xanh → ảnh → commit.
 
 ### T9. Sổ kho
 
@@ -954,9 +954,9 @@ export function postWarnings(s: EditorState, index: ProductIndexItem[]): string[
 **Interfaces:**
 - Produces: `loadLedgerList` (mục 5.2), `ledgerWorkbook(company, from, to, rows)`, endpoint `export/so-kho`.
 
-- [ ] Test int: sau chuỗi nhập mua → bán → hủy phiếu: mặc định không có dòng `cancelled`; `showCancelled: true` có cả dòng gốc và dòng đảo; lọc `productId`, `reason: 'purchase'`, `code` (số phiếu và mã đơn) đúng; `docHref` của dòng phiếu là `/admin/kho/phieu/<id>`, của dòng bán là `/admin/collections/orders/<id>`; thứ tự mới nhất trước; `qtyAfter` của dòng mới nhất = `stockQty` sản phẩm. Xuất quá 20.000 dòng → 413 (giả lập bằng cách hạ ngưỡng qua tham số hàm trong test).
-- [ ] Test e2e: lọc theo sản phẩm bằng ô gõ tìm; bấm số phiếu mở phiếu; cột "Đổi" có `+`/`−`; bật "Hiện dòng đã hủy" thì dòng hủy có gạch ngang; 390px.
-- [ ] Đỏ → viết → xanh → ảnh → commit.
+- [x] Test int: sau chuỗi nhập mua → bán → hủy phiếu: mặc định không có dòng `cancelled`; `showCancelled: true` có cả dòng gốc và dòng đảo; lọc `productId`, `reason: 'purchase'`, `code` (số phiếu và mã đơn) đúng; `docHref` của dòng phiếu là `/admin/kho/phieu/<id>`, của dòng bán là `/admin/collections/orders/<id>`; thứ tự mới nhất trước; `qtyAfter` của dòng mới nhất = `stockQty` sản phẩm. Xuất quá 20.000 dòng → 413 (giả lập bằng cách hạ ngưỡng qua tham số hàm trong test).
+- [x] Test e2e: lọc theo sản phẩm bằng ô gõ tìm; bấm số phiếu mở phiếu; cột "Đổi" có `+`/`−`; bật "Hiện dòng đã hủy" thì dòng hủy có gạch ngang; 390px.
+- [x] Đỏ → viết → xanh → ảnh → commit.
 
 ### T10. Báo cáo
 
@@ -970,10 +970,10 @@ export function postWarnings(s: EditorState, index: ProductIndexItem[]): string[
 - Consumes: hàm báo cáo có sẵn (mục 5.1), `resolveRange`, `PeriodPicker`, `DataTable`, `BarChart`, `Combobox`, endpoint products-index.
 - Produces: `/admin/bao-cao?tab=nxt|the-kho|lai-gop|mua-vao&range=&from=&to=&product=&group=`.
 
-- [ ] Sửa `bao-cao.spec.ts` trước: mọi `goto('/nhanh/bao-cao…')` thành `/admin/bao-cao…`; thêm: `/nhanh/bao-cao?tab=lai-gop&from=2026-12-01&to=2026-12-20` chuyển tới `/admin/bao-cao` với đúng các tham số đó; bấm "Tháng trước" đổi kỳ; tab Thẻ kho gõ SKU trong ô chọn và Enter → hiện thẻ kho của mã; Lãi gộp theo ngày có biểu đồ và `<details>` bảng; liên kết "Tải Excel" trỏ đúng `/api/stock-movements/reports/<name>` với `from`, `to` của kỳ đang xem; bấm SKU ở bảng nhập–xuất–tồn mở tab Thẻ kho của mã đó với cùng `from`, `to`; bấm số chứng từ ở thẻ kho tới `/admin/kho/so-kho?code=…`; không còn header trang khách (`page.locator('header').filter({ hasText: 'Giỏ hàng' })` đếm 0).
-- [ ] Đỏ. Chuyển 4 bảng sang `DataTable`, giữ nguyên cột, hàng tổng, cảnh báo và chữ. Ô tổng phía trên: NXT (tồn đầu, nhập, xuất, tồn cuối theo giá trị); Lãi gộp (doanh thu chưa VAT, giá vốn, lãi gộp, tỷ suất, lãi gộp sau hao hụt); Mua vào (giá trị chưa thuế, thuế GTGT, số hóa đơn); Thẻ kho (tồn đầu, nhập, xuất, tồn cuối theo số lượng).
-- [ ] `Suspense` có `Skeleton` làm fallback.
-- [ ] Xanh → ảnh 4 tab → commit.
+- [x] Sửa `bao-cao.spec.ts` trước: mọi `goto('/nhanh/bao-cao…')` thành `/admin/bao-cao…`; thêm: `/nhanh/bao-cao?tab=lai-gop&from=2026-12-01&to=2026-12-20` chuyển tới `/admin/bao-cao` với đúng các tham số đó; bấm "Tháng trước" đổi kỳ; tab Thẻ kho gõ SKU trong ô chọn và Enter → hiện thẻ kho của mã; Lãi gộp theo ngày có biểu đồ và `<details>` bảng; liên kết "Tải Excel" trỏ đúng `/api/stock-movements/reports/<name>` với `from`, `to` của kỳ đang xem; bấm SKU ở bảng nhập–xuất–tồn mở tab Thẻ kho của mã đó với cùng `from`, `to`; bấm số chứng từ ở thẻ kho tới `/admin/kho/so-kho?code=…`; không còn header trang khách (`page.locator('header').filter({ hasText: 'Giỏ hàng' })` đếm 0).
+- [x] Đỏ. Chuyển 4 bảng sang `DataTable`, giữ nguyên cột, hàng tổng, cảnh báo và chữ. Ô tổng phía trên: NXT (tồn đầu, nhập, xuất, tồn cuối theo giá trị); Lãi gộp (doanh thu chưa VAT, giá vốn, lãi gộp, tỷ suất, lãi gộp sau hao hụt); Mua vào (giá trị chưa thuế, thuế GTGT, số hóa đơn); Thẻ kho (tồn đầu, nhập, xuất, tồn cuối theo số lượng).
+- [x] `Suspense` có `Skeleton` làm fallback.
+- [x] Xanh → ảnh 4 tab → commit.
 
 ### T11. Excel
 
@@ -986,9 +986,9 @@ export function postWarnings(s: EditorState, index: ProductIndexItem[]): string[
 **Interfaces:**
 - Produces: `POST /api/products/import` nhận `dryRun` (`'1' | 'true' | 'on'`): chạy đủ phần đọc và kiểm, bỏ qua mọi `payload.update`/`payload.create` và `revalidateAfterCommit`, trả thêm `dryRun: true`.
 
-- [ ] Test int trước: nhập file có 1 dòng cập nhật giá, 1 dòng tạo mới, 1 dòng sai danh mục với `dryRun=1` → `{ updated: 1, created: 1, errors: [{ row, message }], dryRun: true }` và giá sản phẩm trong CSDL **không đổi**, sản phẩm mới **không tồn tại**; gửi lại không có `dryRun` → giá đổi, sản phẩm mới có.
-- [ ] Test e2e: thả file vào thẻ "Sản phẩm" → thấy "Sẽ cập nhật 1 mã, tạo mới 0 mã" và nút "Áp dụng"; trước khi bấm, giá qua API chưa đổi; bấm → "Đã cập nhật 1 mã"; thẻ "Kiểm kê": tải file mẫu, tải lên file hợp lệ → có nút "Mở phiếu nháp" dẫn tới `/admin/kho/phieu/<id>`; file sai → bảng lỗi có cột "Dòng"; chọn file bằng bàn phím được (ô `input[type=file]` vẫn có trong DOM, có nhãn); `/nhanh/excel` chuyển tới `/admin/excel`.
-- [ ] Đỏ → viết (mục 4.7h, H10) → xanh → ảnh → commit.
+- [x] Test int trước: nhập file có 1 dòng cập nhật giá, 1 dòng tạo mới, 1 dòng sai danh mục với `dryRun=1` → `{ updated: 1, created: 1, errors: [{ row, message }], dryRun: true }` và giá sản phẩm trong CSDL **không đổi**, sản phẩm mới **không tồn tại**; gửi lại không có `dryRun` → giá đổi, sản phẩm mới có.
+- [x] Test e2e: thả file vào thẻ "Sản phẩm" → thấy "Sẽ cập nhật 1 mã, tạo mới 0 mã" và nút "Áp dụng"; trước khi bấm, giá qua API chưa đổi; bấm → "Đã cập nhật 1 mã"; thẻ "Kiểm kê": tải file mẫu, tải lên file hợp lệ → có nút "Mở phiếu nháp" dẫn tới `/admin/kho/phieu/<id>`; file sai → bảng lỗi có cột "Dòng"; chọn file bằng bàn phím được (ô `input[type=file]` vẫn có trong DOM, có nhãn); `/nhanh/excel` chuyển tới `/admin/excel`.
+- [x] Đỏ → viết (mục 4.7h, H10) → xanh → ảnh → commit.
 
 ### T12. Tạo đơn nhanh trong vỏ quản trị
 
@@ -997,8 +997,8 @@ export function postWarnings(s: EditorState, index: ProductIndexItem[]): string[
 - Modify: `src/components/staff/views/QuickOrderView.tsx`, `src/app/(frontend)/nhanh/tao-don/page.tsx` (chuyển hướng), `tests/e2e/staff.spec.ts`
 - Delete: `src/app/(frontend)/nhanh/tao-don/{QuickOrder.tsx,QuickOrder.module.css,actions.ts}`
 
-- [ ] Sửa `staff.spec.ts` trước: URL thành `/admin/tao-don`; ca "khách vãng lai bị chuyển hướng" giữ cho cả URL cũ lẫn mới; ca điện thoại 390px giữ nguyên các khẳng định về đơn và tồn; thêm: `/nhanh/tao-don` chuyển tới `/admin/tao-don`.
-- [ ] Đỏ → chuyển file, giữ nguyên hành vi, thay nút bằng `Button` → xanh → ảnh 390px → commit.
+- [x] Sửa `staff.spec.ts` trước: URL thành `/admin/tao-don`; ca "khách vãng lai bị chuyển hướng" giữ cho cả URL cũ lẫn mới; ca điện thoại 390px giữ nguyên các khẳng định về đơn và tồn; thêm: `/nhanh/tao-don` chuyển tới `/admin/tao-don`.
+- [x] Đỏ → chuyển file, giữ nguyên hành vi, thay nút bằng `Button` → xanh → ảnh 390px → commit.
 
 ### T13. Nhà cung cấp, Sản phẩm, Đơn hàng trong Payload
 
@@ -1108,9 +1108,14 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T1 | Xong, đã rà soát | 39ea118, 5464aad | Nền sáng, tiếng Việt, IBM Plex, logo, nhãn; ô ngày dd/MM/yyyy; test nhãn |
 | T2 | Xong, đã rà soát | bb5efd5, 415f41d | 17 thành phần dùng chung; biểu đồ định dạng ở server; tiêu đề bảng dính |
 | T3 | Xong, đã rà soát | ea822e5, 58d56aa | Menu trái, staffCtx + chốt chặn test, staffEndpoint, kỳ báo cáo, 8 view và 8 endpoint đăng ký sẵn |
-| T4 | Đang làm (đợt 2, lượt A) |  |  |
-| T5 | Đang làm (đợt 2, lượt A) |  |  |
+| T4 | Xong, đã rà soát, đã gộp | d285595, b09d34d | Tổng quan: việc hôm nay, 4 chỉ số, biểu đồ, cần nhập hàng (ưu tiên mã có bán), Suspense |
+| T5 | Xong, đã rà soát, đã gộp | 0bff2ae, 7d4c6f0 | Danh sách phiếu: tab đếm, lọc URL, menu Tạo phiếu 6 loại, Suspense |
 | T6 | Xong, đã rà soát, đã gộp | 5b9887a | voucherDoc, productIndex, dán từ Excel, xem trước ghi sổ + 2 endpoint |
-| T8 | Đang làm (đợt 2, lượt A) |  |  |
-| T7 | Đang làm |  |  |
-| T11 | Đang làm (đợt 2, lượt B) |  |  |
+| T8 | Xong, đã rà soát, đã gộp | a9442a2, 32df8e3, b078b04 | Tồn kho: tab tình trạng, tìm không dấu, khóa cột SKU, chọn mã lập phiếu, tải Excel |
+| T7 | Code xong, đang rà soát | 68f4b80, a8a77af |  |
+| T11 | Xong, đã rà soát, đã gộp | 2b08a4a, 60e999d | Màn Excel, xem trước dryRun, bản mẫu t11-excel.html |
+| T10 | Xong, đã rà soát, đã gộp | e4beb27, cdddc5f, 90142e1 | 4 báo cáo trong vỏ quản trị, chọn kỳ nhanh, ô tổng, biểu đồ, đi xuống chứng từ, bản mẫu t10-bao-cao.html |
+| T9 | Xong, đã rà soát, đã gộp | 8cb6709, 6536084, a32935c, bb97350 | Sổ kho chỉ đọc, lọc kỳ/sản phẩm/lý do/chứng từ, Excel tối đa 20.000 dòng, bản mẫu t9-so-kho.html |
+| T13 | Code xong, đang rà soát | ae4ed89, ced0f1c |  |
+| T14 | Code xong, đang rà soát | e09d856, 9cf5ba2 |  |
+| T12 | Xong, đã rà soát, đã gộp | caabd4a, 60b6c52, 153241c | Tạo đơn nhanh trong vỏ quản trị, dấu tích H12, bản mẫu t12-tao-don.html |

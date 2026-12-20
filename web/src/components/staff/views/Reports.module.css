@@ -1,0 +1,277 @@
+/* Báo cáo (kế hoạch mục 4.7g, bản mẫu docs/mock/quan-tri/t10-bao-cao.html). Màu chỉ qua token. */
+
+.stack {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+/* ----- Khối (panel): bề mặt trắng, viền mảnh, không bóng ----- */
+.panel {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+}
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-4) 20px var(--sp-3);
+}
+.panelHead h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--c-ink);
+}
+.headNote {
+  font-size: 13.5px;
+  color: var(--c-muted);
+}
+
+/* ----- Ô tổng: các StatTile cạnh nhau, kẻ mảnh giữa các ô ----- */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-width: 0;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+}
+.tiles[data-n='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tiles[data-n='5'] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+@media (max-width: 899px) {
+  .tiles,
+  .tiles[data-n='3'],
+  .tiles[data-n='5'] {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tiles > :nth-child(odd) {
+    border-left: 0;
+  }
+  .tiles > :nth-child(n + 3) {
+    border-top: 1px solid var(--c-border);
+  }
+  .tiles > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ----- Ô trong bảng ----- */
+/* Ô số ở hàng tổng: `tr td` để thắng `.table td { text-align: left }` của DataTable. */
+tr td.right {
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.93em;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.skuLink,
+.codeLink {
+  font-family: var(--font-mono);
+  font-size: 0.93em;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--c-info);
+  text-decoration: none;
+  border-radius: 4px;
+}
+.skuLink {
+  display: block;
+  max-width: 116px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+.skuLink:focus-visible,
+.codeLink:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .skuLink:hover,
+  .codeLink:hover {
+    text-decoration: underline;
+  }
+}
+/* Màn hình cảm ứng: vùng bấm cao 44px (chiều ngang đã đủ rộng nhờ chữ mã). */
+@media (pointer: coarse) {
+  .skuLink {
+    line-height: 44px;
+  }
+  .codeLink {
+    display: inline-block;
+    line-height: 44px;
+  }
+}
+.name {
+  display: block;
+  min-width: 200px;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Cột mốc của lãi gộp (ngày, tháng, mặt hàng, danh mục): tên hàng dài được xuống dòng. */
+.label {
+  display: block;
+  min-width: 160px;
+  max-width: 360px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.desc {
+  display: block;
+  min-width: 200px;
+  max-width: 360px;
+}
+/* Bảng trống: lời nhắn dính mép trái của khung cuộn, đọc được cả khi bảng rộng hơn màn hình. */
+.empty {
+  position: sticky;
+  left: 0;
+  width: min(560px, calc(100vw - 64px));
+  margin: 0;
+  padding: var(--sp-6) 20px;
+  font-size: 14px;
+  color: var(--c-muted);
+  text-align: left;
+}
+
+/* Nhập – xuất – tồn: khóa cột SKU (DataTable stickyFirst, rộng cố định 148px) và cột Tên khi cuộn ngang. */
+.lockTwo thead th:first-child,
+.lockTwo tbody td:first-child {
+  width: 148px;
+  min-width: 148px;
+  max-width: 148px;
+}
+@media (min-width: 720px) {
+  .lockTwo thead th:nth-child(2),
+  .lockTwo tbody td:nth-child(2) {
+    position: sticky;
+    left: 148px;
+    z-index: 1;
+    box-shadow: inset -1px 0 0 var(--c-border);
+  }
+  .lockTwo thead th:nth-child(2) {
+    z-index: 3;
+  }
+  .lockTwo thead th:first-child,
+  .lockTwo tbody td:first-child {
+    box-shadow: none;
+  }
+}
+
+/* Hao hụt khi kỳ không có đơn bán: bảng nhỏ ngay dưới bảng lãi gộp. */
+.losses {
+  border-top: 1px solid var(--c-border);
+}
+
+/* ----- Thẻ kho ----- */
+.pick {
+  max-width: 560px;
+}
+.option {
+  display: grid;
+  grid-template-columns: minmax(0, 140px) minmax(0, 1fr) auto;
+  gap: var(--sp-3);
+  align-items: center;
+  width: 100%;
+}
+.optName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.optStock {
+  font-size: 13px;
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.product {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) 10px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.product .mono {
+  font-weight: 500;
+  color: var(--c-muted);
+}
+
+/* ----- Lãi gộp: gộp theo ngày / tháng / mặt hàng / danh mục ----- */
+.groupRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+.groups {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+}
+.group {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 var(--sp-3);
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-muted);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.group[aria-current='true'] {
+  background: var(--c-ink);
+  color: var(--c-bg);
+}
+.group:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .group:not([aria-current='true']):hover {
+    color: var(--c-ink);
+    background: var(--c-canvas);
+  }
+}
+@media (pointer: coarse) {
+  .group {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 719px) {
+  .panelHead {
+    padding: 14px var(--sp-4) 10px;
+  }
+  .name {
+    min-width: 160px;
+    max-width: 220px;
+  }
+}

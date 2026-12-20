@@ -3,6 +3,7 @@ import type { Payload } from 'payload'
 
 import { dbOf } from '@/lib/inventory/ledger'
 import { VOUCHER_TYPES, vnDay, type VoucherStatus, type VoucherType } from '@/lib/inventory/voucherTypes'
+import type { LedgerListRow } from './ledgerList'
 
 /** Một dòng phiếu kèm SKU, tên và tồn, giá vốn hiện tại của sản phẩm (cột "Tồn", gợi ý trong trình soạn). */
 export type VoucherDocLine = {
@@ -17,29 +18,8 @@ export type VoucherDocLine = {
   avgCost: number
 }
 
-/**
- * Dòng sổ kho của phiếu: cùng dạng `LedgerListRow` của `ledgerList.ts` (kế hoạch mục 5.2). Khai báo ở đây vì
- * `ledgerList.ts` do task Sổ kho làm song song; khi gộp nhánh có thể thay bằng `LedgerListRow`.
- */
-export type VoucherMovementRow = {
-  id: number
-  occurredAt: string
-  docCode: string
-  docHref: string | null
-  productId: number
-  sku: string
-  name: string
-  reason: string
-  reasonLabel: string
-  qtyChange: number
-  unitCost: number | null
-  valueChange: number | null
-  qtyAfter: number | null
-  valueAfter: number | null
-  cancelled: boolean
-  user: string | null
-  note: string | null
-}
+/** Dòng sổ kho của phiếu: đúng dạng một dòng của Sổ kho (`ledgerList.ts`). */
+export type VoucherMovementRow = LedgerListRow
 
 export type VoucherDocHistory = { at: string; who: string | null; what: 'created' | 'posted' | 'cancelled'; note?: string }
 

@@ -71,7 +71,8 @@ function messageOf(e: unknown): string {
   return e instanceof Error ? e.message : 'Lỗi không xác định'
 }
 
-async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMissing: boolean) {
+/** `dryRun`: đọc và kiểm đủ mọi dòng (kể cả tra SKU trong CSDL) nhưng không gọi `payload.update`/`payload.create`. */
+async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMissing: boolean, dryRun: boolean) {
   const payload = req.payload
   const header = new Map<string, number>()
   ws.getRow(1).eachCell((cell, col) => {
@@ -134,7 +135,7 @@ async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMiss
       if (existing) {
         // Tồn is view-only: a different number warns and changes nothing.
         if (data.stockQty !== undefined && data.stockQty !== existing.stockQty) warnings.push({ row: r, message: STOCK_VIEW_ONLY })
-        await payload.update({ collection: 'products', id: existing.id, data: patch, req, context: { skipRevalidate: true }, overrideAccess: true })
+        if (!dryRun) await payload.update({ collection: 'products', id: existing.id, data: patch, req, context: { skipRevalidate: true }, overrideAccess: true })
         updated += 1
       } else if (createMissing) {
         if (!data.name) {
@@ -142,13 +143,15 @@ async function importRows(req: PayloadRequest, ws: ExcelJS.Worksheet, createMiss
           continue
         }
         if (data.stockQty !== undefined && data.stockQty !== 0) warnings.push({ row: r, message: STOCK_VIEW_ONLY })
-        await payload.create({
-          collection: 'products',
-          data: { stockQty: 0, ...patch, sku: data.sku, name: data.name, status: data.status ?? 'draft' },
-          req,
-          context: { skipRevalidate: true },
-          overrideAccess: true,
-        })
+        if (!dryRun) {
+          await payload.create({
+            collection: 'products',
+            data: { stockQty: 0, ...patch, sku: data.sku, name: data.name, status: data.status ?? 'draft' },
+            req,
+            context: { skipRevalidate: true },
+            overrideAccess: true,
+          })
+        }
         created += 1
       } else {
         errors.push({ row: r, message: `Không tìm thấy SKU ${data.sku} (bật "Tạo mới nếu chưa có" để tạo)` })
@@ -192,7 +195,10 @@ export const productImportEndpoint: Endpoint = {
     const file = form.get('file')
     if (!(file instanceof File) || file.size === 0) return json({ error: 'bad_request', message: 'Chưa chọn file .xlsx' }, 400)
     if (file.size > MAX_BYTES) return json({ error: 'too_large', message: 'File quá 5MB' }, 413)
-    const createMissing = ['1', 'true', 'on'].includes(String(form.get('createMissing') ?? ''))
+    const flag = (name: string) => ['1', 'true', 'on'].includes(String(form.get(name) ?? ''))
+    const createMissing = flag('createMissing')
+    // Xem trước ở trang /admin/excel: cùng kết quả như khi nhập thật, không ghi gì.
+    const dryRun = flag('dryRun')
 
     const wb = new ExcelJS.Workbook()
     try {
@@ -204,7 +210,8 @@ export const productImportEndpoint: Endpoint = {
     if (!ws) return json({ error: 'bad_file', message: 'File không có trang tính' }, 400)
     if (ws.rowCount > MAX_ROWS) return json({ error: 'too_large', message: `Tối đa ${MAX_ROWS} dòng` }, 413)
 
-    const result = await importRows(req, ws, createMissing)
+    const result = await importRows(req, ws, createMissing, dryRun)
+    if (dryRun) return json({ ...result, dryRun: true })
     revalidateAfterCommit(['products'])
     return json(result)
   },

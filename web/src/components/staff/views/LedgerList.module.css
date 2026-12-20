@@ -1,0 +1,274 @@
+/* Sổ kho (/admin/kho/so-kho), theo bản mẫu docs/mock/quan-tri/t9-so-kho.html. */
+
+.notices {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.period {
+  margin-bottom: 14px;
+}
+
+.panel {
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+/* ===== Thanh lọc ===== */
+
+/* Ô Sản phẩm: nhãn như các ô khác của FilterBar (13px, màu phụ, ở trên). */
+.pickField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  flex: 1 1 260px;
+  max-width: 360px;
+}
+.pickLabel {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-muted);
+}
+/*
+ * FilterBar tô mọi ô nhập trong form bằng một bộ chọn rất cụ thể (cao, lề trong 10px). Ô gõ tìm có biểu tượng kính lúp
+ * bên trái nên cần lề trái rộng hơn: `:not(#_)` nâng độ ưu tiên lên mức id cho đúng một thuộc tính này.
+ */
+.pick input:not(#_) {
+  width: 100%;
+  padding-left: 38px;
+}
+
+/* Sản phẩm đã chọn: thẻ cao bằng ô nhập, nền thông tin nhạt, nút bỏ chọn. */
+.chip {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 40px;
+  padding: 0 var(--sp-1) 0 var(--sp-3);
+  border: 1px solid var(--c-control);
+  border-radius: var(--radius-input);
+  background: var(--c-info-soft);
+  color: var(--c-ink);
+  font-size: 14.5px;
+}
+.chipSku {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 500 13px var(--font-mono, monospace);
+  white-space: nowrap;
+}
+.chipName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chipClear {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--c-muted);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.chipClear svg {
+  width: 16px;
+  height: 16px;
+}
+.chipClear:active {
+  transform: scale(0.97);
+}
+.chipClear:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .chipClear:hover {
+    color: var(--c-ink);
+  }
+}
+
+/* Một dòng gợi ý: SKU, tên (cắt bằng dấu ba chấm), tồn. */
+.option {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+}
+.optName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.optStock {
+  font-size: 13px;
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.code {
+  flex: 0 1 220px;
+}
+.code input {
+  width: 100%;
+}
+
+/* Ô đánh dấu nằm ngang (nhãn của FilterBar là cột: hai lớp để thắng bộ chọn `.bar label`). */
+.checkWrap .check {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 40px;
+  font-size: 14.5px;
+  color: var(--c-ink);
+  cursor: pointer;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--c-ink);
+  cursor: pointer;
+}
+.check input:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 2px;
+}
+
+/* ===== Bảng ===== */
+
+/* Thời điểm: ngày ở trên, giờ nhỏ ở dưới (cột hẹp để bảng vừa màn 1440px). */
+.when {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.whenTime {
+  font-size: 13px;
+  color: var(--c-muted);
+}
+.void .whenTime {
+  color: var(--c-out);
+}
+.doc,
+.docText {
+  font: 500 13.5px var(--font-mono, monospace);
+  white-space: nowrap;
+  color: var(--c-ink);
+}
+.doc {
+  text-decoration: underline;
+  text-decoration-color: var(--c-border-strong);
+  text-underline-offset: 3px;
+}
+.doc:focus-visible {
+  outline: 2px solid var(--c-info);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .doc:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Sản phẩm: SKU nhỏ ở trên, tên một dòng cắt bằng dấu ba chấm (tên đầy đủ ở `title`). */
+.prod {
+  display: flex;
+  flex-direction: column;
+  max-width: 240px;
+  padding: 6px 0;
+  line-height: 1.3;
+}
+.prodSku {
+  font: 400 12.5px var(--font-mono, monospace);
+  color: var(--c-muted);
+  white-space: nowrap;
+}
+.prodName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 719px) {
+  .prod {
+    max-width: 200px;
+  }
+}
+
+.reason {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* Cột "Đổi": có dấu + / − nên màu chỉ là tín hiệu phụ. */
+.chg {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.in {
+  color: var(--c-stock);
+}
+.out {
+  color: var(--c-sale);
+}
+
+/* Dòng đã hủy: gạch ngang, chữ màu "không còn hiệu lực". */
+.void {
+  color: var(--c-out);
+  text-decoration-line: line-through;
+  text-decoration-thickness: 1.5px;
+}
+.void .prodSku {
+  color: var(--c-out);
+}
+
+.dash {
+  color: var(--c-muted);
+}
+
+/* Điện thoại: ô Sản phẩm chiếm cả hàng; ô nhập cao 44px như FilterBar. */
+@media (max-width: 719px) {
+  .pickField {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .chip {
+    height: 44px;
+  }
+  .code {
+    flex: 1 1 160px;
+  }
+  .checkWrap .check {
+    min-height: 44px;
+  }
+  .option {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .option .chipSku {
+    grid-column: 1 / -1;
+    font-size: 12.5px;
+    color: var(--c-muted);
+  }
+}
+@media (pointer: coarse) {
+  .chipClear {
+    width: 44px;
+    height: 44px;
+  }
+}
