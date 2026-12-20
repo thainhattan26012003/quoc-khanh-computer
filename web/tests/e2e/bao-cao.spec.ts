@@ -39,6 +39,10 @@ test('anonymous visitors land on the admin login and see no report data', async 
 
 test('the old /nhanh/bao-cao URL moves to /admin/bao-cao and keeps its query', async ({ page }) => {
   await adminLogin(page)
+  // Server-side redirect (next.config redirects): no intermediate page with the shop header.
+  const res = await page.request.get('/nhanh/bao-cao?tab=the-kho&from=2026-12-01&product=7', { maxRedirects: 0 })
+  expect(res.status()).toBe(307)
+  expect(res.headers().location).toMatch(/^(https?:\/\/[^/]+)?\/admin\/bao-cao\?tab=the-kho&from=2026-12-01&product=7$/)
   await page.goto('/nhanh/bao-cao?tab=lai-gop&from=2026-12-01&to=2026-12-20')
   await expect(page).toHaveURL(/\/admin\/bao-cao\?/, { timeout: 45_000 })
   expect(params(page.url())).toMatchObject({ tab: 'lai-gop', from: '2026-12-01', to: '2026-12-20' })

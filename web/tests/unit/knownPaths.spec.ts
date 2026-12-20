@@ -27,11 +27,14 @@ describe('isUnknownCatalogPath', () => {
       expect(isUnknownCatalogPath(p, known), p).toBe(false)
   })
 
-  it('names every static route folder of the storefront', () => {
-    const dir = path.resolve(__dirname, '../../src/app/(frontend)')
-    const routes = readdirSync(dir, { withFileTypes: true })
-      .filter((d) => d.isDirectory() && !d.name.startsWith('[') && !d.name.startsWith('(') && !['san-pham', 'chinh-sach', 'tu-van'].includes(d.name))
-      .map((d) => d.name)
+  it('names every static route folder of the storefront and the print pages', () => {
+    // (print) holds /nhanh/in/*: proxy.ts runs there too, so a missing root would answer 404 for every print page.
+    const routes = ['(frontend)', '(print)'].flatMap((group) =>
+      readdirSync(path.resolve(__dirname, '../../src/app', group), { withFileTypes: true })
+        .filter((d) => d.isDirectory() && !d.name.startsWith('[') && !d.name.startsWith('(') && !['san-pham', 'chinh-sach', 'tu-van'].includes(d.name))
+        .map((d) => d.name),
+    )
+    expect(routes).toContain('nhanh')
     expect(routes.filter((r) => !NON_CATALOG_ROOTS.has(r))).toEqual([])
   })
 })

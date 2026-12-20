@@ -12,6 +12,14 @@ const nextConfig: NextConfig = {
   // Every static-generation worker opens its own Payload pool; many product pages would exhaust Postgres.
   experimental: { cpus: 2, staticGenerationMaxConcurrency: 4 },
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // Old staff URLs, now admin screens. Answered by the server before any page renders (no shop header flash);
+  // Next passes the query string through unchanged. 307, not 308: browsers cache a permanent redirect forever.
+  redirects: async () =>
+    [
+      ['/nhanh/bao-cao', '/admin/bao-cao'],
+      ['/nhanh/excel', '/admin/excel'],
+      ['/nhanh/tao-don', '/admin/tao-don'],
+    ].map(([source, destination]) => ({ source, destination, permanent: false })),
   images: {
     localPatterns: [
       {

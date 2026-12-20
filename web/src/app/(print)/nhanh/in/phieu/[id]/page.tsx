@@ -7,9 +7,6 @@ import { getPayload } from 'payload'
 import { PrintSheet } from '@/components/staff/PrintSheet'
 import { voucherPrint } from '@/lib/inventory/printData'
 
-// Ids/codes are unknown at build time; the store layout's pathname hooks need a runtime render, so opt out of the instant shell (same as dat-hang/[code]).
-export const instant = false
-
 export const metadata = { title: 'In phiếu kho', robots: { index: false, follow: false } }
 
 async function VoucherContent({ params }: { params: Promise<{ id: string }> }) {

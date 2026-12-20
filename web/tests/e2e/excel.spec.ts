@@ -58,6 +58,10 @@ test('chưa đăng nhập: /admin/excel về trang đăng nhập, không thấy 
 
 test('/nhanh/excel chuyển tới /admin/excel, giữ nguyên query', async ({ page }) => {
   await adminLogin(page)
+  // Chuyển ở server (next.config redirects), không phải trang trung gian có khung trang khách.
+  const res = await page.request.get('/nhanh/excel?tu=menu', { maxRedirects: 0 })
+  expect(res.status()).toBe(307)
+  expect(res.headers().location).toMatch(/^(https?:\/\/[^/]+)?\/admin\/excel\?tu=menu$/)
   await page.goto('/nhanh/excel')
   await expect(page).toHaveURL(/\/admin\/excel$/)
   await page.goto('/nhanh/excel?tu=menu')

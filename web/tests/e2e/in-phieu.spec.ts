@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 const ADMIN = { email: 'e2e-admin@test.local', password: 'e2e-admin-pass-1' }
 const RUN = Date.now().toString(36)
+// Ảnh màn hình thật cho báo cáo (SHOTS=1): docs/mock/quan-tri/shots/t15-*.png
+const SHOTS = process.env.SHOTS ? '../docs/mock/quan-tri/shots/' : null
 
 async function adminLogin(page: Page) {
   await page.goto('/admin/login')
@@ -9,6 +11,22 @@ async function adminLogin(page: Page) {
   await page.fill('#field-password', ADMIN.password)
   await page.click('button[type="submit"]')
   await page.waitForURL(/\/admin(\/)?$/)
+}
+
+/** Print pages sit in their own root layout: no store header, footer, bottom bar, skip link or staff nav, only "In" + sheet. */
+async function expectBarePrintPage(page: Page, shot: string) {
+  await expect(page.getByRole('button', { name: 'In', exact: true })).toBeVisible()
+  await expect(page.getByRole('banner')).toHaveCount(0)
+  await expect(page.getByRole('contentinfo')).toHaveCount(0)
+  await expect(page.getByRole('navigation')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Bỏ qua tới nội dung chính' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /giỏ hàng/i })).toHaveCount(0)
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    // The wide table scrolls inside the sheet; the page itself never scrolls sideways.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}t15-${shot}-${width}.png`, fullPage: true })
+  }
 }
 
 async function createDoc(page: Page, collection: string, data: Record<string, unknown>) {
@@ -60,6 +78,7 @@ test('a posted purchase voucher prints with the seven required contents', async 
   await expect(main.getByText('NHÁP', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'In', exact: true })).toBeVisible()
   await expect(main.getByTestId('print-company')).not.toHaveText('')
+  await expectBarePrintPage(page, 'in-phieu')
 })
 
 test('a confirmed order prints a stock-issue slip', async ({ page }) => {
@@ -82,6 +101,7 @@ test('a confirmed order prints a stock-issue slip', async ({ page }) => {
   await expect(main.getByText(order.code!).first()).toBeVisible()
   await expect(main.getByText(`Khách in ${RUN}`)).toBeVisible()
   await expect(main.getByText(`Xuất bán theo đơn ${order.code}`)).toBeVisible()
+  await expectBarePrintPage(page, 'in-don')
 
   await page.goto('/nhanh/in/don/KHONG-CO')
   await expect(main.getByText(/404|không tìm thấy|could not be found/i).first()).toBeVisible()

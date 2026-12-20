@@ -43,6 +43,9 @@ test('quick order on a phone creates a confirmed store order and deducts stock',
   const before = await g304Stock(page)
 
   // Đường dẫn cũ chuyển sang màn hình trong quản trị, giữ nguyên query (chung một lần đăng nhập với ca này).
+  const res = await page.request.get('/nhanh/tao-don?nguon=zalo&x=1', { maxRedirects: 0 })
+  expect(res.status()).toBe(307) // chuyển ở server (next.config redirects)
+  expect(res.headers().location).toMatch(/^(https?:\/\/[^/]+)?\/admin\/tao-don\?nguon=zalo&x=1$/)
   await page.goto('/nhanh/tao-don?nguon=zalo&x=1')
   await expect(page).toHaveURL(/\/admin\/tao-don\?nguon=zalo&x=1$/, { timeout: 30_000 })
   await expect(page.getByRole('heading', { level: 1, name: 'Tạo đơn nhanh' })).toBeVisible()
