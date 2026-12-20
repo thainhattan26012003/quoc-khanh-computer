@@ -2,18 +2,8 @@ import type ExcelJS from 'exceljs'
 
 import { buildSheet } from './reportSheets'
 import { escapeCell } from './rowToProduct'
-import type { StockRow } from '@/lib/staff/stockList'
-
-export const STOCK_STATUS_LABEL: Record<StockRow['status'], string> = {
-  ok: 'Còn hàng',
-  low: 'Sắp hết',
-  out: 'Hết hàng',
-  negative: 'Tồn âm',
-}
-
-const dmy = (day: string) => day.split('-').reverse().join('/')
-/** Ngày Việt Nam của một thời điểm ISO (giờ VN = UTC+7, không đổi giờ mùa hè). */
-const vnDayOf = (iso: string | null) => (iso ? dmy(new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 10)) : null)
+import { dmy } from '@/components/staff/ui/fmt'
+import { STOCK_STATUS_LABEL, type StockRow } from '@/lib/staff/stockList'
 
 /**
  * File "Tồn kho" (nút Tải Excel ở /admin/kho/ton-kho): mỗi mã một dòng như trên màn hình, mọi dòng khớp lọc, dòng
@@ -50,8 +40,8 @@ export function stockWorkbook(company: string, rows: StockRow[], asOf: string, s
       r.stockValue,
       r.sold30,
       r.daysLeft,
-      vnDayOf(r.lastInAt),
-      vnDayOf(r.lastOutAt),
+      r.lastInAt ? dmy(r.lastInAt) : null,
+      r.lastOutAt ? dmy(r.lastOutAt) : null,
       STOCK_STATUS_LABEL[r.status],
       r.slow ? 'Có' : null,
     ]),

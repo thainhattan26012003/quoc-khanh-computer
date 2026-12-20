@@ -1,6 +1,7 @@
 import { sql, type SQL } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
+import { stripVietnamese } from '@/lib/domain/text'
 import { dbOf } from '@/lib/inventory/ledger'
 
 /** "Tồn lâu": có tồn mà 90 ngày không xuất và không nhập (chủ chốt 90 ngày). */
@@ -35,6 +36,21 @@ export type StockQuery = { filter: StockFilter; q?: string; categoryId?: number;
 export type StockPage = { rows: StockRow[]; total: number; counts: Record<StockFilter, number>; totals: { skus: number; qty: number; value: number } }
 
 export const STOCK_FILTERS: readonly StockFilter[] = ['all', 'low', 'out', 'negative', 'slow', 'no-cost']
+/** Tên tab (màn Tồn kho) và tên bộ lọc (dòng tiêu đề của file Excel). */
+export const STOCK_FILTER_LABEL: Record<StockFilter, string> = {
+  all: 'Tất cả',
+  low: 'Sắp hết',
+  out: 'Hết hàng',
+  negative: 'Tồn âm',
+  slow: 'Tồn lâu',
+  'no-cost': 'Chưa có giá vốn',
+}
+export const STOCK_STATUS_LABEL: Record<StockRow['status'], string> = {
+  ok: 'Còn hàng',
+  low: 'Sắp hết',
+  out: 'Hết hàng',
+  negative: 'Tồn âm',
+}
 export const STOCK_SORTS: readonly StockSort[] = ['sku', 'name', 'stockQty', 'stockValue', 'daysLeft', 'lastOutAt']
 
 /** Tình trạng tồn: âm, hết (0), sắp hết (0 < tồn ≤ ngưỡng), còn hàng. Cùng điều kiện với loadTodo. */
@@ -64,7 +80,11 @@ export function parseStockQuery(sp: Record<string, string | string[] | undefined
   const sort = str('sort')
   const page = str('page')
   const category = str('category')
-  const q = str('q')?.trim().slice(0, 60)
+  // Bỏ ký tự điều khiển (NUL làm Postgres lỗi "invalid byte sequence") trước khi cắt khoảng trắng.
+  const q = str('q')
+    ?.replace(/[\u0000-\u001f\u007f]/g, '')
+    .trim()
+    .slice(0, 60)
   const out: StockQuery = {
     filter: (STOCK_FILTERS as readonly string[]).includes(filter ?? '') ? (filter as StockFilter) : 'all',
     sort: (STOCK_SORTS as readonly string[]).includes(sort ?? '') ? (sort as StockSort) : 'sku',
@@ -80,8 +100,26 @@ export function parseStockQuery(sp: Record<string, string | string[] | undefined
 type Row = Record<string, unknown>
 const num = (v: unknown) => (v == null ? 0 : Number(v))
 const isoOf = (column: string) => sql.raw(`to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`)
-/** Mẫu ILIKE "chứa": %, _ và \ người dùng gõ được hiểu là chữ thường. */
-const containsPattern = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+type Db = Awaited<ReturnType<typeof dbOf>>
+
+/**
+ * Phạm vi tìm/danh mục. Tìm không phân biệt dấu và hoa thường như ô tìm của bản mẫu và Combobox ("chuot" ra
+ * "Chuột"): CSDL không có unaccent nên bỏ dấu bằng stripVietnamese trên danh mục sản phẩm (vài nghìn mã) rồi lọc
+ * theo id. Chữ người dùng gõ là chữ thường, không có ký tự đại diện.
+ */
+async function scopeOf(db: Db, q: StockQuery): Promise<SQL> {
+  const parts: SQL[] = []
+  if (q.q) {
+    const needle = stripVietnamese(q.q)
+    const { rows } = await db.execute(sql`SELECT id, sku, name FROM products`)
+    const ids = (rows as Row[])
+      .filter((r) => stripVietnamese(String(r.sku)).includes(needle) || stripVietnamese(String(r.name)).includes(needle))
+      .map((r) => num(r.id))
+    parts.push(ids.length ? sql`p.id IN ${ids}` : sql`FALSE`)
+  }
+  if (q.categoryId !== undefined) parts.push(sql`p.category_id = ${q.categoryId}`)
+  return parts.length ? sql.join(parts, sql` AND `) : sql`TRUE`
+}
 
 /** Điều kiện của từng tab, viết trên các cột của CTE `flagged`. */
 const FILTER_SQL: Record<StockFilter, SQL> = {
@@ -106,16 +144,9 @@ const SORT_SQL: Record<StockSort, string> = {
  * Mỗi sản phẩm một dòng kèm cờ tình trạng, trong phạm vi tìm/danh mục. Điều kiện sắp hết, hết, âm, chưa có giá vốn
  * giống hệt loadTodo (src/lib/staff/todo.ts) để số trên tab khớp huy hiệu menu khi không tìm.
  */
-function flaggedCte(q: StockQuery, now: Date): SQL {
+function flaggedCte(where: SQL, now: Date): SQL {
   const since30 = new Date(now.getTime() - SOLD_DAYS * DAY_MS).toISOString()
   const since90 = new Date(now.getTime() - SLOW_DAYS * DAY_MS).toISOString()
-  const scope: SQL[] = []
-  if (q.q) {
-    const pat = containsPattern(q.q)
-    scope.push(sql`(p.sku ILIKE ${pat} OR p.name ILIKE ${pat})`)
-  }
-  if (q.categoryId !== undefined) scope.push(sql`p.category_id = ${q.categoryId}`)
-  const where = scope.length ? sql.join(scope, sql` AND `) : sql`TRUE`
   // Nhập = dòng sổ làm tồn tăng, xuất = dòng làm tồn giảm (gồm bán, xuất hủy, trả nhà cung cấp, kiểm kê thiếu).
   // Bán 30 ngày = −Σ đổi của sale, cancel_restore, customer_return: số bán trừ số hoàn; hoàn nhiều hơn bán thì 0.
   return sql`
@@ -181,24 +212,25 @@ function toRow(r: Row): StockRow {
   }
 }
 
-async function selectRows(payload: Payload, q: StockQuery, now: Date, page?: { limit: number; offset: number }): Promise<StockRow[]> {
-  const db = await dbOf({ payload } as Parameters<typeof dbOf>[0])
+async function selectRows(db: Db, where: SQL, q: StockQuery, now: Date, page?: { limit: number; offset: number }): Promise<StockRow[]> {
   const col = sql.raw(SORT_SQL[q.sort])
   const dir = sql.raw(q.dir === 'desc' ? 'DESC' : 'ASC')
   const { rows } = await db.execute(sql`
-    ${flaggedCte(q, now)}
+    ${flaggedCte(where, now)}
     SELECT id, sku, name, category, price, stock_qty, avg_cost, stock_value, threshold, sold30, slow,
            ${isoOf('last_in')} AS last_in, ${isoOf('last_out')} AS last_out
     FROM flagged
     WHERE ${FILTER_SQL[q.filter]}
+    -- last_out ở đây là bí danh chuỗi ISO UTC của SELECT (ORDER BY ưu tiên bí danh): cùng độ dài nên thứ tự chữ = thứ tự thời gian.
     ORDER BY ${col} ${dir} NULLS LAST, sku ASC, id ASC
     ${page ? sql`LIMIT ${page.limit} OFFSET ${page.offset}` : sql``}`)
   return (rows as Row[]).map(toRow)
 }
 
 /** Mọi dòng khớp lọc, không phân trang (file Excel). Chỉ gọi sau khi đã kiểm người dùng đăng nhập. */
-export function loadStockRows(payload: Payload, q: StockQuery, now: Date): Promise<StockRow[]> {
-  return selectRows(payload, q, now)
+export async function loadStockRows(payload: Payload, q: StockQuery, now: Date): Promise<StockRow[]> {
+  const db = await dbOf({ payload } as Parameters<typeof dbOf>[0])
+  return selectRows(db, await scopeOf(db, q), q, now)
 }
 
 /**
@@ -208,8 +240,9 @@ export function loadStockRows(payload: Payload, q: StockQuery, now: Date): Promi
  */
 export async function loadStockList(payload: Payload, q: StockQuery, now: Date): Promise<StockPage> {
   const db = await dbOf({ payload } as Parameters<typeof dbOf>[0])
+  const where = await scopeOf(db, q)
   const { rows: agg } = await db.execute(sql`
-    ${flaggedCte(q, now)}
+    ${flaggedCte(where, now)}
     SELECT count(*) AS all_count,
            count(*) FILTER (WHERE status = 'low') AS low,
            count(*) FILTER (WHERE status = 'out') AS out,
@@ -232,6 +265,6 @@ export async function loadStockList(payload: Payload, q: StockQuery, now: Date):
   const pageSize = Math.max(1, Math.floor(q.pageSize))
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const page = Math.min(Math.max(1, Math.floor(q.page)), pages)
-  const rows = total === 0 ? [] : await selectRows(payload, q, now, { limit: pageSize, offset: (page - 1) * pageSize })
+  const rows = total === 0 ? [] : await selectRows(db, where, q, now, { limit: pageSize, offset: (page - 1) * pageSize })
   return { rows, total, counts, totals: { skus: counts.all, qty: num(a.qty), value: num(a.value) } }
 }

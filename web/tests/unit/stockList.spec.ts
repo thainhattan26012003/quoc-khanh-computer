@@ -67,6 +67,11 @@ describe('parseStockQuery', () => {
     expect(parseStockQuery({ q: '   ' }).q).toBeUndefined()
   })
 
+  it('ký tự điều khiển (NUL…) bị bỏ khỏi ô tìm: không tới được Postgres', () => {
+    expect(parseStockQuery({ q: '\u0000G304\u001f\u007f ' }).q).toBe('G304')
+    expect(parseStockQuery({ q: '\u0000' }).q).toBeUndefined()
+  })
+
   it('tồn lâu là 90 ngày (chủ chốt)', () => {
     expect(SLOW_DAYS).toBe(90)
   })

@@ -1,8 +1,18 @@
 /* Tồn kho (/admin/kho/ton-kho), theo bản mẫu đã duyệt (docs/mock/quan-tri.html, màn "Tồn kho"). */
 
-/* Chừa chỗ dưới cùng cho thanh "Đã chọn n mã" để nó không che phân trang. */
+/* Chừa chỗ dưới cùng cho thanh "Đã chọn n mã" (cao + khoảng cách đáy) để nó không che phân trang. */
 .page {
   padding-bottom: 88px;
+}
+@media (min-width: 720px) and (max-width: 1023px) {
+  .page {
+    padding-bottom: 140px; /* thanh có thể xuống hai hàng */
+  }
+}
+@media (max-width: 719px) {
+  .page {
+    padding-bottom: 148px; /* hai hàng nút 44px + đệm + 12px cách đáy */
+  }
 }
 
 .panel {
@@ -132,6 +142,13 @@
   color: var(--c-ink);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+/* Màn vừa (720–1023px, menu là ngăn kéo): không đủ một hàng thì xuống dòng. */
+@media (min-width: 720px) and (max-width: 1023px) {
+  .selbar {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
 }
 /* Có menu trái (≥ 1024px): canh giữa vùng nội dung, không phải cả màn hình. */
 @media (min-width: 1024px) {

@@ -58,6 +58,9 @@ const PAIRS: [fg: string, bg: string, min: number][] = [
   ['--c-sale', '--c-danger-soft', 4.5],
   ['--c-out', '--c-neutral-soft', 4.5],
   ...(['--c-info-soft', '--c-ok-soft', '--c-warn-soft', '--c-danger-soft', '--c-neutral-soft'] as const).map((bg): [string, string, number] => ['--c-ink', bg, 7]),
+  // Hàng đã chọn ở Tồn kho (nền --c-info-soft): số âm / "Hết" màu đỏ và chữ phụ trên nền đó.
+  ['--c-sale', '--c-info-soft', 4.5],
+  ['--c-muted', '--c-info-soft', 4.5],
 ]
 
 describe('bảng màu sáng (tokens.css)', () => {

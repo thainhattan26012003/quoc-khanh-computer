@@ -3,25 +3,15 @@ import type { Payload } from 'payload'
 import { stockWorkbook } from '@/lib/excel/stockSheet'
 import { company } from '@/lib/inventory/printData'
 import { vnDay } from '@/lib/inventory/voucherTypes'
-import { loadStockRows, parseStockQuery, type StockFilter, type StockQuery } from '@/lib/staff/stockList'
+import { loadStockRows, parseStockQuery, STOCK_FILTER_LABEL, type StockQuery } from '@/lib/staff/stockList'
 import { staffEndpoint } from './respond'
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
-const FILTER_LABEL: Record<StockFilter, string | null> = {
-  all: null,
-  low: 'Sắp hết',
-  out: 'Hết hàng',
-  negative: 'Tồn âm',
-  slow: 'Tồn lâu',
-  'no-cost': 'Chưa có giá vốn',
-}
-
 /** Bộ lọc đang dùng, ghi ở dòng tiêu đề của file: "Lọc: Sắp hết, danh mục Chuột, tìm "G304"". */
 async function scopeOf(payload: Payload, q: StockQuery): Promise<string | undefined> {
   const parts: string[] = []
-  const label = FILTER_LABEL[q.filter]
-  if (label) parts.push(label)
+  if (q.filter !== 'all') parts.push(STOCK_FILTER_LABEL[q.filter])
   if (q.categoryId !== undefined) {
     const c = await payload.findByID({ collection: 'categories', id: q.categoryId, depth: 0, overrideAccess: true, disableErrors: true })
     if (c) parts.push(`danh mục ${c.name}`)

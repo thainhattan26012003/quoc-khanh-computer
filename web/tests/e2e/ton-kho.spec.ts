@@ -83,6 +83,14 @@ test('tab Sắp hết, chọn mã lập phiếu nhập, bấm hàng mở thẻ k
   await page.getByRole('checkbox', { name: `Chọn ${low1.sku}` }).check()
   await page.getByRole('checkbox', { name: `Chọn ${low2.sku}` }).check()
   await expect(bar).toContainText('Đã chọn 2 mã')
+  // Ô ở tiêu đề: chọn hết trang thì đánh dấu; bỏ một ô thì không còn đánh dấu; bấm nó là chọn lại cả trang.
+  const all = page.getByRole('checkbox', { name: 'Chọn mọi mã trên trang' })
+  await expect(all).toBeChecked()
+  await page.getByRole('checkbox', { name: `Chọn ${low2.sku}` }).uncheck()
+  await expect(all).not.toBeChecked()
+  await expect(bar).toContainText('Đã chọn 1 mã')
+  await all.check()
+  await expect(bar).toContainText('Đã chọn 2 mã')
   await bar.getByRole('link', { name: 'Tạo phiếu nhập' }).click()
   await expect(page).toHaveURL(/\/admin\/kho\/phieu\/moi\?type=purchase&products=/)
   const products = new URL(page.url()).searchParams.get('products')
@@ -111,4 +119,18 @@ test('tab Sắp hết, chọn mã lập phiếu nhập, bấm hàng mở thẻ k
   await page.getByRole('checkbox', { name: `Chọn ${low1.sku}` }).check()
   await expect(bar).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  // Cuộn ngang bảng: ô chọn và SKU đứng yên (nhận ra hàng), cột tên trôi đi.
+  const cells = table(page).getByRole('row', { name: new RegExp(low1.sku) }).getByRole('cell')
+  const x = async (i: number) => (await cells.nth(i).boundingBox())!.x
+  const [pick0, sku0, name0] = [await x(0), await x(1), await x(2)]
+  expect(sku0).toBeGreaterThanOrEqual(pick0 + 50)
+  await table(page).evaluate((el) => (el.scrollLeft = 300))
+  expect(await table(page).evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+  expect(await x(0)).toBeCloseTo(pick0, 0)
+  expect(await x(1)).toBeCloseTo(sku0, 0)
+  expect(await x(2)).toBeLessThan(name0 - 100)
+  // Cuộn hết trang: thanh chọn không che phân trang.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  const pager = (await page.getByRole('navigation', { name: 'Phân trang' }).boundingBox())!
+  expect(pager.y + pager.height).toBeLessThanOrEqual((await bar.boundingBox())!.y)
 })
