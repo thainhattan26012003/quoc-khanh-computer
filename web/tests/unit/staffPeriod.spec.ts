@@ -129,4 +129,17 @@ describe('resolveRange', () => {
       resolveRange('month', undefined, undefined, new Date('2026-11-30T16:59:59Z')),
     ).toMatchObject({ from: '2026-11-01', to: '2026-11-30' })
   })
+  it('fellBack: true khi tham số bị bỏ (để màn hình hiện Notice warn), false khi hợp lệ hoặc không có', () => {
+    expect(resolveRange('custom', '2026-12-10', '2026-12-05', now).fellBack).toBe(true)
+    expect(resolveRange('custom', '2026-12-01', '2026-12-25', now).fellBack).toBe(true)
+    expect(resolveRange('custom', undefined, undefined, now).fellBack).toBe(true)
+    expect(resolveRange('không-có', undefined, undefined, now).fellBack).toBe(true)
+    expect(resolveRange(['month'], undefined, undefined, now).fellBack).toBe(true)
+    expect(resolveRange(undefined, undefined, undefined, now).fellBack).toBe(false)
+    expect(resolveRange('', undefined, undefined, now).fellBack).toBe(false)
+    expect(resolveRange('month', undefined, undefined, now).fellBack).toBe(false)
+    for (const k of ['today', '7d', 'last-month', 'quarter', 'year'])
+      expect(resolveRange(k, undefined, undefined, now).fellBack, k).toBe(false)
+    expect(resolveRange('custom', '2026-12-01', '2026-12-10', now).fellBack).toBe(false)
+  })
 })

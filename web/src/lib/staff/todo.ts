@@ -24,7 +24,7 @@ const count = (v: unknown) => Number(v ?? 0)
 
 /** Chỉ gọi sau khi đã kiểm người dùng đăng nhập: đọc bằng overrideAccess và SQL. */
 export async function loadTodo(payload: Payload, now: Date): Promise<Todo> {
-  const db = await dbOf({ payload } as Parameters<typeof dbOf>[0])
+  const db = await dbOf({ payload })
   const weekAgo = new Date(now.getTime() - WEEK_MS).toISOString()
   const [newOrders, draftVouchers, notifyFailed, stock] = await Promise.all([
     payload.count({

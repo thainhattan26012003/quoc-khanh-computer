@@ -1,13 +1,8 @@
-import type { Endpoint } from 'payload'
+import { notBuilt, staffEndpoint } from './respond'
 
-import { notBuilt, unauthorized } from './respond'
-
-/** `GET /api/staff/search?q=` → `StaffSearch` (bảng lệnh Ctrl+K). Thân tạm (T3): task sau thay bằng thân thật, giữ tên export và đường dẫn. */
-export const staffSearchEndpoint: Endpoint = {
+/** `GET /api/staff/search?q=` → `StaffSearch` (bảng lệnh Ctrl+K). Thân tạm (T3): task sau thay thân `handler`, giữ tên export, đường dẫn và `staffEndpoint`. */
+export const staffSearchEndpoint = staffEndpoint({
   path: '/staff/search',
   method: 'get',
-  handler: async (req) => {
-    if (!req.user) return unauthorized()
-    return notBuilt()
-  },
-}
+  handler: () => notBuilt(),
+})

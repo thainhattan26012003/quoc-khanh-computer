@@ -1,13 +1,8 @@
-import type { Endpoint } from 'payload'
+import { notBuilt, staffEndpoint } from './respond'
 
-import { notBuilt, unauthorized } from './respond'
-
-/** `GET /api/staff/export/ton-kho?filter=&q=&category=&sort=&dir=` → xlsx (nút "Tải Excel" ở Tồn kho). Thân tạm (T3): task sau thay bằng thân thật, giữ tên export và đường dẫn. */
-export const staffExportStockEndpoint: Endpoint = {
+/** `GET /api/staff/export/ton-kho?filter=&q=&category=&sort=&dir=` → xlsx (nút "Tải Excel" ở Tồn kho). Thân tạm (T3): task sau thay thân `handler`, giữ tên export, đường dẫn và `staffEndpoint`. */
+export const staffExportStockEndpoint = staffEndpoint({
   path: '/staff/export/ton-kho',
   method: 'get',
-  handler: async (req) => {
-    if (!req.user) return unauthorized()
-    return notBuilt()
-  },
-}
+  handler: () => notBuilt(),
+})

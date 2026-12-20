@@ -10,6 +10,11 @@ export type ResolvedRange = {
   prevFrom: string
   prevTo: string
   label: string
+  /**
+   * true khi tham số URL bị bỏ và kỳ rơi về 'month': khóa lạ, hoặc kỳ tùy chọn sai (ngày sai, from > to, tương lai,
+   * quá 366 ngày). Màn hình hiện `Notice warn` (kế hoạch mục 5.4). Không có `range` thì không tính là rơi về.
+   */
+  fellBack: boolean
 }
 
 const LABEL: Record<Exclude<RangeKey, 'custom'>, string> = {
@@ -64,11 +69,26 @@ export function resolveRange(key: unknown, from: unknown, to: unknown, now: Date
   switch (key) {
     case 'today': {
       const prev = addDays(today, -1)
-      return { key, from: today, to: today, prevFrom: prev, prevTo: prev, label: LABEL.today }
+      return {
+        key,
+        from: today,
+        to: today,
+        prevFrom: prev,
+        prevTo: prev,
+        label: LABEL.today,
+        fellBack: false,
+      }
     }
     case '7d': {
       const f = addDays(today, -6)
-      return { key, from: f, to: today, ...sameLengthBefore(f, today), label: LABEL['7d'] }
+      return {
+        key,
+        from: f,
+        to: today,
+        ...sameLengthBefore(f, today),
+        label: LABEL['7d'],
+        fellBack: false,
+      }
     }
     case 'last-month': {
       const f = monthStart(today, -1)
@@ -80,16 +100,31 @@ export function resolveRange(key: unknown, from: unknown, to: unknown, now: Date
         prevFrom,
         prevTo: monthEnd(prevFrom),
         label: LABEL['last-month'],
+        fellBack: false,
       }
     }
     case 'quarter': {
       const d = new Date(toMs(today))
       const f = fromMs(Date.UTC(d.getUTCFullYear(), Math.floor(d.getUTCMonth() / 3) * 3, 1))
-      return { key, from: f, to: today, ...sameLengthBefore(f, today), label: LABEL.quarter }
+      return {
+        key,
+        from: f,
+        to: today,
+        ...sameLengthBefore(f, today),
+        label: LABEL.quarter,
+        fellBack: false,
+      }
     }
     case 'year': {
       const f = `${today.slice(0, 4)}-01-01`
-      return { key, from: f, to: today, ...sameLengthBefore(f, today), label: LABEL.year }
+      return {
+        key,
+        from: f,
+        to: today,
+        ...sameLengthBefore(f, today),
+        label: LABEL.year,
+        fellBack: false,
+      }
     }
     case 'custom':
       if (
@@ -99,7 +134,14 @@ export function resolveRange(key: unknown, from: unknown, to: unknown, now: Date
         to <= today &&
         spanDays(from, to) <= MAX_CUSTOM_DAYS
       ) {
-        return { key, from, to, ...sameLengthBefore(from, to), label: `${dmy(from)} – ${dmy(to)}` }
+        return {
+          key,
+          from,
+          to,
+          ...sameLengthBefore(from, to),
+          label: `${dmy(from)} – ${dmy(to)}`,
+          fellBack: false,
+        }
       }
       break
   }
@@ -111,5 +153,6 @@ export function resolveRange(key: unknown, from: unknown, to: unknown, now: Date
     prevFrom,
     prevTo: monthEnd(prevFrom),
     label: LABEL.month,
+    fellBack: key !== undefined && key !== '' && key !== 'month',
   }
 }

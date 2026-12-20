@@ -114,6 +114,8 @@ describe('loadTodo và GET /api/staff/todo', () => {
     for (const e of staffEndpoints) {
       const res = await e.handler(reqOf({ user: null, routeParams: { id: '1' }, query: {} }))
       expect(res.status, e.path).toBe(401)
+      expect(res.headers.get('Cache-Control'), e.path).toBe('no-store')
+      expect(await res.json(), e.path).toEqual({ error: 'unauthorized' })
     }
   })
 })

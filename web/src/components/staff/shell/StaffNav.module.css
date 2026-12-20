@@ -202,10 +202,14 @@
   color: var(--c-preorder);
 }
 
+/* Chân menu dính đáy khung cuộn: "Đăng xuất" luôn nhìn thấy dù danh sách dài. */
 .foot {
-  margin-top: auto;
-  padding-top: var(--sp-3);
+  position: sticky;
+  bottom: calc(-1 * var(--sp-3));
+  margin: auto calc(-1 * var(--sp-3)) calc(-1 * var(--sp-3));
+  padding: var(--sp-3) var(--sp-3) var(--sp-3);
   border-top: 1px solid var(--c-border);
+  background: var(--c-bg);
 }
 
 .user {
@@ -266,7 +270,8 @@
 
 @media (pointer: coarse) {
   .item,
-  .logout {
+  .logout,
+  .brand {
     min-height: 44px;
   }
 

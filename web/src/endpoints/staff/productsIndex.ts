@@ -1,13 +1,8 @@
-import type { Endpoint } from 'payload'
+import { notBuilt, staffEndpoint } from './respond'
 
-import { notBuilt, unauthorized } from './respond'
-
-/** `GET /api/staff/products-index` → `{ items: ProductIndexItem[] }`. Thân tạm (T3): task sau thay bằng thân thật, giữ tên export và đường dẫn. */
-export const staffProductsIndexEndpoint: Endpoint = {
+/** `GET /api/staff/products-index` → `{ items: ProductIndexItem[] }`. Thân tạm (T3): task sau thay thân `handler`, giữ tên export, đường dẫn và `staffEndpoint`. */
+export const staffProductsIndexEndpoint = staffEndpoint({
   path: '/staff/products-index',
   method: 'get',
-  handler: async (req) => {
-    if (!req.user) return unauthorized()
-    return notBuilt()
-  },
-}
+  handler: () => notBuilt(),
+})

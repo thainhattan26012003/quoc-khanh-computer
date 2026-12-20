@@ -89,7 +89,16 @@ test('menu trái: đủ nhóm và mục, mục đang mở, huy hiệu phiếu nh
     data: { type: 'opening', lines: [{ product: product.id, qty: 1, unitCost: 1000 }] },
   })
   expect(draft.ok(), await draft.text()).toBe(true)
+  const draftId = (await draft.json()).doc.id as number
+  try {
+    await checkNav(page)
+  } finally {
+    // Dọn phiếu nháp của lần chạy này (CSDL kiểm thử dùng chung giữa các lần chạy).
+    await page.request.delete(`/api/inventory-vouchers/${draftId}`)
+  }
+})
 
+async function checkNav(page: Page) {
   await page.goto('/admin/kho/phieu')
   const nav = page.getByRole('navigation', { name: 'Quản trị' })
   await expect(nav).toBeVisible()
@@ -125,6 +134,37 @@ test('menu trái: đủ nhóm và mục, mục đang mở, huy hiệu phiếu nh
   await page.goto('/admin')
   await expect(nav.getByRole('link', { name: 'Tổng quan' })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('heading', { level: 1, name: 'Tổng quan' })).toBeVisible()
+}
+
+// URL mục 3 → tiêu đề màn hình. Task thay thân một view thì sửa dòng của màn hình đó nếu tiêu đề đổi.
+const STAFF_SCREENS: [string, string][] = [
+  ['/admin', 'Tổng quan'],
+  ['/admin/kho/phieu', 'Phiếu kho'],
+  ['/admin/kho/phieu/moi?type=purchase', 'Phiếu kho'],
+  ['/admin/kho/phieu/1', 'Phiếu kho'],
+  ['/admin/kho/ton-kho', 'Tồn kho'],
+  ['/admin/kho/so-kho', 'Sổ kho'],
+  ['/admin/bao-cao', 'Báo cáo'],
+  ['/admin/excel', 'Nhập / xuất Excel'],
+  ['/admin/tao-don', 'Tạo đơn nhanh'],
+]
+
+test('đã đăng nhập: mỗi URL mục 3 mở đúng màn hình, đường dẫn lạ là không tìm thấy', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await adminLogin(page)
+  for (const [url, title] of STAFF_SCREENS) {
+    await page.goto(url)
+    await expect(page, url).toHaveURL(new RegExp(`${url.replace(/[?]/g, '\\?')}$`))
+    await expect(page.getByRole('heading', { level: 1 }), url).toHaveText(title)
+    await expect(page.locator('.not-found'), url).toHaveCount(0)
+    await expect(page.getByRole('navigation', { name: 'Quản trị' }), url).toBeVisible()
+  }
+  // /kho/phieu/:id là exact: thêm một đoạn nữa thì không khớp view nào.
+  await page.goto('/admin/kho/phieu/1/x')
+  await expect(page.locator('.not-found')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Không tìm thấy')
 })
 
 test('điện thoại 390px: mở menu bằng nút, bấm một mục thì menu đóng', async ({ page }) => {
