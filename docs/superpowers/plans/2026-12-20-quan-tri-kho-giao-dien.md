@@ -997,8 +997,8 @@ export function postWarnings(s: EditorState, index: ProductIndexItem[]): string[
 - Modify: `src/components/staff/views/QuickOrderView.tsx`, `src/app/(frontend)/nhanh/tao-don/page.tsx` (chuyển hướng), `tests/e2e/staff.spec.ts`
 - Delete: `src/app/(frontend)/nhanh/tao-don/{QuickOrder.tsx,QuickOrder.module.css,actions.ts}`
 
-- [ ] Sửa `staff.spec.ts` trước: URL thành `/admin/tao-don`; ca "khách vãng lai bị chuyển hướng" giữ cho cả URL cũ lẫn mới; ca điện thoại 390px giữ nguyên các khẳng định về đơn và tồn; thêm: `/nhanh/tao-don` chuyển tới `/admin/tao-don`.
-- [ ] Đỏ → chuyển file, giữ nguyên hành vi, thay nút bằng `Button` → xanh → ảnh 390px → commit.
+- [x] Sửa `staff.spec.ts` trước: URL thành `/admin/tao-don`; ca "khách vãng lai bị chuyển hướng" giữ cho cả URL cũ lẫn mới; ca điện thoại 390px giữ nguyên các khẳng định về đơn và tồn; thêm: `/nhanh/tao-don` chuyển tới `/admin/tao-don`.
+- [x] Đỏ → chuyển file, giữ nguyên hành vi, thay nút bằng `Button` → xanh → ảnh 390px → commit.
 
 ### T13. Nhà cung cấp, Sản phẩm, Đơn hàng trong Payload
 
@@ -1118,4 +1118,4 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T9 | Xong, đã rà soát, đã gộp | 8cb6709, 6536084, a32935c, bb97350 | Sổ kho chỉ đọc, lọc kỳ/sản phẩm/lý do/chứng từ, Excel tối đa 20.000 dòng, bản mẫu t9-so-kho.html |
 | T13 | Code xong, đang rà soát | ae4ed89, ced0f1c |  |
 | T14 | Code xong, đang rà soát | e09d856, 9cf5ba2 |  |
-| T12 | Code xong, đang rà soát | caabd4a, 60b6c52 |  |
+| T12 | Xong, đã rà soát, đã gộp | caabd4a, 60b6c52, 153241c | Tạo đơn nhanh trong vỏ quản trị, dấu tích H12, bản mẫu t12-tao-don.html |
