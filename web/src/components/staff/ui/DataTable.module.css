@@ -156,6 +156,47 @@ th[aria-sort] .sortLink {
   }
 }
 
+/* Hai cột dính (stickyCols={2}): cột đầu rộng đúng --sticky-first (ô không đệm, khối bên trong cùng bề rộng giữ lề
+   trái 20px), cột thứ hai dính ngay sau nó và mang đường kẻ ngăn. */
+.sticky2 th:first-child,
+.sticky2 td:first-child:not([colspan]) {
+  box-sizing: border-box;
+  width: var(--sticky-first);
+  min-width: var(--sticky-first);
+  max-width: var(--sticky-first);
+  padding: 0;
+  box-shadow: none;
+}
+.fixedCell {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: var(--sticky-first);
+  padding-left: 20px;
+  overflow: hidden;
+}
+.sticky2 th:nth-child(2),
+.sticky2 td:nth-child(2) {
+  position: sticky;
+  left: var(--sticky-first);
+  z-index: 1;
+  box-shadow: inset -1px 0 0 var(--c-border);
+}
+.sticky2 th:nth-child(2) {
+  z-index: 3;
+}
+.sticky2 .linkRow td:nth-child(2) {
+  pointer-events: none;
+}
+.sticky2 .linkRow td:nth-child(2) :is(a, button, input, select, label, textarea) {
+  pointer-events: auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sticky2 .linkRow:hover td:first-child {
+    box-shadow: inset 3px 0 0 var(--c-accent);
+  }
+}
+
 /* Hàng tổng: đậm, kẻ đôi phía trên như sổ. */
 .table tfoot td {
   border-top: 3px double var(--c-border-strong);

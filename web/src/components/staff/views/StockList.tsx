@@ -1,15 +1,25 @@
 import type { AdminViewServerProps } from 'payload'
+import { Suspense } from 'react'
 
-import { EmptyState, PageHeader } from '@/components/staff/ui'
+import { PageHeader, Skeleton } from '@/components/staff/ui'
 import { StaffView, staffCtx } from '@/lib/staff/view'
+import { StockBody } from './stock/StockBody'
 
-/** Tồn kho (`/admin/kho/ton-kho`). Thân tạm (T3): task sau viết màn hình thật, giữ tên export. */
+/** Tồn kho (`/admin/kho/ton-kho`). Chặn đăng nhập trước, rồi dựng khung; dữ liệu đọc trong StockBody dưới <Suspense>. */
 export async function StockList(props: AdminViewServerProps) {
-  await staffCtx(props)
+  const ctx = await staffCtx(props)
   return (
     <StaffView props={props} title="Tồn kho">
-      <PageHeader title="Tồn kho" />
-      <EmptyState title="Đang xây dựng" body="Màn hình này sẽ có trong bản cập nhật tới." />
+      <Suspense
+        fallback={
+          <>
+            <PageHeader title="Tồn kho" />
+            <Skeleton rows={10} />
+          </>
+        }
+      >
+        <StockBody ctx={ctx} />
+      </Suspense>
     </StaffView>
   )
 }
