@@ -1120,4 +1120,13 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T14 | Xong, đã rà soát, đã gộp | e09d856, 9cf5ba2, 083e48b | Bảng lệnh Ctrl+K, tìm toàn cục, danh mục nạp lại sau 60 giây, bản mẫu t14-bang-lenh.html |
 | T12 | Xong, đã rà soát, đã gộp | caabd4a, 60b6c52, 153241c | Tạo đơn nhanh trong vỏ quản trị, dấu tích H12, bản mẫu t12-tao-don.html |
 | T15 | Xong, đã rà soát | 4aa22d9, 24855a2 | Trang in tách khỏi khung trang khách, đường dẫn cũ chuyển 307 ở server |
-| T16 | Xong (rà soát cùng lượt toàn nhánh) | 88197b2, 4d23711, d245880, 435c104 | Dọn, chặn tham số bẩn, a11y menu, e2e mỗi worker một admin, verify:code xanh, ảnh final-* |
+| T16 | Xong; rà soát toàn nhánh còn 4 điểm, sửa dở (xem dưới) | 88197b2, 4d23711, d245880, 435c104, 56204a8 | verify:code xanh ở 435c104 |
+
+### Trạng thái ngày 22/12/2026 (tạm dừng theo yêu cầu chủ)
+
+- T0–T16 xong, mỗi task đã rà soát (spec + chất lượng) và sửa theo rà soát; tất cả gộp vào nhánh `quan-tri` (worktree `P:\ba-qt`). Chưa push, chưa gộp `main`.
+- Kiểm toàn bộ ở cuối T16: unit 535, int 231, check:migrations OK, e2e 188 qua / 1 bỏ qua / 0 lỗi (2 worker), LCP trang chủ 1308 ms (trước 1756 ms), trang sản phẩm 1064 ms. Axe không lỗi nghiêm trọng ở 8 màn; 390px không cuộn ngang ở 11 màn.
+- Rà soát toàn nhánh (3 phần): server sẵn sàng; giao diện cần sửa 4 điểm: (1) phiếu kiểm kê, tab Khớp/Thừa/Thiếu làm mất dòng đang gõ → có thể lưu sai số đếm; (2) rời trang bằng Ctrl+K hoặc nút Back không hỏi khi phiếu chưa lưu; (3) link sắp xếp cột và breadcrumb dưới 44px trên màn cảm ứng; (4) dán từ Excel bỏ sót dòng SKU dạng "SKU-001". Cộng một số điểm nhỏ.
+- Đợt sửa cuối đang làm dở thì dừng: đã commit `56204a8` (các sửa nhỏ phía server). Phần còn lại (4 điểm trên + điểm nhỏ giao diện) nằm trong `git stash` của `P:\ba-qt`: "fix-wave WIP chua kiem…", **chưa chạy kiểm tra**. Muốn làm tiếp: `git -C P:\ba-qt stash pop`, chạy `pnpm verify:code`, rồi rà soát lại phần sửa.
+- Câu hỏi cho chủ: "Tháng này" đang so với **cả** tháng trước (theo kế hoạch), nên đầu tháng các chỉ số hay hiện giảm; có muốn so cùng số ngày của tháng trước không? Nhãn "Build PC" trong yêu cầu tư vấn đã đổi thành "Lắp máy bộ" ở quản trị, trang khách vẫn ghi "Build PC". Form sản phẩm hiện số tồn hai lần (khối Tồn kho mới + các trường chỉ đọc cũ).
+- Xem thử: `pnpm dev -p 3401` trong `P:\ba-qt\web` → http://localhost:3401/admin. Bản mẫu: `docs/mock/quan-tri.html` và `docs/mock/quan-tri/*.html`; ảnh màn thật cuối: `docs/mock/quan-tri/shots/final-*.png`.
