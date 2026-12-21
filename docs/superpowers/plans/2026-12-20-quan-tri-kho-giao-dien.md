@@ -1130,3 +1130,10 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 - Đợt sửa cuối đang làm dở thì dừng: đã commit `56204a8` (các sửa nhỏ phía server). Phần còn lại (4 điểm trên + điểm nhỏ giao diện) nằm trong `git stash` của `P:\ba-qt`: "fix-wave WIP chua kiem…", **chưa chạy kiểm tra**. Muốn làm tiếp: `git -C P:\ba-qt stash pop`, chạy `pnpm verify:code`, rồi rà soát lại phần sửa.
 - Câu hỏi cho chủ: "Tháng này" đang so với **cả** tháng trước (theo kế hoạch), nên đầu tháng các chỉ số hay hiện giảm; có muốn so cùng số ngày của tháng trước không? Nhãn "Build PC" trong yêu cầu tư vấn đã đổi thành "Lắp máy bộ" ở quản trị, trang khách vẫn ghi "Build PC". Form sản phẩm hiện số tồn hai lần (khối Tồn kho mới + các trường chỉ đọc cũ).
 - Xem thử: trong `P:\ba-qt\web` chạy `pnpm dev -p 3401` với `DATABASE_URL` trỏ CSDL **qk_kho_view** (có schema kho) và `PAYLOAD_MIGRATING=true`. **Không** chạy vào `qk_dev`: CSDL đó chưa có schema kho, Payload sẽ hỏi đẩy schema có thể mất dữ liệu → http://localhost:3401/admin. Bản mẫu: `docs/mock/quan-tri.html` và `docs/mock/quan-tri/*.html`; ảnh màn thật cuối: `docs/mock/quan-tri/shots/final-*.png`.
+
+### Cập nhật 22/12/2026, đã làm tiếp
+
+- Đợt sửa sau rà soát toàn nhánh đã xong: `56204a8` (server), `1ca9600` (trình soạn phiếu: tab kiểm kê giữ dòng đang gõ, hỏi trước khi rời trang chưa lưu qua Ctrl+K / liên kết / Back, dán Excel không bỏ "SKU-001", gõ đúng SKU lấy đúng mã), `eee136d` (giao diện chung: vùng bấm 44px, tên mục menu, khóa trang sau ngăn kéo, tờ in quay lại sau đăng nhập), `dcf915f` (4 điểm nhỏ còn lại).
+- Kiểm: `verify:code` ở `eee136d`: unit 549, int 231, check:migrations OK, e2e 192 qua / 1 bỏ qua; đo tốc độ trang chủ một lần 2712 ms (vượt mốc 2500), chạy lại 2/2 qua; đợt sửa không đụng file trang khách. Sau `dcf915f`: unit 551, e2e các màn liên quan 40/40.
+- Rà soát lại có giới hạn: mọi điểm đã xử lý, không có lỗi nghiêm trọng mới. `dcf915f` không rà soát lại (4 sửa nhỏ, mỗi sửa có test riêng).
+- Còn lại: chủ duyệt bằng mắt, rồi quyết định gộp `quan-tri` → `kho-gia-von` / `main` (chưa push, chưa gộp). Câu hỏi cho chủ vẫn như mục trên.
