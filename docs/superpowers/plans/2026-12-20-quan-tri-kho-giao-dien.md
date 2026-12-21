@@ -1120,7 +1120,7 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 | T14 | Xong, đã rà soát, đã gộp | e09d856, 9cf5ba2, 083e48b | Bảng lệnh Ctrl+K, tìm toàn cục, danh mục nạp lại sau 60 giây, bản mẫu t14-bang-lenh.html |
 | T12 | Xong, đã rà soát, đã gộp | caabd4a, 60b6c52, 153241c | Tạo đơn nhanh trong vỏ quản trị, dấu tích H12, bản mẫu t12-tao-don.html |
 | T15 | Xong, đã rà soát | 4aa22d9, 24855a2 | Trang in tách khỏi khung trang khách, đường dẫn cũ chuyển 307 ở server |
-| T16 | Xong; rà soát toàn nhánh còn 4 điểm, sửa dở (xem dưới) | 88197b2, 4d23711, d245880, 435c104, 56204a8 | verify:code xanh ở 435c104 |
+| T16 | Xong; đợt sửa sau rà soát toàn nhánh xong | 88197b2, 4d23711, d245880, 435c104, 56204a8, 1ca9600, eee136d, dcf915f | verify:code xanh ở eee136d |
 
 ### Trạng thái ngày 22/12/2026 (tạm dừng theo yêu cầu chủ)
 
