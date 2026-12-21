@@ -23,7 +23,7 @@ const unitOf = (l: Line): number | null => (l.item.price == null ? parsePrice(l.
 function stockLabel(st: StockInfo | undefined): { text: string; tone: Tone } {
   if (!st) return { text: 'Không rõ tồn', tone: 'neutral' }
   if (st.stockQty > 0) return { text: `Còn ${st.stockQty}`, tone: 'ok' }
-  return st.allowPreorder ? { text: 'Đặt trước', tone: 'warn' } : { text: 'Hết hàng', tone: 'neutral' }
+  return st.allowPreorder ? { text: 'Đặt trước', tone: 'warn' } : { text: 'Hết hàng', tone: 'danger' }
 }
 
 const clampQty = (n: number) => Math.min(99, Math.max(1, Math.round(n) || 1))

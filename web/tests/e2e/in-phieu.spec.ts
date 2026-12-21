@@ -34,7 +34,10 @@ async function createDoc(page: Page, collection: string, data: Record<string, un
 
 test('anonymous visitors are sent to the login page', async ({ page }) => {
   await page.goto('/nhanh/in/phieu/1')
-  await expect(page).toHaveURL(/\/admin\/login/, { timeout: 30_000 })
+  // Kèm đường quay lại tờ in sau khi đăng nhập.
+  await expect(page).toHaveURL(/\/admin\/login\?redirect=%2Fnhanh%2Fin%2Fphieu%2F1$/, { timeout: 30_000 })
+  await page.goto('/nhanh/in/don/DH-KHONG-CO')
+  await expect(page).toHaveURL(/\/admin\/login\?redirect=%2Fnhanh%2Fin%2Fdon%2FDH-KHONG-CO$/, { timeout: 30_000 })
 })
 
 test('a posted purchase voucher prints with the seven required contents', async ({ page }) => {

@@ -16,7 +16,8 @@ async function VoucherContent({ params }: { params: Promise<{ id: string }> }) {
   await connection()
   const payload = await getPayload({ config })
   const { user } = await payload.auth({ headers: await headers() })
-  if (!user) redirect('/admin/login')
+  // Đăng nhập xong thì quay lại đúng tờ in (như staffCtx của các màn hình quản trị).
+  if (!user) redirect(`/admin/login?redirect=${encodeURIComponent(`/nhanh/in/phieu/${id}`)}`)
 
   const n = /^\d{1,9}$/.test(id) ? Number(id) : null
   const doc = n === null ? null : await voucherPrint(payload, n)

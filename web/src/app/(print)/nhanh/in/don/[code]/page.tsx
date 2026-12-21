@@ -16,7 +16,8 @@ async function OrderContent({ params }: { params: Promise<{ code: string }> }) {
   await connection()
   const payload = await getPayload({ config })
   const { user } = await payload.auth({ headers: await headers() })
-  if (!user) redirect('/admin/login')
+  // Đăng nhập xong thì quay lại đúng tờ in (như staffCtx của các màn hình quản trị).
+  if (!user) redirect(`/admin/login?redirect=${encodeURIComponent(`/nhanh/in/don/${code}`)}`)
 
   const doc = await orderPrint(payload, decodeURIComponent(code))
   if (!doc) notFound()

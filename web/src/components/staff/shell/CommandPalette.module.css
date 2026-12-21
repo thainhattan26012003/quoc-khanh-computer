@@ -249,6 +249,14 @@ kbd.enter {
   outline: 2px solid var(--c-info);
   outline-offset: 2px;
 }
+@media (prefers-reduced-motion: reduce) {
+  .retry {
+    transition: none;
+  }
+  .retry:active {
+    transform: none;
+  }
+}
 .empty {
   padding: 28px var(--sp-4) var(--sp-6);
   text-align: center;

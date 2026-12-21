@@ -27,6 +27,15 @@
   color: inherit;
   text-decoration: none;
 }
+/* Màn hình cảm ứng: vùng bấm 44px; lề âm giữ nguyên chiều cao dòng đường dẫn. */
+@media (pointer: coarse) {
+  .crumbs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -13px;
+  }
+}
 @media (hover: hover) and (pointer: fine) {
   .crumbs a:hover {
     text-decoration: underline;

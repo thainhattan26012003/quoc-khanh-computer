@@ -88,6 +88,12 @@ th[aria-sort] .sortLink {
   width: 14px;
   height: 14px;
 }
+/* Màn hình cảm ứng: vùng bấm của tiêu đề sắp xếp cao 44px (mục 6). */
+@media (pointer: coarse) {
+  .sortLink {
+    min-height: 44px;
+  }
+}
 
 /* Hàng mở được (H11): liên kết ở một ô phủ cả hàng; nền đổi khi rê chuột, vạch cam 3px bên trái. */
 .linkRow {

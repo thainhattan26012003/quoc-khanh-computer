@@ -151,6 +151,14 @@
   outline-offset: 2px;
   border-radius: 2px;
 }
+/* Màn hình cảm ứng: số phiếu bấm được cao 44px (mục 6). */
+@media (pointer: coarse) {
+  .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
 
 .empty {
   display: grid;

@@ -266,6 +266,14 @@
     color: var(--c-muted);
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .chipClear {
+    transition: none;
+  }
+  .chipClear:active {
+    transform: none;
+  }
+}
 @media (pointer: coarse) {
   .chipClear {
     width: 44px;

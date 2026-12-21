@@ -36,7 +36,7 @@ import { LogoMark } from '@/components/store/LogoMark'
 import type { Todo } from '@/lib/staff/todo'
 
 import { useCommandPalette } from './CommandPalette'
-import { NavBadge, useStaffTodo, type BadgeTone } from './NavBadges'
+import { badgeLabel, NavBadge, useStaffTodo, type BadgeTone } from './NavBadges'
 import styles from './StaffNav.module.css'
 
 const ICONS = {
@@ -152,11 +152,30 @@ export function StaffNavClient({
   const palette = useCommandPalette()
   const todo = useStaffTodo()
   const firstLink = useRef<HTMLAnchorElement>(null)
+  const asideRef = useRef<HTMLElement>(null)
+  const scrimRef = useRef<HTMLDivElement>(null)
   // Trước khi hydrate, Payload chưa đọc xong trạng thái menu: ngăn kéo luôn đóng để không nháy mở trên điện thoại.
   const open = drawer && hydrated && navOpen
 
   useEffect(() => {
     if (open) firstLink.current?.focus()
+  }, [open])
+
+  // Ngăn kéo mở: phần trang phía sau thành `inert` (Tab không đi ra sau nền mờ, trình đọc màn hình chỉ thấy menu).
+  // Đi từ menu lên tới body, khóa mọi anh em của từng cấp, trừ nền mờ (bấm vào nó để đóng). Đóng thì mở khóa đúng
+  // những phần tử đã khóa.
+  useEffect(() => {
+    const aside = asideRef.current
+    if (!open || !aside) return
+    const locked: Element[] = []
+    for (let el: Element = aside; el.parentElement && el !== document.body; el = el.parentElement) {
+      for (const sib of Array.from(el.parentElement.children)) {
+        if (sib === el || sib === scrimRef.current || sib.hasAttribute('inert') || sib.tagName === 'SCRIPT' || sib.tagName === 'STYLE') continue
+        sib.setAttribute('inert', '')
+        locked.push(sib)
+      }
+    }
+    return () => locked.forEach((sib) => sib.removeAttribute('inert'))
   }, [open])
 
   useEffect(() => {
@@ -181,12 +200,14 @@ export function StaffNavClient({
   return (
     <>
       <div
+        ref={scrimRef}
         className={styles.scrim}
         data-open={open || undefined}
         onClick={closeDrawer}
         aria-hidden="true"
       />
       <aside
+        ref={asideRef}
         className={styles.nav}
         data-open={open || undefined}
         inert={drawer && !open ? true : undefined}
@@ -246,6 +267,7 @@ export function StaffNavClient({
                     const active = isActive(pathname, item.href, adminRoute)
                     const badge = item.badge ? BADGES[item.badge] : null
                     const count = badge && todo ? badge.count(todo) : 0
+                    const shown = badge && count > 0
                     return (
                       <li key={item.key}>
                         <Link
@@ -253,12 +275,15 @@ export function StaffNavClient({
                           href={item.href}
                           className={styles.item}
                           aria-current={active ? 'page' : undefined}
+                          aria-label={shown ? badgeLabel(item.label, count, badge.suffix) : undefined}
                           onClick={closeDrawer}
                           prefetch={false}
                         >
                           <ItemIcon size={20} className={styles.icon} aria-hidden="true" />
                           <span className={styles.label}>{item.label}</span>
-                          {badge && count > 0 && <NavBadge count={count} tone={badge.tone} suffix={badge.suffix} />}
+                          {/* Khoảng trắng: chữ nhìn thấy đọc là "Phiếu kho 2", nằm trong tên "Phiếu kho, 2 phiếu nháp". */}
+                          {shown && ' '}
+                          {shown && <NavBadge count={count} tone={badge.tone} />}
                         </Link>
                       </li>
                     )

@@ -51,22 +51,19 @@ export function useStaffTodo(): Todo | null {
 export type BadgeTone = 'info' | 'warn'
 
 /**
- * Huy hiệu số cạnh mục menu. Số nhìn thấy nằm trong tên của liên kết, phần chữ chỉ dành cho trình đọc màn hình:
- * liên kết đọc liền một câu "Đơn hàng, 3 đơn mới" mà chữ nhìn thấy ("Đơn hàng 3") vẫn nằm trọn trong tên (axe
- * label-content-name-mismatch). Số đổi thì mờ chuyển (H9): `key` theo số để phần tử dựng lại và chạy lại hoạt ảnh.
+ * Tên của mục menu có huy hiệu, đọc liền một câu: "Phiếu kho, 2 phiếu nháp". Đặt làm `aria-label` của liên kết; chữ
+ * nhìn thấy ("Phiếu kho 2") vẫn nằm trọn trong tên (axe label-content-name-mismatch bỏ dấu câu khi so).
  */
-export function NavBadge({ count, tone, suffix }: { count: number; tone: BadgeTone; suffix: string }) {
+export const badgeLabel = (label: string, count: number, suffix: string) => `${label}, ${count.toLocaleString('vi-VN')} ${suffix}`
+
+/**
+ * Huy hiệu số cạnh mục menu (tên đầy đủ nằm ở `aria-label` của liên kết, xem `badgeLabel`). Số đổi thì mờ chuyển
+ * (H9): `key` theo số để phần tử dựng lại và chạy lại hoạt ảnh.
+ */
+export function NavBadge({ count, tone }: { count: number; tone: BadgeTone }) {
   return (
-    <>
-      <span className={styles.sr}>, </span>
-      <span
-        key={count}
-        className={`${styles.badge} ${tone === 'info' ? styles.toneInfo : styles.toneWarn}`}
-        data-testid="nav-badge"
-      >
-        {count.toLocaleString('vi-VN')}
-      </span>
-      <span className={styles.sr}> {suffix}</span>
-    </>
+    <span key={count} className={`${styles.badge} ${tone === 'info' ? styles.toneInfo : styles.toneWarn}`} data-testid="nav-badge">
+      {count.toLocaleString('vi-VN')}
+    </span>
   )
 }

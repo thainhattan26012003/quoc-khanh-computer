@@ -99,10 +99,9 @@ async function checkNav(page: Page) {
     await expect(nav.getByRole('heading', { name: g, exact: true })).toBeVisible()
   // 7 nhóm: Tổng quan đứng riêng ở đầu + 6 nhóm có tên.
   await expect(nav.getByRole('list')).toHaveCount(7)
-  // Mục có huy hiệu: tên là "Phiếu kho, 2 phiếu nháp". Phần ", " và " phiếu nháp" chỉ cho trình đọc màn hình (ẩn bằng
-  // position: absolute, nên khi tính tên được coi là khối và có thêm khoảng trắng: "Phiếu kho , 2 phiếu nháp").
+  // Mục có huy hiệu: tên (aria-label) là đúng "Phiếu kho, 2 phiếu nháp".
   for (const name of NAV_ITEMS)
-    await expect(nav.getByRole('link', { name: new RegExp(`^${name}( ?,|$)`) })).toBeVisible()
+    await expect(nav.getByRole('link', { name: new RegExp(`^${name}(,|$)`) })).toBeVisible()
   // request-logs không ai được đọc: mục "Nhật ký truy cập" ẩn.
   await expect(nav.getByRole('link', { name: 'Nhật ký truy cập' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: /Xem trang khách/ })).toHaveAttribute(
@@ -120,7 +119,7 @@ async function checkNav(page: Page) {
   await expect(vouchers.getByTestId('nav-badge')).toHaveText(
     todo.draftVouchers.toLocaleString('vi-VN'),
   )
-  await expect(vouchers).toHaveAccessibleName(new RegExp(`^Phiếu kho ?, ${todo.draftVouchers} phiếu nháp$`))
+  await expect(vouchers).toHaveAccessibleName(`Phiếu kho, ${todo.draftVouchers.toLocaleString('vi-VN')} phiếu nháp`)
   // axe trên cả menu (huy hiệu đã hiện, hết hoạt ảnh mờ dần): không lỗi nghiêm trọng, kể cả
   // label-content-name-mismatch (số nhìn thấy phải nằm trong tên liên kết) và tương phản huy hiệu.
   await vouchers
@@ -184,9 +183,13 @@ test('điện thoại 390px: mở menu bằng nút, bấm một mục thì menu 
     .filter({ visible: true })
     .click()
   await expect(nav).toBeVisible()
+  // Ngăn kéo mở: trang phía sau bị khóa (inert), Tab không ra khỏi menu.
+  const behindLocked = () => page.evaluate(() => !!document.querySelector('h1')?.closest('[inert]'))
+  await expect.poll(behindLocked).toBe(true)
   await nav.getByRole('link', { name: /^Tồn kho/ }).click()
   await expect(page).toHaveURL(/\/admin\/kho\/ton-kho$/)
   await expect(nav).toBeHidden()
+  await expect.poll(behindLocked).toBe(false)
   await expect(page.getByRole('heading', { level: 1, name: 'Tồn kho' })).toBeVisible()
   // Trang không cuộn ngang.
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
@@ -216,4 +219,32 @@ test('tham số URL bẩn: mọi màn hình vẫn mở, không lỗi 500', async
     await expect(page.getByText('Đang tải…'), url).toHaveCount(0)
     await expect(page.getByText(/Application error|server-side exception/), url).toHaveCount(0)
   }
+})
+
+test.describe('màn cảm ứng: vùng bấm 44px của bộ khung dùng chung', () => {
+  test.use({ hasTouch: true, viewport: { width: 1180, height: 820 } })
+
+  test('tiêu đề cột sắp xếp và liên kết đường dẫn cao ít nhất 44px, dòng đường dẫn không cao thêm', async ({ page }) => {
+    await adminLogin(page)
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
+
+    await page.goto('/admin/kho/ton-kho')
+    const sortLinks = page.locator('table thead th a')
+    await expect(sortLinks.first()).toBeVisible()
+    // Cột ẩn ở khổ này (display: none) có chiều cao 0: chỉ đo liên kết đang hiện.
+    const heights = await sortLinks.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => r.height))
+    expect(heights.length).toBeGreaterThan(0)
+    for (const h of heights) expect(h).toBeGreaterThanOrEqual(44)
+
+    await page.goto('/admin/kho/phieu/moi')
+    const crumbs = page.getByRole('navigation', { name: 'Đường dẫn' })
+    const crumb = crumbs.getByRole('link', { name: 'Phiếu kho' })
+    await expect(crumb).toBeVisible()
+    expect((await crumb.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    // Lề âm: hàng đường dẫn giữ chiều cao một dòng chữ.
+    expect((await crumbs.locator('ol').boundingBox())!.height).toBeLessThan(30)
+    // Trang chọn loại phiếu: mỗi loại là một liên kết cao 44px.
+    const typeLink = page.getByRole('link', { name: /^Nhập mua:/ })
+    expect((await typeLink.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  })
 })
