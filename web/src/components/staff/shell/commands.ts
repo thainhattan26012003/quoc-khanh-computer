@@ -113,3 +113,23 @@ export const commands: Command[] = [
     keywords: 'lich su ai sua',
   },
 ]
+
+/** Phần quyền cần để lọc lệnh: như menu trái (navGroupsFor), lệnh tới collection/global chỉ hiện khi được đọc nó. */
+export type CommandPermissions =
+  | {
+      collections?: Partial<Record<string, { read?: unknown } | undefined>>
+      globals?: Partial<Record<string, { read?: unknown } | undefined>>
+    }
+  | undefined
+
+const TARGET = /^\/admin\/(collections|globals)\/([^/?#]+)/
+
+/** Các lệnh người dùng hiện tại được thấy. Chưa có quyền (chưa nạp) thì ẩn mọi lệnh tới collection/global. */
+export function commandsFor(permissions: CommandPermissions): Command[] {
+  return commands.filter((c) => {
+    const m = TARGET.exec(c.href)
+    if (!m) return true
+    const group = m[1] === 'collections' ? permissions?.collections : permissions?.globals
+    return Boolean(group?.[m[2]]?.read)
+  })
+}

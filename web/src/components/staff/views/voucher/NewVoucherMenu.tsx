@@ -8,16 +8,7 @@ import { Button, VoucherTypeChip } from '@/components/staff/ui'
 import { VOUCHER_TYPES, type VoucherType } from '@/lib/inventory/voucherTypes'
 
 import styles from '../VoucherList.module.css'
-
-/** Một dòng giải thích ngắn cho từng loại phiếu (kế hoạch mục 4.7b), dưới nhãn loại (`NM · Nhập mua`). */
-const HELP: Record<VoucherType, string> = {
-  opening: 'Số lượng và giá vốn lúc bắt đầu dùng kho',
-  purchase: 'Hàng về từ nhà cung cấp, có hóa đơn',
-  purchase_return: 'Trả lại hàng đã nhập, theo phiếu nhập gốc',
-  customer_return: 'Hàng khách trả lại, theo đơn hàng gốc',
-  write_off: 'Hàng hỏng, mất, không bán được nữa',
-  stocktake: 'Đặt tồn theo số đếm thực tế',
-}
+import { VOUCHER_TYPE_HELP as HELP } from './typeHelp'
 
 const TYPES = Object.keys(VOUCHER_TYPES) as VoucherType[]
 

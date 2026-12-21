@@ -68,14 +68,21 @@ function SupplierDialog({ open, onClose, onCreated }: { open: boolean; onClose: 
       setBusy(false)
     }
   }
+  // Bỏ (hoặc Esc): xóa các ô và lời báo, lần mở sau là hộp trống.
+  const close = () => {
+    if (busy) return
+    setF({ name: '', taxCode: '', phone: '', address: '', note: '' })
+    setError(null)
+    onClose()
+  }
   return (
     <Dialog
       open={open}
-      onClose={() => !busy && onClose()}
+      onClose={close}
       title="Thêm nhà cung cấp"
       footer={
         <>
-          <Button onClick={onClose} disabled={busy}>
+          <Button onClick={close} disabled={busy}>
             Bỏ
           </Button>
           <Button variant="primary" busy={busy} onClick={save}>
@@ -318,6 +325,7 @@ export function VoucherHeaderFields({
   onChange,
   onOrderLines,
   onSourceLines,
+  index,
 }: {
   s: EditorState
   today: string
@@ -325,6 +333,8 @@ export function VoucherHeaderFields({
   onChange: (patch: Partial<EditorState>) => void
   onOrderLines: (sold: Map<number, number> | null) => void
   onSourceLines: (lines: SourceLine[]) => void
+  /** Danh mục sản phẩm của trình soạn: "Lấy dòng từ phiếu gốc" cần nó để biết mã nào còn bán. */
+  index: 'loading' | 'ready' | 'failed'
 }) {
   const [order, setOrder] = useState<Ref | null>(initial.order ? { id: initial.order.id, label: initial.order.code } : null)
   const [source, setSource] = useState<Ref | null>(initial.source ? { id: initial.source.id, label: initial.source.code ?? `#${initial.source.id}` } : null)
@@ -420,9 +430,14 @@ export function VoucherHeaderFields({
             />
             {source && (
               <div>
-                <Button busy={sourceBusy} onClick={takeSource}>
+                <Button busy={sourceBusy} disabled={index !== 'ready'} onClick={takeSource} aria-describedby={index !== 'ready' ? `${base}-src-wait` : undefined}>
                   Lấy dòng từ phiếu gốc
                 </Button>
+                {index !== 'ready' && (
+                  <span className={index === 'failed' ? styles.errText : styles.small} id={`${base}-src-wait`}>
+                    {index === 'failed' ? 'Không tải được danh mục sản phẩm. Tải lại trang rồi thử lại.' : 'Đang tải danh mục sản phẩm…'}
+                  </span>
+                )}
               </div>
             )}
             {sourceError && <span className={styles.errText}>{sourceError}</span>}

@@ -7,6 +7,7 @@ import {
   searchLocal,
   stockLevel,
 } from '@/components/staff/shell/commandPalette/localSearch'
+import { commandsFor } from '@/components/staff/shell/commands'
 import type { ProductIndexItem } from '@/lib/staff/productIndex'
 
 const p = (id: number, sku: string, name: string, stockQty = 5): ProductIndexItem => ({
@@ -90,5 +91,33 @@ describe('indexAction (danh mục sản phẩm: stale-while-revalidate)', () => 
   it('đang nạp: không gọi chồng', () => {
     expect(indexAction({ status: 'loading', loadedAt: null }, true, now)).toBe('none')
     expect(indexAction({ status: 'ready', loadedAt: 0 }, true, now)).toBe('none')
+  })
+})
+
+describe('commandsFor: lọc lệnh theo quyền như menu trái', () => {
+  it('không được đọc users, audit-logs, site-settings: ẩn Người dùng, Nhật ký sửa đổi, Cài đặt cửa hàng', () => {
+    const perms = {
+      collections: { orders: { read: true }, products: { read: true }, users: { read: false } },
+      globals: {},
+    }
+    const ids = commandsFor(perms).map((c) => c.id)
+    expect(ids).toContain('go:orders')
+    expect(ids).toContain('go:products')
+    expect(ids).toContain('go:stock') // màn hình riêng của quản trị, không theo collection
+    expect(ids).not.toContain('go:users')
+    expect(ids).not.toContain('go:audit-logs')
+    expect(ids).not.toContain('go:settings')
+    expect(ids).not.toContain('go:posts')
+  })
+
+  it('lệnh bị ẩn không ra khi gõ tìm', () => {
+    const allowed = commandsFor({ collections: {}, globals: {} })
+    const hits = searchLocal('nguoi dung', null, allowed).flatMap((g) => g.hits.map((h) => (h.item as { id: string }).id))
+    expect(hits).not.toContain('go:users')
+    expect(searchLocal('nguoi dung', null).flatMap((g) => g.hits.map((h) => (h.item as { id: string }).id))).toContain('go:users')
+  })
+
+  it('chưa có quyền (chưa nạp): chỉ còn lệnh tới màn hình riêng', () => {
+    expect(commandsFor(undefined).every((c) => !/\/admin\/(collections|globals)\//.test(c.href))).toBe(true)
   })
 })

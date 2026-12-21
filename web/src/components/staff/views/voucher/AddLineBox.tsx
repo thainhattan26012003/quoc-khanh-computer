@@ -1,7 +1,7 @@
 'use client'
 
 import { FileXls } from '@phosphor-icons/react/dist/ssr'
-import type { RefObject } from 'react'
+import { useMemo, type RefObject } from 'react'
 
 import { Button } from '@/components/staff/ui/Button'
 import { Combobox } from '@/components/staff/ui/Combobox'
@@ -34,6 +34,14 @@ export function AddLineBox({
   onPick: (p: ProductIndexItem) => void
   onPaste: () => void
 }) {
+  // Gõ đúng một SKU (không phân biệt hoa thường) rồi Enter: lấy đúng mã đó, không lấy mã gần giống xếp trên.
+  const exact = useMemo(() => {
+    const same = new Map(items.map((p) => [p.sku, p]))
+    const folded = new Map<string, ProductIndexItem>()
+    for (const p of items) if (!folded.has(p.sku.toLowerCase())) folded.set(p.sku.toLowerCase(), p)
+    return (q: string) => same.get(q) ?? folded.get(q.toLowerCase())
+  }, [items])
+
   return (
     <div className={styles.addrow}>
       <div className={styles.cbx} ref={boxRef}>
@@ -49,6 +57,7 @@ export function AddLineBox({
             </span>
           )}
           onPick={onPick}
+          exact={exact}
           placeholder={soldOf ? 'Thêm sản phẩm của đơn gốc: gõ SKU hoặc tên…' : 'Thêm sản phẩm: gõ SKU hoặc tên…'}
           label="Thêm sản phẩm"
         />

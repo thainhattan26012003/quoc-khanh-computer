@@ -181,10 +181,11 @@ const products: Product[] = [
   { id: 5, sku: 'MZ-V8V500', name: 'SSD Samsung 980 500GB NVMe' },
 ]
 
-function renderCombobox(onPick = vi.fn()) {
+function renderCombobox(onPick = vi.fn(), items: Product[] = products, exact?: (q: string) => Product | undefined) {
   render(
     <Combobox<Product>
-      items={products}
+      exact={exact}
+      items={items}
       keys={['sku', 'name']}
       toLabel={(p) => `${p.sku} ${p.name}`}
       render={(p) => (
@@ -242,6 +243,37 @@ describe('Combobox', () => {
     fireEvent.change(input, { target: { value: 'chuot' } })
     const options = within(screen.getByRole('listbox')).getAllByRole('option')
     expect(options.map((o) => o.textContent)).toEqual([expect.stringContaining('Chuột không dây')])
+  })
+
+  it('có `exact`: gõ đúng SKU thì Enter lấy đúng mã đó dù mã gần giống xếp trên', () => {
+    const near: Product[] = [
+      { id: 10, sku: 'T7-AB-10', name: 'Hàng số 10' },
+      { id: 1, sku: 'T7-AB-1', name: 'Hàng số 1' },
+      { id: 11, sku: 'T7-AB-11', name: 'Hàng số 11' },
+    ]
+    const exact = (q: string) => near.find((p) => p.sku.toLowerCase() === q.toLowerCase())
+    const { input, onPick } = renderCombobox(vi.fn(), near, exact)
+    fireEvent.change(input, { target: { value: 't7-ab-1' } })
+    const options = within(screen.getByRole('listbox')).getAllByRole('option')
+    expect(options[0].textContent).toContain('T7-AB-1 ')
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[0].id)
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onPick).toHaveBeenCalledWith(near[1])
+  })
+
+  it('có `exact`, không khớp đúng: chưa chọn mục nào, Enter không lấy; ↓ chọn rồi Enter mới lấy', () => {
+    const exact = (q: string) => products.find((p) => p.sku === q)
+    const { input, onPick } = renderCombobox(vi.fn(), products, exact)
+    fireEvent.change(input, { target: { value: 'logitech' } })
+    const options = within(screen.getByRole('listbox')).getAllByRole('option')
+    expect(input.getAttribute('aria-activedescendant')).toBeNull()
+    expect(options.every((o) => o.getAttribute('aria-selected') === 'false')).toBe(true)
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onPick).not.toHaveBeenCalled()
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    expect(input.getAttribute('aria-activedescendant')).toBe(options[0].id)
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onPick).toHaveBeenCalledTimes(1)
   })
 
   it('Esc đóng danh sách và xóa chữ', () => {

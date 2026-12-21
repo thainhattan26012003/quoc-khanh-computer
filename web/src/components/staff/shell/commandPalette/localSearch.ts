@@ -47,23 +47,30 @@ function find<T>(index: LocalIndex<T>, q: string, limit: number): Hit<T>[] {
 /** Chỉ mục sản phẩm theo SKU (nặng ký hơn) và tên. */
 export const productIndex = (items: ProductIndexItem[]) => makeIndex(items, (p) => [p.sku, p.name])
 
-let commandIdx: LocalIndex<Command> | null = null
-const commandIndex = () => (commandIdx ??= makeIndex(commands, (c) => [c.label, c.keywords]))
+// Chỉ mục lệnh theo danh sách (danh sách đã lọc quyền giữ nguyên tham chiếu giữa các lần gõ).
+const commandIdx = new WeakMap<readonly Command[], LocalIndex<Command>>()
+function commandIndex(list: readonly Command[]): LocalIndex<Command> {
+  let idx = commandIdx.get(list)
+  if (!idx) commandIdx.set(list, (idx = makeIndex([...list], (c) => [c.label, c.keywords])))
+  return idx
+}
 
 export type LocalGroup =
   { key: 'products'; hits: Hit<ProductIndexItem>[] } | { key: 'commands'; hits: Hit<Command>[] }
 
 /**
- * Sản phẩm (tối đa 6) và lệnh (tối đa 5) khớp `term`; nhóm khớp sát hơn đứng trước (gõ SKU thì sản phẩm trước, gõ tên
+ * Sản phẩm (tối đa 6) và lệnh (tối đa 5, trong `commandList`) khớp `term`; nhóm khớp sát hơn đứng trước (gõ SKU thì sản phẩm trước, gõ tên
  * việc thì lệnh trước); nhóm rỗng bị bỏ. `products` null khi danh mục chưa nạp xong.
  */
 export function searchLocal(
   term: string,
   products: LocalIndex<ProductIndexItem> | null,
+  /** Lệnh được thấy (đã lọc quyền, `commandsFor`); mặc định mọi lệnh. */
+  commandList: readonly Command[] = commands,
 ): LocalGroup[] {
   const groups: (LocalGroup & { best: number })[] = []
   const prod = products ? find(products, term, MAX_PRODUCTS) : []
-  const cmd = find(commandIndex(), term, MAX_COMMANDS)
+  const cmd = find(commandIndex(commandList), term, MAX_COMMANDS)
   if (prod.length) groups.push({ key: 'products', hits: prod, best: prod[0].score })
   if (cmd.length) groups.push({ key: 'commands', hits: cmd, best: cmd[0].score })
   return groups.sort((a, b) => a.best - b.best).map(({ best: _best, ...g }) => g as LocalGroup)

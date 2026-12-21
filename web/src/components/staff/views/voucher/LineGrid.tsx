@@ -17,7 +17,17 @@ export const PAGED_FROM = 200
 export const PAGE_SIZE = 100
 
 export type KkTab = 'all' | 'match' | 'over' | 'under' | 'uncounted'
-export type GridView = { tab: KkTab; query: string; page: number }
+export type GridView = {
+  tab: KkTab
+  query: string
+  page: number
+  /**
+   * Tab Khớp/Thừa/Thiếu: các dòng có mặt lúc chọn tab hoặc gõ ô tìm. Dòng đã hiện thì ở lại tới khi đổi tab hay ô tìm,
+   * kể cả khi số đang gõ đưa nó sang nhóm khác (gõ "1" của "14" không được làm dòng biến mất giữa chừng). Số trên tab
+   * vẫn đếm theo số mới.
+   */
+  pinned?: ReadonlySet<string>
+}
 
 const KK_TABS: { key: KkTab; label: string }[] = [
   { key: 'all', label: 'Tất cả' },
@@ -43,9 +53,16 @@ export function visibleLines(type: VoucherType, lines: readonly EditorLine[], vi
   const tab = type === 'stocktake' ? view.tab : 'all'
   const out: { line: EditorLine; n: number }[] = []
   lines.forEach((line, i) => {
-    if (inTab(tab, line) && matches(line, q)) out.push({ line, n: i + 1 })
+    if ((inTab(tab, line) || (tab !== 'all' && view.pinned?.has(line.key))) && matches(line, q)) out.push({ line, n: i + 1 })
   })
   return out
+}
+
+/** Chọn tab hoặc đổi ô tìm: chốt các dòng đang thuộc tab (xem `GridView.pinned`). Tab Tất cả, Chưa đếm không cần chốt. */
+export function pinView(type: VoucherType, lines: readonly EditorLine[], tab: KkTab, query: string): GridView {
+  const v: GridView = { tab, query, page: 1 }
+  if (type !== 'stocktake' || tab === 'all' || tab === 'uncounted') return v
+  return { ...v, pinned: new Set(visibleLines(type, lines, v).map((r) => r.line.key)) }
 }
 
 export const paged = (total: number, lineCount: number) => lineCount > PAGED_FROM && total > PAGE_SIZE
@@ -138,6 +155,8 @@ type Props = {
   lastCostOf: Map<number, number | null>
   soldOf: Map<number, number> | null
   uncountedList: ProductIndexItem[]
+  /** Danh mục sản phẩm (nguồn của tab Chưa đếm) đã tải chưa. */
+  indexState: 'loading' | 'ready' | 'failed'
   flash: { key: string; n: number } | null
   onFlashed: (key: string) => void
   onChange: (key: string, patch: LinePatch) => void
@@ -150,7 +169,7 @@ type Props = {
 }
 
 /** Lưới dòng của trình soạn: tab kiểm kê, ô tìm trong phiếu, phân trang khi trên 200 dòng. */
-export function LineGrid({ type, lines, view, setView, title, lastCostOf, soldOf, uncountedList, flash, onFlashed, onChange, onRemove, onEnterQty, onEnterCost, onCount, addBox }: Props) {
+export function LineGrid({ type, lines, view, setView, title, lastCostOf, soldOf, uncountedList, indexState, flash, onFlashed, onChange, onRemove, onEnterQty, onEnterCost, onCount, addBox }: Props) {
   const kk = type === 'stocktake'
   const showSearch = kk || lines.length > PAGED_FROM
   const uncountedTab = kk && view.tab === 'uncounted'
@@ -187,7 +206,7 @@ export function LineGrid({ type, lines, view, setView, title, lastCostOf, soldOf
             aria-label="Tìm trong phiếu"
             placeholder="Tìm SKU hoặc tên trong phiếu"
             value={view.query}
-            onChange={(e) => setView({ ...view, query: e.target.value, page: 1 })}
+            onChange={(e) => setView(pinView(type, lines, view.tab, e.target.value))}
           />
           {q && (
             <span role="status">
@@ -205,7 +224,7 @@ export function LineGrid({ type, lines, view, setView, title, lastCostOf, soldOf
               role="tab"
               aria-selected={view.tab === t.key}
               aria-controls={tabsId}
-              onClick={() => setView({ ...view, tab: t.key, page: 1 })}
+              onClick={() => setView(pinView(type, lines, t.key, view.query))}
             >
               {t.label}
               <span className={styles.badge}>{fmtQty(counts[t.key])}</span>
@@ -268,7 +287,15 @@ export function LineGrid({ type, lines, view, setView, title, lastCostOf, soldOf
             {uncountedTab && extra.slice(from, to).map((p) => <UncountedRow key={p.id} p={p} onCount={onCount} />)}
             {uncountedTab && total === 0 && (
               <tr className={styles.emptyRow}>
-                <td colSpan={cols}>{q ? 'Không có mã chưa đếm nào khớp.' : 'Mọi mã có tồn đã nằm trên phiếu.'}</td>
+                <td colSpan={cols}>
+                  {indexState === 'failed'
+                    ? 'Không tải được danh mục sản phẩm. Tải lại trang để xem mã chưa đếm.'
+                    : indexState === 'loading'
+                      ? 'Đang tải danh mục sản phẩm…'
+                      : q
+                        ? 'Không có mã chưa đếm nào khớp.'
+                        : 'Mọi mã có tồn đã nằm trên phiếu.'}
+                </td>
               </tr>
             )}
             {!uncountedTab &&

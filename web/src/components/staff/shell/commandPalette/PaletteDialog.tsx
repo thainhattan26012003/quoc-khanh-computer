@@ -1,27 +1,30 @@
 'use client'
 
 import { MagnifyingGlass, WarningCircle, X } from '@phosphor-icons/react/dist/ssr'
+import { useAuth } from '@payloadcms/ui'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { qty } from '@/components/staff/ui/fmt'
+import { confirmLeave } from '@/lib/staff/unsavedGuard'
 
-import { commands } from '../commands'
+import { commandsFor, type Command } from '../commands'
 import styles from '../CommandPalette.module.css'
 import { productIndex, searchLocal, type IndexState } from './localSearch'
 import { commandOption, productOption, remoteGroups, type Group, type Option } from './options'
 import { useRemoteSearch } from './useRemoteSearch'
 
-const EMPTY_GROUPS: Group[] = [
+/** Chưa gõ gì: danh sách lệnh người dùng được thấy, chia "Làm nhanh" và "Đi tới". */
+const emptyGroups = (list: readonly Command[]): Group[] => [
   {
     key: 'do',
     title: 'Làm nhanh',
-    options: commands.filter((c) => c.id.startsWith('do:')).map(commandOption),
+    options: list.filter((c) => c.id.startsWith('do:')).map(commandOption),
   },
   {
     key: 'go',
     title: 'Đi tới',
-    options: commands.filter((c) => c.id.startsWith('go:')).map(commandOption),
+    options: list.filter((c) => c.id.startsWith('go:')).map(commandOption),
   },
 ]
 
@@ -41,6 +44,9 @@ export function PaletteDialog({
   onClose: () => void
 }) {
   const router = useRouter()
+  const { permissions } = useAuth()
+  // Như menu trái: không hiện lệnh tới màn hình người dùng không được đọc.
+  const allowed = useMemo(() => commandsFor(permissions), [permissions])
   const id = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -68,14 +74,14 @@ export function PaletteDialog({
 
   const term = q.trim()
   const groups = useMemo<Group[]>(() => {
-    if (!term) return EMPTY_GROUPS
-    const local: Group[] = searchLocal(term, products).map((g) =>
+    if (!term) return emptyGroups(allowed)
+    const local: Group[] = searchLocal(term, products, allowed).map((g) =>
       g.key === 'products'
         ? { key: g.key, title: 'Sản phẩm', options: g.hits.map((h) => productOption(h.item)) }
         : { key: g.key, title: 'Lệnh', options: g.hits.map((h) => commandOption(h.item)) },
     )
     return remote.status === 'ok' ? [...local, ...remoteGroups(remote.data)] : local
-  }, [term, products, remote])
+  }, [term, products, remote, allowed])
 
   const flat = useMemo(() => groups.flatMap((g) => g.options), [groups])
   const active = Math.min(act, Math.max(0, flat.length - 1))
@@ -92,9 +98,10 @@ export function PaletteDialog({
   const pick = (o: Option | undefined) => {
     if (!o) return
     onClose()
-    // Tải file (/api/…): trình duyệt tải về, trang đứng yên. Còn lại: chuyển trang trong quản trị.
+    // Tải file (/api/…): trình duyệt tải về, trang đứng yên. Còn lại: chuyển trang trong quản trị, nhưng phiếu đang soạn
+    // có thay đổi chưa lưu thì hỏi trước; ở lại thì trang và dữ liệu giữ nguyên.
     if (o.href.startsWith('/api/')) window.location.assign(o.href)
-    else router.push(o.href)
+    else if (confirmLeave()) router.push(o.href)
   }
 
   // Số thứ tự đầu của từng nhóm trong danh sách phẳng (id của mục và phím ↑ ↓ dùng thứ tự này).

@@ -685,6 +685,24 @@ select.cellIn {
 .history b {
   font-weight: 500;
 }
+/* Trang chọn loại phiếu (loại phiếu thiếu hoặc sai) */
+.typeList {
+  margin: 0;
+  padding: var(--sp-2) 20px;
+  list-style: none;
+}
+.typeList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--c-border);
+  font-size: 14px;
+}
+.typeList li:last-child {
+  border-bottom: 0;
+}
 .struck {
   text-decoration: line-through;
   color: var(--c-muted);
@@ -1022,6 +1040,11 @@ select.cellIn {
   .delBtn {
     width: 44px;
     height: 44px;
+  }
+  .typeList a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }
 

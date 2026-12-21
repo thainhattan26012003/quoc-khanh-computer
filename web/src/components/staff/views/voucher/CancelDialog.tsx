@@ -46,7 +46,7 @@ export function CancelDialog({ open, onClose, id, code, onCancelled }: { open: b
       }
       setError(errorText(body, 'Hủy phiếu không thành công. Thử lại sau.'))
     } catch {
-      setError('Mất kết nối, phiếu chưa được hủy. Thử lại sau.')
+      setError('Mất kết nối, chưa rõ kết quả. Tải lại trang để kiểm tra phiếu đã hủy chưa.')
     } finally {
       running.current = false
       setBusy(false)
@@ -98,6 +98,13 @@ export function DeleteDraftDialog({ open, onClose, id, onDeleted }: { open: bool
   const [busy, setBusy] = useState(false)
   const running = useRef(false)
 
+  // Đóng rồi mở lại: không còn lời báo lỗi của lần trước.
+  const close = () => {
+    if (busy) return
+    setError(null)
+    onClose()
+  }
+
   const confirm = async () => {
     if (running.current) return
     running.current = true
@@ -112,7 +119,7 @@ export function DeleteDraftDialog({ open, onClose, id, onDeleted }: { open: bool
       }
       setError(errorText(body, 'Xóa phiếu không thành công. Thử lại sau.'))
     } catch {
-      setError('Mất kết nối, phiếu chưa được xóa. Thử lại sau.')
+      setError('Mất kết nối, chưa rõ kết quả. Tải lại trang để kiểm tra phiếu đã xóa chưa.')
     }
     running.current = false
     setBusy(false)
@@ -121,12 +128,12 @@ export function DeleteDraftDialog({ open, onClose, id, onDeleted }: { open: bool
   return (
     <Dialog
       open={open}
-      onClose={() => !busy && onClose()}
+      onClose={close}
       tone="danger"
       title="Xóa phiếu nháp này?"
       footer={
         <>
-          <Button onClick={onClose} disabled={busy}>
+          <Button onClick={close} disabled={busy}>
             Giữ phiếu
           </Button>
           <Button variant="danger" busy={busy} onClick={confirm}>

@@ -21,16 +21,22 @@ export type ComboboxProps<T> = {
   /** Tên của ô cho trình đọc màn hình (nhãn ẩn; chữ gợi ý là `placeholder`). */
   label: string
   autoFocus?: boolean
+  /**
+   * Mục khớp đúng chữ đang gõ (vd. đúng SKU). Có hàm này thì: khớp đúng → mục đó đứng đầu và được chọn sẵn, Enter lấy
+   * đúng nó (không lấy mục gần đúng xếp trên); không khớp đúng → chưa mục nào được chọn, Enter chỉ lấy mục đã chọn bằng
+   * ↑ ↓ hoặc rê chuột.
+   */
+  exact?: (q: string) => T | undefined
 }
 
 /**
  * Ô gõ là tìm theo mẫu ARIA combobox (danh sách gợi ý `listbox`): bỏ dấu tiếng Việt, mỗi từ gõ khớp gần đúng ở một
  * trường bất kỳ (fuse.js). ↑ ↓ chọn, Enter lấy, Esc xóa và đóng. Danh sách hiện ngay khi gõ, không có hoạt ảnh.
  */
-export function Combobox<T>({ items, keys, toLabel, render, onPick, placeholder, label, autoFocus }: ComboboxProps<T>) {
+export function Combobox<T>({ items, keys, toLabel, render, onPick, placeholder, label, autoFocus, exact }: ComboboxProps<T>) {
   const id = useId()
   const [q, setQ] = useState('')
-  const [act, setAct] = useState(0)
+  const [act, setAct] = useState(-1)
   const [open, setOpen] = useState(false)
 
   // `keys` thường viết thẳng trong JSX (mảng mới mỗi lần vẽ): chỉ dựng lại chỉ mục khi tên trường thật sự đổi.
@@ -49,22 +55,25 @@ export function Combobox<T>({ items, keys, toLabel, render, onPick, placeholder,
     })
   }, [items, keySig])
 
+  const hit = exact && q.trim() ? exact(q.trim()) : undefined
   const results = useMemo(() => {
     const tokens = stripVietnamese(q).split(' ').filter(Boolean)
     if (!tokens.length) return []
     const fields = keySig.split('\u0001')
     const query = { $and: tokens.map((t) => ({ $or: fields.map((_, i) => ({ [`k${i}`]: t })) })) }
-    return fuse.search(query, { limit: LIMIT }).map((r) => r.item.item)
-  }, [fuse, keySig, q])
+    const found = fuse.search(query, { limit: LIMIT }).map((r) => r.item.item)
+    return hit === undefined ? found : [hit, ...found.filter((t) => t !== hit)].slice(0, LIMIT)
+  }, [fuse, keySig, q, hit])
 
   const expanded = open && q.trim() !== ''
-  const active = Math.min(act, Math.max(0, results.length - 1))
+  // act -1: chưa chọn bằng tay. Chế độ `exact`: chọn sẵn mục khớp đúng (đứng đầu) hoặc không chọn gì.
+  const active = act < 0 ? (exact && hit === undefined ? -1 : 0) : Math.min(act, Math.max(0, results.length - 1))
   const optId = (i: number) => `${id}-opt-${i}`
 
   const pick = (t: T) => {
     onPick(t)
     setQ('')
-    setAct(0)
+    setAct(-1)
     setOpen(false)
   }
 
@@ -82,7 +91,7 @@ export function Combobox<T>({ items, keys, toLabel, render, onPick, placeholder,
         aria-autocomplete="list"
         aria-expanded={expanded}
         aria-controls={`${id}-list`}
-        aria-activedescendant={expanded && results.length ? optId(active) : undefined}
+        aria-activedescendant={expanded && results.length && active >= 0 ? optId(active) : undefined}
         autoComplete="off"
         spellCheck={false}
         enterKeyHint="enter"
@@ -91,7 +100,7 @@ export function Combobox<T>({ items, keys, toLabel, render, onPick, placeholder,
         value={q}
         onChange={(e) => {
           setQ(e.target.value)
-          setAct(0)
+          setAct(-1)
           setOpen(true)
         }}
         onBlur={() => setOpen(false)}
@@ -100,17 +109,17 @@ export function Combobox<T>({ items, keys, toLabel, render, onPick, placeholder,
             if (!results.length) return
             e.preventDefault()
             setOpen(true)
-            const step = e.key === 'ArrowDown' ? 1 : -1
-            setAct((active + step + results.length) % results.length)
+            const n = results.length
+            setAct(active < 0 ? (e.key === 'ArrowDown' ? 0 : n - 1) : (active + (e.key === 'ArrowDown' ? 1 : -1) + n) % n)
           } else if (e.key === 'Enter') {
-            if (!expanded || !results.length) return
+            if (!expanded || !results.length || active < 0) return
             e.preventDefault()
             pick(results[active])
           } else if (e.key === 'Escape') {
             if (!q) return
             e.preventDefault()
             setQ('')
-            setAct(0)
+            setAct(-1)
             setOpen(false)
           }
         }}

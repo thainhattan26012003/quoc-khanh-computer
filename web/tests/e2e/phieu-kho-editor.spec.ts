@@ -238,6 +238,119 @@ test('kiểm kê: chênh lệch, tab đếm, mã chưa đếm thành dòng phi�
   await expect(dlg).toBeHidden()
 })
 
+test('kiểm kê, tab Khớp: gõ 14 trên mã tồn 15 giữ đủ số và dòng ở lại tới khi đổi tab', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await adminLogin(page)
+  const a = await newProduct(page)
+  await stockUp(page, a.id, 15, 50000)
+
+  await open(page, '/admin/kho/phieu/moi?type=stocktake')
+  await addBySku(page, a.sku)
+  const count = page.getByRole('textbox', { name: 'Thực đếm dòng 1' })
+  await count.fill('15')
+  const tabs = page.getByRole('tablist', { name: 'Lọc dòng kiểm kê' })
+  await tabs.getByRole('tab', { name: /^Khớp/ }).click()
+  await expect(lineRows(page)).toHaveCount(1)
+
+  // Đếm lại: chọn hết rồi gõ từng chữ số như người dùng. Sau "1" dòng đã lệch nhóm nhưng phải còn trên lưới.
+  await count.focus()
+  await page.keyboard.press('Control+a')
+  await page.keyboard.type('1')
+  await expect(count).toBeFocused()
+  await page.keyboard.type('4')
+  await expect(count).toHaveValue('14')
+  await expect(count).toBeFocused()
+  await expect(lineRows(page)).toHaveCount(1)
+  await expect(lineRows(page).first().getByTestId('diff')).toHaveText('−1')
+  // Số trên tab đếm theo số mới.
+  await expect(tabs.getByRole('tab', { name: /^Khớp/ })).toHaveText(/Khớp\s*0/)
+  await expect(tabs.getByRole('tab', { name: /^Thiếu/ })).toHaveText(/Thiếu\s*1/)
+
+  // Đổi tab thì lọc lại theo số mới.
+  await tabs.getByRole('tab', { name: /^Thiếu/ }).click()
+  await expect(lineRows(page)).toHaveCount(1)
+  await tabs.getByRole('tab', { name: /^Khớp/ }).click()
+  await expect(lineRows(page)).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Lưu nháp' }).click()
+  await page.waitForURL(/\/admin\/kho\/phieu\/\d+$/)
+  const id = Number(page.url().match(/(\d+)$/)![1])
+  const saved = await getJson<{ lines: { qty: number }[] }>(page, `/api/inventory-vouchers/${id}?depth=0`)
+  expect(saved.lines.map((l) => l.qty)).toEqual([14])
+})
+
+const UNSAVED = 'Phiếu có thay đổi chưa lưu. Rời trang và bỏ các thay đổi này?'
+
+test('có thay đổi chưa lưu: chọn trong bảng lệnh Ctrl+K thì hỏi; ở lại giữ dữ liệu, đồng ý thì đi', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await adminLogin(page)
+  const p = await newProduct(page)
+  await open(page, '/admin/kho/phieu/moi?type=write_off')
+  await addBySku(page, p.sku)
+  await expect(lineRows(page)).toHaveCount(1)
+
+  const palette = page.getByRole('dialog', { name: 'Bảng lệnh' })
+  const pickLedger = async () => {
+    await page.keyboard.press('Control+k')
+    await expect(palette).toBeVisible()
+    await palette.getByRole('combobox').fill('Sổ kho')
+    await palette.getByRole('option').filter({ hasText: 'Sổ kho' }).first().click()
+  }
+
+  // Ở lại: trang và dòng phiếu giữ nguyên.
+  const asked: string[] = []
+  page.once('dialog', (d) => {
+    asked.push(d.message())
+    void d.dismiss()
+  })
+  await pickLedger()
+  await expect.poll(() => asked).toEqual([UNSAVED])
+  await expect(palette).toBeHidden()
+  await expect(page).toHaveURL(/\/admin\/kho\/phieu\/moi\?type=write_off$/)
+  await expect(lineRows(page)).toHaveCount(1)
+  await expect(lineRows(page).first()).toContainText(p.sku)
+
+  // Đồng ý: tới Sổ kho; Back một lần là về trình soạn (không có mục lịch sử thừa).
+  page.once('dialog', (d) => void d.accept())
+  await pickLedger()
+  await expect(page).toHaveURL(/\/admin\/kho\/so-kho$/)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/admin\/kho\/phieu\/moi\?type=write_off$/)
+})
+
+test('có thay đổi chưa lưu: bấm Back trong quản trị thì hỏi; ở lại giữ dữ liệu, đồng ý thì về trang trước', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await adminLogin(page)
+  const p = await newProduct(page)
+  // Vào trình soạn bằng menu "Tạo phiếu" (điều hướng trong trang, như người dùng): Back là lượt lùi trong cùng tài liệu.
+  await page.goto('/admin/kho/phieu')
+  await page.getByRole('button', { name: 'Tạo phiếu' }).click()
+  await page.getByRole('menu', { name: 'Tạo phiếu' }).getByRole('menuitem', { name: /Xuất hủy/ }).click()
+  await page.waitForURL(/\/admin\/kho\/phieu\/moi\?type=write_off$/)
+  await expect(page.locator('[data-voucher-doc]')).toBeVisible()
+  await addBySku(page, p.sku)
+  await expect(lineRows(page)).toHaveCount(1)
+
+  // Ở lại: lượt lùi bị hủy, URL và dòng phiếu giữ nguyên.
+  const asked: string[] = []
+  page.once('dialog', (d) => {
+    asked.push(d.message())
+    void d.dismiss()
+  })
+  void page.goBack().catch(() => {})
+  await expect.poll(() => asked).toEqual([UNSAVED])
+  await expect(page).toHaveURL(/\/admin\/kho\/phieu\/moi\?type=write_off$/)
+  await expect(lineRows(page)).toHaveCount(1)
+  await expect(lineRows(page).first()).toContainText(p.sku)
+
+  // Đồng ý: về danh sách phiếu.
+  page.once('dialog', (d) => void d.accept())
+  await page.goBack()
+  await expect(page).toHaveURL(/\/admin\/kho\/phieu$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Phiếu kho' })).toBeVisible()
+})
+
 test('chưa có dòng nào: Lưu nháp mờ và nói lý do', async ({ page }) => {
   await adminLogin(page)
   await open(page, '/admin/kho/phieu/moi?type=write_off')

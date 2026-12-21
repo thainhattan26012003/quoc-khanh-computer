@@ -30,7 +30,8 @@ const isHeader = (cells: string[]) => {
 }
 
 /**
- * Mỗi dòng: SKU, số lượng, [đơn giá]. Bỏ dòng trống và dòng tiêu đề (ô đầu có chữ "SKU" hoặc là "Mã hàng").
+ * Mỗi dòng: SKU, số lượng, [đơn giá]. Bỏ dòng trống và dòng tiêu đề (ô đầu có chữ "SKU" hoặc là "Mã hàng", và không phải
+ * một SKU trong danh mục).
  * Số dòng trong lỗi là số dòng của văn bản dán (tính cả dòng trống và tiêu đề), như người dùng thấy trong Excel.
  * Thứ tự kiểm một dòng: SKU có trong danh mục → số lượng → đơn giá (loại cần giá) → SKU đã có ở dòng trước.
  */
@@ -55,7 +56,8 @@ export function parsePastedLines(
   text.split(/\r?\n/).forEach((line, i) => {
     const row = i + 1
     const cells = cellsOf(line)
-    if (cells.every((c) => c === '') || isHeader(cells)) return
+    // SKU có chữ "sku" (vd. SKU-001) mà nằm trong danh mục là dòng hàng thật, không phải tiêu đề.
+    if (cells.every((c) => c === '') || (isHeader(cells) && !find(cells[0]))) return
     const fail = (message: string) => errors.push({ row, message })
 
     const [sku = '', qtyRaw = '', costRaw = ''] = cells

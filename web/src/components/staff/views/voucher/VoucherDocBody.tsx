@@ -12,6 +12,7 @@ import { cleanText } from '@/lib/staff/params'
 import type { StaffCtx } from '@/lib/staff/view'
 import { loadVoucherDoc } from '@/lib/staff/voucherDoc'
 
+import { VOUCHER_TYPE_HELP } from './typeHelp'
 import { VoucherEditor } from './VoucherEditor'
 import styles from './VoucherEditor.module.css'
 
@@ -36,15 +37,6 @@ export function parseProductIds(raw: string | undefined): number[] {
   return out
 }
 
-const TYPE_HINT: Record<VoucherType, string> = {
-  opening: 'số lượng và giá vốn lúc bắt đầu dùng kho',
-  purchase: 'hàng về từ nhà cung cấp, có hóa đơn',
-  purchase_return: 'trả lại hàng đã nhập cho nhà cung cấp',
-  customer_return: 'khách trả lại hàng của một đơn',
-  write_off: 'hàng hỏng, mất, không bán được',
-  stocktake: 'đặt tồn theo số đếm thực tế',
-}
-
 /**
  * Thân màn hình phiếu kho (dưới Suspense của VoucherDocView): đọc phiếu và thuế suất mặc định rồi giao cho trình soạn.
  * Tham số lạ (id sai dạng, loại phiếu lạ, `products` bẩn) không bao giờ gây lỗi 500.
@@ -62,13 +54,13 @@ export async function VoucherDocBody({ ctx, req }: { ctx: StaffCtx; req: Payload
           <PageHeader title="Tạo phiếu kho" crumbs={[{ label: 'Phiếu kho', href: '/admin/kho/phieu' }]} />
           {ctx.sp.type !== undefined && <Notice tone="warn">Loại phiếu không hợp lệ. Chọn một loại dưới đây.</Notice>}
           <section className={styles.panel} aria-label="Loại phiếu">
-            <ul className={styles.history} style={{ padding: '8px 20px' }}>
+            <ul className={styles.typeList}>
               {(Object.keys(VOUCHER_TYPES) as VoucherType[]).map((t) => (
                 <li key={t}>
-                  <Link href={`/admin/kho/phieu/moi?type=${t}`} aria-label={`${VOUCHER_TYPES[t].label}: ${TYPE_HINT[t]}`}>
+                  <Link href={`/admin/kho/phieu/moi?type=${t}`} aria-label={`${VOUCHER_TYPES[t].label}: ${VOUCHER_TYPE_HELP[t]}`}>
                     <VoucherTypeChip type={t} />
                   </Link>
-                  <span className={styles.muted}>{TYPE_HINT[t]}</span>
+                  <span className={styles.muted}>{VOUCHER_TYPE_HELP[t]}</span>
                 </li>
               ))}
             </ul>

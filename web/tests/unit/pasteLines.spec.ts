@@ -91,4 +91,15 @@ describe('parsePastedLines: dòng tiêu đề', () => {
     const r = parsePastedLines('Mã hàng hóa\t2', 'write_off', index)
     expect(r.errors).toEqual([{ row: 1, message: 'Không tìm thấy SKU Mã hàng hóa' }])
   })
+
+  it('SKU có chữ "sku" nằm trong danh mục là dòng hàng thật, không phải tiêu đề', () => {
+    const idx = [...index, item(3, 'SKU-001', 'Cáp HDMI'), item(4, 'sku-002', 'Cáp DP')]
+    const r = parsePastedLines('SKU\tSL\nSKU-001\t4\nSKU-002\t1\nG304-BK\t2', 'write_off', idx)
+    expect(r.errors).toEqual([])
+    expect(r.lines.map((l) => [l.sku, l.qty])).toEqual([
+      ['SKU-001', 4],
+      ['sku-002', 1],
+      ['G304-BK', 2],
+    ])
+  })
 })

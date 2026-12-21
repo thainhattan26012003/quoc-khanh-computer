@@ -20,6 +20,7 @@ import {
   type EditorLine,
   type EditorState,
 } from '@/components/staff/views/voucher/editorState'
+import { pinView, visibleLines } from '@/components/staff/views/voucher/LineGrid'
 import type { ProductIndexItem } from '@/lib/staff/productIndex'
 import type { VoucherDoc } from '@/lib/staff/voucherDoc'
 
@@ -236,5 +237,29 @@ describe('voucherTitle, errorText', () => {
     expect(errorText({ errors: [{ message: 'Bạn không có quyền.' }] }, 'x')).toBe('Bạn không có quyền.')
     expect(errorText({ error: 'unauthorized' }, 'Lưu không được')).toBe('Lưu không được')
     expect(errorText(null, 'Lưu không được')).toBe('Lưu không được')
+  })
+})
+
+describe('lưới kiểm kê: dòng đã hiện trong tab Khớp/Thừa/Thiếu không biến mất khi đang gõ', () => {
+  const kk = [line({ key: 'a', productId: 1, sku: 'A', stockQty: 15, qty: 15 }), line({ key: 'b', productId: 2, sku: 'B', stockQty: 5, qty: 3 })]
+
+  it('chọn tab Khớp: chốt dòng khớp; gõ "1" (lệch) dòng vẫn hiện; đổi tab thì lọc theo số mới', () => {
+    const view = pinView('stocktake', kk, 'match', '')
+    expect(visibleLines('stocktake', kk, view).map((r) => r.line.key)).toEqual(['a'])
+    const typing = kk.map((l) => (l.key === 'a' ? { ...l, qty: 1 } : l))
+    expect(visibleLines('stocktake', typing, view).map((r) => r.line.key)).toEqual(['a'])
+    expect(visibleLines('stocktake', typing, pinView('stocktake', typing, 'match', '')).map((r) => r.line.key)).toEqual([])
+    expect(visibleLines('stocktake', typing, pinView('stocktake', typing, 'under', '')).map((r) => r.line.key)).toEqual(['a', 'b'])
+  })
+
+  it('xóa trắng số đếm: dòng đã chốt vẫn hiện (không có số thì vốn không thuộc tab nào)', () => {
+    const view = pinView('stocktake', kk, 'under', '')
+    const cleared = kk.map((l) => (l.key === 'b' ? { ...l, qty: null } : l))
+    expect(visibleLines('stocktake', cleared, view).map((r) => r.line.key)).toEqual(['b'])
+  })
+
+  it('tab Tất cả và loại phiếu khác không chốt', () => {
+    expect(pinView('stocktake', kk, 'all', '').pinned).toBeUndefined()
+    expect(pinView('purchase', kk, 'match', '').pinned).toBeUndefined()
   })
 })

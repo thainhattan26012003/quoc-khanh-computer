@@ -2,7 +2,8 @@
 
 import { Printer, Trash } from '@phosphor-icons/react/dist/ssr'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 import { Button } from '@/components/staff/ui/Button'
 import { dmy, qty } from '@/components/staff/ui/fmt'
@@ -11,6 +12,7 @@ import { PageHeader } from '@/components/staff/ui/PageHeader'
 import { VOUCHER_TYPES, type VoucherType } from '@/lib/inventory/voucherTypes'
 import type { PastedLine } from '@/lib/staff/pasteLines'
 import type { ProductIndexItem } from '@/lib/staff/productIndex'
+import { confirmLeave, registerUnsaved, UNSAVED_MESSAGE } from '@/lib/staff/unsavedGuard'
 import type { VoucherDoc } from '@/lib/staff/voucherDoc'
 
 import { AddLineBox } from './AddLineBox'
@@ -63,6 +65,10 @@ export type VoucherEditorProps = {
 }
 
 type Money = { amount: number; vatAmount: number; total: number }
+
+/** Phần Navigation API dùng ở đây (chưa có trong lib.dom của TypeScript). */
+type NavigationLike = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>
+type NavigateEventLike = Event & { navigationType: 'push' | 'replace' | 'reload' | 'traverse' }
 
 const hm = (d: Date) => d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })
 
@@ -220,11 +226,35 @@ function DraftEditor({ doc, type, today, defaultVat, prefillIds, copied }: Omit<
     say(fresh.length ? `Đã lấy ${qty(fresh.length)} dòng từ phiếu gốc. Điền số lượng trả.` : 'Các mã của phiếu gốc đã có trên phiếu.')
   }
 
+  // Rời trang khi chưa lưu: hỏi lại khi tải lại, đóng tab, bấm liên kết, chọn trong bảng lệnh Ctrl+K (sổ đăng ký
+  // unsavedGuard), bấm Back/Forward trong quản trị (Navigation API, xem effect dưới).
+  const dirtyRef = useRef(s.dirty)
+  useEffect(() => {
+    dirtyRef.current = s.dirty
+  })
+  useEffect(
+    () =>
+      registerUnsaved({
+        dirty: () => dirtyRef.current && !skipGuard.current,
+        release: () => {
+          skipGuard.current = true
+        },
+      }),
+    [],
+  )
+
   /** Lưu bị từ chối: hỏi lại trạng thái phiếu để nói đúng nguyên nhân. Dữ liệu trên màn hình giữ nguyên. */
   const explainFailure = async (status: number, body: unknown) => {
-    if (status === 401) {
-      setError({ text: 'Phiên đăng nhập đã hết. Đăng nhập lại ở tab khác rồi bấm Lưu nháp lần nữa.' })
-      return
+    // REST của Payload trả 403 (không phải 401) khi đã đăng xuất: hỏi lại người đang đăng nhập để phân biệt với
+    // không có quyền thật.
+    if (status === 401 || status === 403) {
+      const me = await fetch('/api/users/me', { credentials: 'include', cache: 'no-store' })
+        .then(async (r) => (r.ok ? ((await r.json()) as { user?: unknown }) : { user: null }))
+        .catch(() => undefined)
+      if (me && !me.user) {
+        setError({ text: 'Phiên đăng nhập đã hết. Đăng nhập lại ở tab khác rồi bấm Lưu nháp lần nữa.' })
+        return
+      }
     }
     if (id != null) {
       try {
@@ -298,15 +328,21 @@ function DraftEditor({ doc, type, today, defaultVat, prefillIds, copied }: Omit<
   }
 
   // Phím tắt: Ctrl+S lưu nháp (không mở hộp lưu trang), F3 về ô thêm sản phẩm, F4 tới nhà cung cấp.
+  // Cập nhật trong layout effect: Ctrl+S dưới đây đọc bản `save` của lần vẽ vừa xong ngay trong cùng sự kiện.
   const saveRef = useRef(save)
-  useEffect(() => {
+  useLayoutEffect(() => {
     saveRef.current = save
   })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const ctrlS = (e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's'
+      // Ctrl+S không bao giờ mở hộp "Lưu trang" của trình duyệt, kể cả khi đang mở hộp thoại (lúc đó chỉ không lưu).
+      if (ctrlS) e.preventDefault()
       if (document.querySelector('dialog[open]')) return
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
-        e.preventDefault()
+      if (ctrlS) {
+        // Ô "Chưa đếm" chỉ ghi số khi rời ô: rời ô trước (vẽ lại ngay) để số vừa gõ có trong lần lưu này.
+        const el = document.activeElement
+        if (el instanceof HTMLInputElement && el.dataset.uncounted !== undefined) flushSync(() => el.blur())
         void saveRef.current()
       } else if (e.key === 'F3') {
         e.preventDefault()
@@ -323,9 +359,20 @@ function DraftEditor({ doc, type, today, defaultVat, prefillIds, copied }: Omit<
     return () => document.removeEventListener('keydown', onKey)
   }, [focusAdd])
 
-  // Rời trang khi chưa lưu: hỏi lại (tải lại, đóng tab, bấm liên kết trong quản trị).
+  // Tải lại, đóng tab, bấm liên kết, Back/Forward khi còn thay đổi chưa lưu.
   useEffect(() => {
     if (!s.dirty) return
+    // Back/Forward giữa các trang quản trị là điều hướng trong trang (Next đổi màn hình, không có beforeunload): chặn
+    // bằng sự kiện `navigate` của Navigation API, hủy được với lượt lùi/tới trong cùng tài liệu. Trình duyệt chưa có
+    // API này, hoặc lượt sang tài liệu khác (beforeunload lo), thì bỏ qua.
+    const nav = (window as { navigation?: NavigationLike }).navigation
+    const traverse = (e: Event) => {
+      const n = e as NavigateEventLike
+      if (skipGuard.current || n.navigationType !== 'traverse' || !n.cancelable) return
+      if (window.confirm(UNSAVED_MESSAGE)) skipGuard.current = true
+      else n.preventDefault()
+    }
+    nav?.addEventListener('navigate', traverse)
     const before = (e: BeforeUnloadEvent) => {
       if (skipGuard.current) return
       e.preventDefault()
@@ -337,7 +384,7 @@ function DraftEditor({ doc, type, today, defaultVat, prefillIds, copied }: Omit<
       if (!a || a.target === '_blank' || a.hasAttribute('download')) return
       const url = new URL(a.href, location.href)
       if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search)) return
-      if (!window.confirm('Phiếu có thay đổi chưa lưu. Rời trang và bỏ các thay đổi này?')) {
+      if (!confirmLeave()) {
         e.preventDefault()
         e.stopPropagation()
       }
@@ -345,6 +392,7 @@ function DraftEditor({ doc, type, today, defaultVat, prefillIds, copied }: Omit<
     addEventListener('beforeunload', before)
     document.addEventListener('click', click, true)
     return () => {
+      nav?.removeEventListener('navigate', traverse)
       removeEventListener('beforeunload', before)
       document.removeEventListener('click', click, true)
     }
@@ -380,7 +428,16 @@ function DraftEditor({ doc, type, today, defaultVat, prefillIds, copied }: Omit<
   const summary = barSummary(s.type, s.lines, money)
   const saveState = saving ? 'Đang lưu…' : s.dirty ? (id ? 'Có thay đổi chưa lưu' : 'Chưa lưu') : savedAt ? `Đã lưu lúc ${savedAt}` : 'Đã lưu'
   const saveDisabled = !cs.ok || saving || (!s.dirty && id != null)
-  const warnings = dialog === 'post' && index ? postWarnings(s, index) : []
+  const indexState = index ? 'ready' : indexFailed ? 'failed' : 'loading'
+  // Kiểm kê mà chưa có danh mục: không im lặng bỏ lời nhắc mã chưa đếm.
+  const warnings =
+    dialog !== 'post'
+      ? []
+      : index
+        ? postWarnings(s, index)
+        : s.type === 'stocktake'
+          ? [indexFailed ? 'Không tải được danh mục sản phẩm nên chưa biết còn mã có tồn nào chưa đếm.' : 'Đang tải danh mục sản phẩm, chưa biết còn mã có tồn nào chưa đếm.']
+          : []
 
   return (
     <div className={styles.doc} data-voucher-doc>
@@ -444,6 +501,7 @@ function DraftEditor({ doc, type, today, defaultVat, prefillIds, copied }: Omit<
         onChange={(patch) => setS((cur) => setFields(cur, patch))}
         onOrderLines={onOrderLines}
         onSourceLines={onSourceLines}
+        index={indexState}
       />
 
       <LineGrid
@@ -455,6 +513,7 @@ function DraftEditor({ doc, type, today, defaultVat, prefillIds, copied }: Omit<
         lastCostOf={lastCostOf}
         soldOf={soldOf}
         uncountedList={uncountedList}
+        indexState={indexState}
         flash={flash}
         onFlashed={onFlashed}
         onChange={onChange}

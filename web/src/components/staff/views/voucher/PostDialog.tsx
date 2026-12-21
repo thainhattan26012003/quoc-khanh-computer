@@ -98,7 +98,8 @@ export function PostDialog({
       }
       setError(errorText(body, 'Ghi sổ không thành công. Thử lại sau.'))
     } catch {
-      setError('Mất kết nối, phiếu chưa được ghi sổ. Thử lại sau.')
+      // Yêu cầu có thể đã tới server: không khẳng định là chưa ghi sổ.
+      setError('Mất kết nối, chưa rõ kết quả. Tải lại trang để kiểm tra phiếu đã ghi sổ chưa.')
     }
     posting.current = false
     setBusy(false)
