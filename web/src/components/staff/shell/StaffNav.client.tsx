@@ -103,13 +103,26 @@ function useIsDrawer(): boolean {
   return drawer
 }
 
-/** Nút mở menu của Payload (thanh trên điện thoại, hoặc nút cạnh menu ở 769–1023px): trả tiêu điểm về đó khi đóng. */
-function focusNavToggler() {
+/** Phần tử đang thật sự hiện trên màn hình (có kích thước, không ẩn bằng visibility/opacity). */
+const onScreen = (el: HTMLElement) => {
+  const r = el.getBoundingClientRect()
+  return el.isConnected && r.width > 0 && r.height > 0 && el.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+}
+
+/**
+ * Nút mở menu của Payload (thanh trên điện thoại, hoặc nút cạnh menu ở 769–1023px): trả tiêu điểm về đó khi đóng.
+ * Ưu tiên đúng nút đã mở ngăn kéo (`opener`); không còn thì nút mở menu đầu tiên đang hiện.
+ */
+function focusNavToggler(opener: HTMLElement | null) {
+  if (opener && opener.matches('.nav-toggler') && onScreen(opener)) {
+    opener.focus()
+    return
+  }
   const togglers = document.querySelectorAll<HTMLElement>(
     '.app-header__mobile-nav-toggler, .template-default__nav-toggler',
   )
   for (const t of togglers) {
-    if (t.offsetParent !== null) {
+    if (onScreen(t)) {
       t.focus()
       return
     }
@@ -154,11 +167,17 @@ export function StaffNavClient({
   const firstLink = useRef<HTMLAnchorElement>(null)
   const asideRef = useRef<HTMLElement>(null)
   const scrimRef = useRef<HTMLDivElement>(null)
+  const refocusToggler = useRef(false)
+  /** Nút đã mở ngăn kéo (tiêu điểm lúc mở), để Esc/"Đóng menu" trả tiêu điểm về đúng nút đó. */
+  const opener = useRef<HTMLElement | null>(null)
   // Trước khi hydrate, Payload chưa đọc xong trạng thái menu: ngăn kéo luôn đóng để không nháy mở trên điện thoại.
   const open = drawer && hydrated && navOpen
 
   useEffect(() => {
-    if (open) firstLink.current?.focus()
+    if (!open) return
+    const el = document.activeElement
+    opener.current = el instanceof HTMLElement ? (el.closest<HTMLElement>('.nav-toggler') ?? null) : null
+    firstLink.current?.focus()
   }, [open])
 
   // Ngăn kéo mở: phần trang phía sau thành `inert` (Tab không đi ra sau nền mờ, trình đọc màn hình chỉ thấy menu).
@@ -175,15 +194,23 @@ export function StaffNavClient({
         locked.push(sib)
       }
     }
-    return () => locked.forEach((sib) => sib.removeAttribute('inert'))
+    return () => {
+      locked.forEach((sib) => sib.removeAttribute('inert'))
+      // Đóng bằng Esc hoặc nút "Đóng menu": trả tiêu điểm về nút mở menu. Chỉ làm được khi nút đó hết inert, nên đợi
+      // qua lượt vẽ kế (sau khi mọi effect của lần đóng, kể cả của Payload, đã chạy).
+      if (refocusToggler.current) {
+        refocusToggler.current = false
+        requestAnimationFrame(() => focusNavToggler(opener.current))
+      }
+    }
   }, [open])
 
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        refocusToggler.current = true
         setNavOpen(false)
-        focusNavToggler()
       }
     }
     document.addEventListener('keydown', onKey)
@@ -224,8 +251,8 @@ export function StaffNavClient({
                 type="button"
                 className={styles.close}
                 onClick={() => {
+                  refocusToggler.current = true
                   setNavOpen(false)
-                  focusNavToggler()
                 }}
                 aria-label="Đóng menu"
               >

@@ -248,8 +248,9 @@ function DraftEditor({ doc, type, today, defaultVat, prefillIds, copied }: Omit<
     // REST của Payload trả 403 (không phải 401) khi đã đăng xuất: hỏi lại người đang đăng nhập để phân biệt với
     // không có quyền thật.
     if (status === 401 || status === 403) {
+      // Chỉ 200 với user rỗng mới là hết phiên; lỗi khác (5xx, mất mạng) thì rơi xuống lời báo thường.
       const me = await fetch('/api/users/me', { credentials: 'include', cache: 'no-store' })
-        .then(async (r) => (r.ok ? ((await r.json()) as { user?: unknown }) : { user: null }))
+        .then(async (r) => (r.ok ? ((await r.json()) as { user?: unknown } | null) : undefined))
         .catch(() => undefined)
       if (me && !me.user) {
         setError({ text: 'Phiên đăng nhập đã hết. Đăng nhập lại ở tab khác rồi bấm Lưu nháp lần nữa.' })

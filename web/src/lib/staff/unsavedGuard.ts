@@ -21,10 +21,20 @@ export function registerUnsaved(guard: UnsavedGuard): () => void {
 }
 
 /**
- * Trước khi tự chuyển trang: không có gì chưa lưu thì `true` (đi luôn, không hỏi); có thì hỏi. Đồng ý thì các nơi
- * đăng ký thôi chặn rồi trả `true`; không đồng ý thì `false`, trang đứng yên và dữ liệu giữ nguyên.
+ * Trước khi tự chuyển trang tới `to`: không có gì chưa lưu, hoặc `to` chính là trang đang mở (cùng đường dẫn và tham
+ * số), thì `true` mà không hỏi và vẫn giữ chặn; có thì hỏi. Đồng ý thì các nơi đăng ký thôi chặn rồi trả `true`; không
+ * đồng ý thì `false`, trang đứng yên và dữ liệu giữ nguyên.
  */
-export function confirmLeave(ask: (message: string) => boolean = (m) => window.confirm(m)): boolean {
+export function confirmLeave(
+  to?: string,
+  ask: (message: string) => boolean = (m) => window.confirm(m),
+  here: () => string = () => window.location.href,
+): boolean {
+  if (to !== undefined) {
+    const cur = new URL(here())
+    const next = new URL(to, cur)
+    if (next.origin === cur.origin && next.pathname === cur.pathname && next.search === cur.search) return true
+  }
   const dirty = [...guards].filter((g) => g.dirty())
   if (!dirty.length) return true
   if (!ask(UNSAVED_MESSAGE)) return false

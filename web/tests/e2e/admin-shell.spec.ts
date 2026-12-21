@@ -190,6 +190,13 @@ test('điện thoại 390px: mở menu bằng nút, bấm một mục thì menu 
   await expect(page).toHaveURL(/\/admin\/kho\/ton-kho$/)
   await expect(nav).toBeHidden()
   await expect.poll(behindLocked).toBe(false)
+  // Esc đóng ngăn kéo: tiêu điểm về nút mở menu (không rơi xuống body).
+  const toggler = page.getByRole('button', { name: /mở menu/i }).filter({ visible: true })
+  await toggler.click()
+  await expect(nav).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(nav).toBeHidden()
+  await expect(toggler).toBeFocused()
   await expect(page.getByRole('heading', { level: 1, name: 'Tồn kho' })).toBeVisible()
   // Trang không cuộn ngang.
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)

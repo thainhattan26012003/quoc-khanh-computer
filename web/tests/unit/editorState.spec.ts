@@ -20,7 +20,7 @@ import {
   type EditorLine,
   type EditorState,
 } from '@/components/staff/views/voucher/editorState'
-import { pinView, visibleLines } from '@/components/staff/views/voucher/LineGrid'
+import { pinRow, pinView, visibleLines } from '@/components/staff/views/voucher/LineGrid'
 import type { ProductIndexItem } from '@/lib/staff/productIndex'
 import type { VoucherDoc } from '@/lib/staff/voucherDoc'
 
@@ -256,6 +256,21 @@ describe('lưới kiểm kê: dòng đã hiện trong tab Khớp/Thừa/Thiếu 
     const view = pinView('stocktake', kk, 'under', '')
     const cleared = kk.map((l) => (l.key === 'b' ? { ...l, qty: null } : l))
     expect(visibleLines('stocktake', cleared, view).map((r) => r.line.key)).toEqual(['b'])
+  })
+
+  it('dòng dán vào sau lúc chốt (vào tab Khớp): bấm vào ô thì chốt thêm, gõ số lệch vẫn hiện', () => {
+    const view = pinView('stocktake', kk, 'match', '')
+    // Dán từ Excel: mã C có số đếm bằng tồn, vào tab Khớp nhưng chưa có trong phần đã chốt.
+    const pasted = [...kk, line({ key: 'c', productId: 3, sku: 'C', stockQty: 8, qty: 8 })]
+    expect(visibleLines('stocktake', pasted, view).map((r) => r.line.key)).toEqual(['a', 'c'])
+    const focused = pinRow(view, 'c')
+    const typing = pasted.map((l) => (l.key === 'c' ? { ...l, qty: 1 } : l))
+    expect(visibleLines('stocktake', typing, view).map((r) => r.line.key)).toEqual(['a'])
+    expect(visibleLines('stocktake', typing, focused).map((r) => r.line.key)).toEqual(['a', 'c'])
+    // Đã chốt rồi, hoặc tab không chốt: giữ nguyên view.
+    expect(pinRow(focused, 'c')).toBe(focused)
+    const all = pinView('stocktake', kk, 'all', '')
+    expect(pinRow(all, 'c')).toBe(all)
   })
 
   it('tab Tất cả và loại phiếu khác không chốt', () => {

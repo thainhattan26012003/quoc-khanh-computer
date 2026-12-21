@@ -65,6 +65,15 @@ export function pinView(type: VoucherType, lines: readonly EditorLine[], tab: Kk
   return { ...v, pinned: new Set(visibleLines(type, lines, v).map((r) => r.line.key)) }
 }
 
+/**
+ * Dòng vào tab sau lúc chốt (dán từ Excel, gõ lại mã đã có thì cộng 1) rồi được bấm vào ô: chốt thêm dòng đó, để gõ số
+ * đưa nó sang nhóm khác cũng không làm dòng biến mất. Giữ tới khi đổi tab hoặc ô tìm.
+ */
+export function pinRow(view: GridView, key: string): GridView {
+  if (!view.pinned || view.pinned.has(key)) return view
+  return { ...view, pinned: new Set([...view.pinned, key]) }
+}
+
 export const paged = (total: number, lineCount: number) => lineCount > PAGED_FROM && total > PAGE_SIZE
 
 /** Phân trang trong khung (không đổi URL: phiếu đang soạn không được mất). */
@@ -278,7 +287,15 @@ export function LineGrid({ type, lines, view, setView, title, lastCostOf, soldOf
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody
+            onFocus={(e) => {
+              const key = (e.target as HTMLElement).closest('tr[data-line]')?.getAttribute('data-line')
+              if (key) {
+                const next = pinRow(view, key)
+                if (next !== view) setView(next)
+              }
+            }}
+          >
             {uncountedTab && (
               <tr className={styles.noteRow}>
                 <td colSpan={cols}>Mã có tồn nhưng chưa nằm trên phiếu. Gõ số đếm rồi Enter là mã đó thành một dòng phiếu; để trống thì tồn giữ nguyên khi ghi sổ.</td>

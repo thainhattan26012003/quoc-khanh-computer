@@ -101,7 +101,7 @@ export function PaletteDialog({
     // Tải file (/api/…): trình duyệt tải về, trang đứng yên. Còn lại: chuyển trang trong quản trị, nhưng phiếu đang soạn
     // có thay đổi chưa lưu thì hỏi trước; ở lại thì trang và dữ liệu giữ nguyên.
     if (o.href.startsWith('/api/')) window.location.assign(o.href)
-    else if (confirmLeave()) router.push(o.href)
+    else if (confirmLeave(o.href)) router.push(o.href)
   }
 
   // Số thứ tự đầu của từng nhóm trong danh sách phẳng (id của mục và phím ↑ ↓ dùng thứ tự này).
