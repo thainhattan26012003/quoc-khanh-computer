@@ -1137,3 +1137,10 @@ Cập nhật sau mỗi task. Nhánh `quan-tri`, worktree `P:\ba-qt`. Sổ chi ti
 - Kiểm: `verify:code` ở `eee136d`: unit 549, int 231, check:migrations OK, e2e 192 qua / 1 bỏ qua; đo tốc độ trang chủ một lần 2712 ms (vượt mốc 2500), chạy lại 2/2 qua; đợt sửa không đụng file trang khách. Sau `dcf915f`: unit 551, e2e các màn liên quan 40/40.
 - Rà soát lại có giới hạn: mọi điểm đã xử lý, không có lỗi nghiêm trọng mới. `dcf915f` không rà soát lại (4 sửa nhỏ, mỗi sửa có test riêng).
 - Còn lại: chủ duyệt bằng mắt, rồi quyết định gộp `quan-tri` → `kho-gia-von` / `main` (chưa push, chưa gộp). Câu hỏi cho chủ vẫn như mục trên.
+
+### Đã gộp vào main (22/12/2026)
+
+- `main` tiến thẳng (fast-forward) lên `fb5cb21`, gồm cả kế hoạch 1 (kho và giá vốn, nhánh `kho-gia-von`) và kế hoạch quản trị: 112 commit. **Chưa push** lên origin.
+- Kiểm trên `main` ở `P:\ba`: `pnpm install` không đổi lockfile, `tsc` sạch (sau khi xóa cache `.next*` cũ còn trỏ tới trang `/nhanh/*` đã xóa), unit 551/551. E2e đầy đủ đã chạy trên cùng mã ở `P:\ba-qt`.
+- Trước khi triển khai thật: chạy `payload migrate` (các migration kho của kế hoạch 1) trước khi build, theo `docs/deploy.md`; nhập tồn đầu kỳ thử trên bản sao CSDL.
+- CSDL dev `qk_dev` **chưa có schema kho**: chạy `pnpm dev` của `main` vào `qk_dev` sẽ bị hỏi đẩy schema có thể mất dữ liệu. Dùng `qk_kho_view` (hoặc chạy migrate trên bản sao).
