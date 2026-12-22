@@ -1,3 +1,5 @@
+> Kế hoạch làm: `docs/superpowers/plans/2026-12-22-hop-thu-bot.md`. Kết quả thử với fanpage thật: `docs/zernio-spike.md`. Triển khai: `docs/deploy.md` mục 5b.
+
 # Nghiên cứu: hộp thư chung và bot tự trả lời (Messenger, bình luận fanpage, chat trên web)
 
 Ngày: 22/12/2026. Tài liệu này dùng để lập kế hoạch làm. Chủ đã chốt ngày 22/12/2026:
