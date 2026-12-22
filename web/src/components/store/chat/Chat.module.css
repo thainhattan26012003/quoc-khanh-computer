@@ -1,0 +1,373 @@
+/* Trợ lý tư vấn: nút mở ở góc dưới phải và khung chat. Nút và khung cùng neo vào một góc (--chat-right, --chat-bottom). */
+
+.root {
+  --chat-right: 12px;
+  /* Màn hẹp: trên BottomBar (56px) và thanh mua của BuyBox (65px). */
+  --chat-bottom: calc(72px + 12px + env(safe-area-inset-bottom));
+  /* Chừa header dính (56px trên điện thoại, 108px trên desktop) phía trên khung chat. */
+  --chat-top: 72px;
+}
+
+@media (max-width: 767px) {
+  /* Khay so sánh (65px) nằm ngay trên BottomBar: lúc khay hiện, nút lên trên khay. */
+  :global(body):has([data-testid='compare-tray'][aria-hidden='false']) .root {
+    --chat-bottom: calc(56px + 65px + 12px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 768px) {
+  .root {
+    --chat-top: 124px;
+  }
+}
+
+@media (min-width: 900px) {
+  .root {
+    --chat-right: 24px;
+    --chat-bottom: 24px;
+  }
+
+  /* Trang sản phẩm: thanh mua (72px + viền) ghim ở đáy khi các nút mua đã cuộn khỏi màn. */
+  :global(body):has([data-testid='sticky-buy']:not([aria-hidden])) .root {
+    --chat-bottom: calc(73px + 24px);
+  }
+}
+
+/* Dưới khay so sánh (39), thanh dưới và thanh mua (40). */
+.launcher {
+  position: fixed;
+  z-index: 38;
+  right: var(--chat-right);
+  bottom: var(--chat-bottom);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  color: var(--c-bg);
+  background: var(--c-ink);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: var(--shadow-2);
+  cursor: pointer;
+  animation: launcher-in 240ms var(--ease-out);
+  transition:
+    bottom 240ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+.launcher:active {
+  transform: scale(0.95);
+}
+
+/* Mã khung chat đang tải (lần bấm đầu, mạng chậm). */
+.launcher[aria-busy='true'] {
+  cursor: progress;
+}
+
+.launcher[aria-busy='true'] svg {
+  opacity: 0.5;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .launcher:hover {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes launcher-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/* <dialog>. Màn rộng: khung nổi (không modal) neo vào góc của nút, phủ lên nút. Điện thoại: tấm trượt từ đáy, modal, phủ
+   cả thanh dưới. Ghi đè vị trí, lề và giới hạn cỡ mặc định của trình duyệt cho dialog. */
+.panel {
+  position: fixed;
+  z-index: 41;
+  inset: auto var(--chat-right) var(--chat-bottom) auto;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 2 * var(--chat-right)));
+  max-width: none;
+  height: min(560px, calc(100dvh - var(--chat-bottom) - var(--chat-top)));
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  color: var(--c-ink);
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+  transform-origin: 100% 100%;
+}
+
+.panel[open] {
+  display: flex;
+  animation: panel-in 220ms var(--ease-out);
+}
+
+.panel::backdrop {
+  background: var(--c-scrim);
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+@media (max-width: 599px) {
+  .panel {
+    inset: auto 0 0;
+    width: auto;
+    height: min(85dvh, 720px);
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .panel[open] {
+    animation: sheet-in 300ms var(--ease-drawer);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.sub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--c-muted);
+}
+
+.close {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  color: var(--c-ink);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .close:hover {
+    background: var(--c-canvas);
+  }
+}
+
+/* Danh sách tin: vùng cuộn, nhận tiêu điểm để cuộn bằng bàn phím. */
+.log {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.log:focus-visible {
+  outline-offset: -2px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bot,
+.me,
+.typing {
+  max-width: 85%;
+  padding: 8px 12px;
+  font-size: 15px;
+  line-height: 1.45;
+  border-radius: 14px;
+}
+
+.bot,
+.me {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bot,
+.typing {
+  align-self: flex-start;
+  color: var(--c-ink);
+  background: var(--c-canvas);
+  border-bottom-left-radius: 4px;
+}
+
+.me {
+  align-self: flex-end;
+  color: var(--c-bg);
+  background: var(--c-ink);
+  border-bottom-right-radius: 4px;
+}
+
+.link {
+  font-weight: 500;
+  color: var(--c-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.zalo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--c-bg);
+  background: var(--c-zalo);
+  border: 1px solid var(--c-zalo);
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+
+.zalo:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.zalo:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.typing {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  background: var(--c-muted);
+  border-radius: 50%;
+  animation: dot 1.2s ease-in-out infinite;
+}
+
+.dot:nth-of-type(3) {
+  animation-delay: 150ms;
+}
+
+.dot:nth-of-type(4) {
+  animation-delay: 300ms;
+}
+
+@keyframes dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+/* Đoạn chữ dự phòng khi chưa sao chép được (ZaloFallback): nằm trong khung, trên ô nhập. */
+.fallbackSlot {
+  padding: 0 12px 8px;
+}
+
+.fallbackSlot > div {
+  position: static;
+  width: 100%;
+  box-shadow: none;
+}
+
+.form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom)) 12px;
+  border-top: 1px solid var(--c-border);
+}
+
+/* 16px: Safari trên iPhone không phóng to trang khi chạm vào ô. Cao theo nội dung ở trình duyệt có field-sizing. */
+.input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 128px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--c-ink);
+  background: var(--c-bg);
+  border: 1px solid var(--c-control);
+  border-radius: var(--radius-input);
+  resize: none;
+  field-sizing: content;
+}
+
+.input::placeholder {
+  color: var(--c-muted);
+}
+
+.send {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--c-bg);
+  background: var(--c-ink);
+  border: 0;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+}
+
+.send[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launcher,
+  .panel[open] {
+    animation: none;
+    transition: none;
+  }
+}
