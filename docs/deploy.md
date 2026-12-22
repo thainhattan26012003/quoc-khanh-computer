@@ -209,7 +209,7 @@ Hộp thư gom tin Messenger, bình luận fanpage và chat web về `/admin`; b
 
 1. `pnpm payload migrate` **trước khi build** (mục 4). Bản này có migration `20261222_055124_hop_thu` (bảng hội thoại, tin nhắn, cột cài đặt bot).
 2. Đặt biến môi trường ở mục 2 trên Vercel. Bắt buộc có `ZERNIO_ACCOUNT_ID` (giữ các tài khoản khác của team Zernio ra ngoài) và `CRON_SECRET` (Vercel gửi nó cho cron 05:00 trong `web/vercel.json`).
-3. Tạo webhook Zernio trỏ tới `https://<tên miền>/api/webhooks/zernio` bằng `node web/scripts/zernio-spike.mjs --webhook <địa chỉ>` (chạy từ thư mục gốc repo), rồi chép khóa ký sang `ZERNIO_WEBHOOK_SECRET` trên Vercel và deploy lại.
+3. Tạo webhook Zernio trỏ tới `https://<tên miền>/api/webhooks/zernio` bằng `node web/scripts/zernio-spike.mjs --webhook <địa chỉ>` (chạy từ thư mục gốc repo). Trước đó `web/.env.local` phải có `ZERNIO_API_KEY` và `ZERNIO_ACCOUNT_ID`. Script không in khóa ký ra màn hình mà ghi vào `web/.env.local` (thay giá trị `ZERNIO_WEBHOOK_SECRET` cũ nếu có): mở file đó, chép giá trị `ZERNIO_WEBHOOK_SECRET` sang Vercel, rồi deploy lại. Nếu trước đây đã thử với `--webhook` và địa chỉ tạm (dạng `trycloudflare.com`), vào trang Zernio **xóa webhook thử đó** để nó không còn gửi tin tới địa chỉ đã chết; không xóa webhook trỏ tới tên miền thật.
 4. Trong Meta Business Suite: bật **tin nhắn vắng mặt hẹn giờ 0:00 đến 5:00** với đúng câu: "Cửa hàng đã nhận tin nhắn. Từ 0 giờ đến 5 giờ sáng cửa hàng nghỉ, sáng mai cửa hàng trả lời anh/chị ạ." (hằng `AWAY_MESSAGE` trong `web/src/lib/inbox/copy.ts`). Tắt **trả lời tức thì** (instant reply). Đặt cài đặt phản hồi của bot ở Page Settings > Advanced Messaging.
 5. `ZERNIO_HUMAN_AGENT=1` chỉ đặt sau khi dòng "human agent" của phép thử Zernio đạt (Meta phải cho phép tag này).
 
