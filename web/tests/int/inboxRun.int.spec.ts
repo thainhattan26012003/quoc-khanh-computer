@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { getPayload, type Payload } from 'payload'
@@ -99,7 +100,10 @@ describe('chạy bot cho một hội thoại', () => {
     expect(f.sendMessage).toHaveBeenCalledTimes(1)
     const sent = f.sendMessage.mock.calls[0][0]
     expect(sent.text).toBe(disclosure(brand) + '\n' + 'Còn hàng ạ')
-    expect(sent.idempotencyKey.startsWith('bot:')).toBe(true)
+    const customer = (await msgs(id)).find((m) => m.sender === 'customer')!
+    const hash = createHash('sha256').update(sent.text).digest('hex').slice(0, 12)
+    expect(sent.idempotencyKey).toMatch(new RegExp(`^bot:${customer.id}:[0-9a-f]{12}$`))
+    expect(sent.idempotencyKey).toBe(`bot:${customer.id}:${hash}`)
     expect(sent.conversationExternalId).toBe(externalId)
     expect(sent.humanAgent).toBeFalsy()
     const returned = await f.sendMessage.mock.results[0].value

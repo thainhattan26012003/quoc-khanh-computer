@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import type { Payload } from 'payload'
 
 import { sendZaloBot } from '@/lib/notify/zaloBot'
@@ -130,7 +132,7 @@ async function deliver(ctx: Ctx, conv: Conversation, last: InboxMessage, body: s
   const { payload, deps } = ctx
   const text = (await introducedRecently(payload, conv.id, now)) ? body : `${disclosure(shop.brandName)}\n${body}`
   try {
-    const res = await deps.social.sendMessage({ conversationExternalId: conv.externalId, text, idempotencyKey: `bot:${last.id}` })
+    const res = await deps.social.sendMessage({ conversationExternalId: conv.externalId, text, idempotencyKey: botSendKey(last.id, text) })
     await addMessage(payload, { conversation: conv.id, sender: 'bot', text, externalId: res.messageExternalId, sentAt: now })
     return true
   } catch (err) {
@@ -144,6 +146,13 @@ async function deliver(ctx: Ctx, conv: Conversation, last: InboxMessage, body: s
     return 'failed'
   }
 }
+
+/**
+ * Khóa chống gửi trùng: cùng tin khách và cùng chữ thì Zernio bỏ lần gửi lại. Có băm chữ vì Zernio trả 422
+ * `idempotency_key_reused` khi cùng khóa mà khác nội dung (lần chạy lại sau lỗi tạm thời soạn ra câu khác).
+ */
+const botSendKey = (customerMessageId: number, text: string) =>
+  `bot:${customerMessageId}:${createHash('sha256').update(text).digest('hex').slice(0, 12)}`
 
 /** Chuyển hội thoại cho người (lưu mã lý do gốc) và báo bố. */
 async function handOff(ctx: Ctx, conv: Conversation, last: InboxMessage, reason: string, shop: ShopInfo): Promise<void> {
