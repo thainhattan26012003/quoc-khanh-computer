@@ -41,12 +41,12 @@ const makeReq = (raw: string, o: { secret?: string; id?: string; ts?: number } =
   }) as unknown as PayloadRequest
 }
 
-const setup = (o: { secret?: string | undefined; accountId?: string } = {}) => {
+const setup = (o: { secret?: string | undefined; accountId?: string | undefined } = {}) => {
   const runBot = vi.fn(async () => 'replied')
   const ep = createZernioWebhookEndpoint({
     runBot,
     secret: () => ('secret' in o ? o.secret : SECRET),
-    accountId: () => o.accountId,
+    accountId: () => ('accountId' in o ? o.accountId : 'acc_fb_01'),
     now: () => NOW,
   })
   return { ep, runBot }
@@ -66,6 +66,19 @@ describe('webhook Zernio', () => {
     expect(res.status).toBe(503)
     expect(await res.json()).toEqual({ error: 'not_configured' })
     expect(runBot).not.toHaveBeenCalled()
+  })
+
+  it('thiếu ZERNIO_ACCOUNT_ID thì 503, không lưu gì', async () => {
+    for (const accountId of [undefined, '']) {
+      const { ep, runBot } = setup({ accountId })
+      const conv = uid()
+      const res = await ep.handler(makeReq(body({ conv })))
+      expect(res.status).toBe(503)
+      expect(await res.json()).toEqual({ error: 'not_configured' })
+      await tick()
+      expect(await find(conv)).toHaveLength(0)
+      expect(runBot).not.toHaveBeenCalled()
+    }
   })
 
   it('sai chữ ký thì 401 và không lưu gì', async () => {

@@ -156,6 +156,16 @@ describe('createZernioApi', () => {
     expect(err).toMatchObject({ kind: 'quota', status: 403, code: 'message_allowance_exceeded' })
   })
 
+  it('đọc thân phản hồi lỗi (kết nối đứt giữa chừng) là temporary', async () => {
+    for (const status of [200, 503]) {
+      const broken = { ok: status < 400, status, text: () => Promise.reject(new Error('socket hang up')) } as unknown as Response
+      const api = createZernioApi({ apiKey: 'k', fetchFn: vi.fn().mockResolvedValue(broken) as never })
+      const err = await api.sendMessage({ conversationExternalId: 'c', text: 't', idempotencyKey: 'i' }).catch((e) => e)
+      expect(err).toBeInstanceOf(SocialApiError)
+      expect(err).toMatchObject({ kind: 'temporary', status: null })
+    }
+  })
+
   it('lỗi mạng là temporary', async () => {
     const fetchFn = vi.fn().mockRejectedValue(new Error('boom'))
     const api = createZernioApi({ apiKey: 'k', fetchFn: fetchFn as never })

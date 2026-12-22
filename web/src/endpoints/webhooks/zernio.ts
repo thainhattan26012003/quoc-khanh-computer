@@ -23,6 +23,12 @@ export function createZernioWebhookEndpoint(deps: Deps): Endpoint {
 				console.error('[zernio webhook] chưa cấu hình khóa ký, từ chối mọi request')
 				return json({ error: 'not_configured' }, 503)
 			}
+			// Không có mã tài khoản fanpage thì không lọc được tài khoản khác của cùng team Zernio: từ chối như thiếu khóa ký.
+			const expectedAccount = deps.accountId()
+			if (!expectedAccount) {
+				console.error('[zernio webhook] chưa cấu hình ZERNIO_ACCOUNT_ID, từ chối mọi request')
+				return json({ error: 'not_configured' }, 503)
+			}
 
 			const rawBody = await req.text!()
 			const ok = verifyZernioSignature({
@@ -42,8 +48,7 @@ export function createZernioWebhookEndpoint(deps: Deps): Endpoint {
 				return json({ error: 'bad_request' }, 400)
 			}
 			const ev = parseZernioEvent(parsed)
-			const expectedAccount = deps.accountId()
-			if (!ev || (expectedAccount && expectedAccount !== ev.accountId)) return json({ ok: true, ignored: true })
+			if (!ev || ev.accountId !== expectedAccount) return json({ ok: true, ignored: true })
 
 			let result
 			try {

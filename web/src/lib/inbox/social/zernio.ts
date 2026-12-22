@@ -116,6 +116,8 @@ export function createZernioApi(o: { apiKey: string; baseUrl?: string; fetchFn?:
 
 	async function post(path: string, body: unknown, idempotencyKey: string, op: 'send' | 'reply' | 'private'): Promise<Rec> {
 		let res: Response
+		let text: string
+		// Đọc thân cũng trong try: kết nối đứt hay hết giờ lúc đang đọc thân là lỗi tạm thời, gửi lại cùng khóa được.
 		try {
 			res = await doFetch(`${base}${path}`, {
 				method: 'POST',
@@ -123,10 +125,10 @@ export function createZernioApi(o: { apiKey: string; baseUrl?: string; fetchFn?:
 				body: JSON.stringify(body),
 				signal: AbortSignal.timeout(10_000),
 			})
+			text = await res.text()
 		} catch {
 			throw new SocialApiError('temporary', null, null, 'Zernio: lỗi mạng hoặc hết giờ')
 		}
-		const text = await res.text()
 		if (!res.ok) {
 			throw new SocialApiError(classifyError(res.status, text, op), res.status, errorCode(text), `Zernio ${op}: HTTP ${res.status}`)
 		}
