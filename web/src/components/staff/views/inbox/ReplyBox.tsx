@@ -5,7 +5,7 @@ import { useId, useRef, useState } from 'react'
 import { Button } from '@/components/staff/ui/Button'
 import { dmyHm } from '@/components/staff/ui/fmt'
 import { Notice } from '@/components/staff/ui/Notice'
-import type { ReplyMode } from '@/lib/inbox/staffRead'
+import type { InboxThread } from '@/lib/inbox/staffRead'
 
 import styles from './Inbox.module.css'
 
@@ -14,32 +14,38 @@ const ERROR_TEXT: Partial<Record<string, string>> = {
   outside_window: 'Đã quá thời gian Meta cho phép trả lời.',
   quota: 'Hết lượt gửi miễn phí của Zernio trong tháng.',
   temporary: 'Zernio đang lỗi, thử lại sau ít phút.',
+  private_reply_used: 'Bình luận này đã được nhắn riêng rồi.',
 }
 const FAILED = 'Gửi không được, thử lại sau.'
 
+type Kind = 'message' | 'public' | 'private'
+
 /**
- * Ô trả lời Messenger của một hội thoại. Mỗi lần bấm "Gửi" sinh một `clientKey` mới (server dùng làm khóa chống gửi
- * trùng với Zernio). Hết cửa sổ trả lời (`mode.allowed` false) thì không có ô nhập, chỉ có câu hướng dẫn.
- * `onSent` chạy sau khi gửi được (tải lại luồng tin), và sau 409 (cửa sổ có thể vừa hết: tải lại để ẩn ô nhập).
+ * Ô trả lời của một hội thoại: Messenger có nút "Gửi", bình luận có hai nút "Trả lời công khai" và "Nhắn riêng". Mỗi lần bấm
+ * gửi sinh một `clientKey` mới (server dùng làm khóa chống gửi trùng với Zernio). Messenger hết cửa sổ trả lời
+ * (`reply.message.allowed` false) thì không có ô nhập, chỉ có câu hướng dẫn.
+ * `onSent` chạy sau khi gửi được (tải lại luồng tin), và sau 409 (cửa sổ hay quyền nhắn riêng có thể vừa hết: tải lại để cập nhật).
  */
-export function ReplyBox({ id, mode, onSent }: { id: number; mode: ReplyMode; onSent: () => void }) {
+export function ReplyBox({ id, channel, reply, onSent }: { id: number; channel: 'messenger' | 'comment'; reply: InboxThread['reply']; onSent: () => void }) {
   const fieldId = useId()
   const hintId = useId()
   const [text, setText] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<Kind | null>(null)
   const [error, setError] = useState<string | null>(null)
   // Chặn bấm đúp trước khi nút kịp khóa: mỗi lần bấm là một clientKey mới, nên hai lần bấm là hai tin.
   const inFlight = useRef(false)
+  const mode = reply.message
+  const comment = channel === 'comment'
 
-  if (!mode.allowed) {
+  if (!comment && !mode.allowed) {
     return <Notice tone="info">Đã quá thời gian trả lời trên web. Hãy trả lời trong app Meta Business Suite.</Notice>
   }
 
-  const send = async () => {
+  const send = async (kind: Kind) => {
     const body = text.trim()
     if (!body || inFlight.current) return
     inFlight.current = true
-    setBusy(true)
+    setBusy(kind)
     setError(null)
     try {
       const res = await fetch(`/api/staff/inbox/${id}/reply`, {
@@ -47,7 +53,7 @@ export function ReplyBox({ id, mode, onSent }: { id: number; mode: ReplyMode; on
         credentials: 'same-origin',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind: 'message', text: body, clientKey: crypto.randomUUID() }),
+        body: JSON.stringify({ kind, text: body, clientKey: crypto.randomUUID() }),
       })
       if (res.ok) {
         setText('')
@@ -62,7 +68,7 @@ export function ReplyBox({ id, mode, onSent }: { id: number; mode: ReplyMode; on
       setError(FAILED)
     } finally {
       inFlight.current = false
-      setBusy(false)
+      setBusy(null)
     }
   }
 
@@ -71,7 +77,7 @@ export function ReplyBox({ id, mode, onSent }: { id: number; mode: ReplyMode; on
       className={styles.reply}
       onSubmit={(e) => {
         e.preventDefault()
-        void send()
+        void send(comment ? 'public' : 'message')
       }}
     >
       <label htmlFor={fieldId} className={styles.replyLabel}>
@@ -86,25 +92,49 @@ export function ReplyBox({ id, mode, onSent }: { id: number; mode: ReplyMode; on
           // Ctrl+Enter (⌘+Enter) gửi luôn; Enter thường xuống dòng.
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
             e.preventDefault()
-            void send()
+            void send(comment ? 'public' : 'message')
           }
         }}
         rows={3}
         maxLength={2000}
-        readOnly={busy}
+        readOnly={busy !== null}
         placeholder="Nhập câu trả lời cho khách…"
-        aria-describedby={mode.endsAt ? hintId : undefined}
+        aria-describedby={comment ? (reply.privateComment ? undefined : hintId) : mode.endsAt ? hintId : undefined}
       />
       {error && <Notice tone="danger">{error}</Notice>}
       <div className={styles.replyBar}>
-        {mode.endsAt && (
-          <p id={hintId} className={styles.hint}>
-            Còn trả lời được tới {dmyHm(mode.endsAt)}
-          </p>
+        {comment ? (
+          !reply.privateComment && (
+            <p id={hintId} className={styles.hint}>
+              Đã nhắn riêng hoặc đã quá 7 ngày
+            </p>
+          )
+        ) : (
+          mode.endsAt && (
+            <p id={hintId} className={styles.hint}>
+              Còn trả lời được tới {dmyHm(mode.endsAt)}
+            </p>
+          )
         )}
-        <Button type="submit" variant="primary" busy={busy} disabled={!text.trim()} className={styles.send}>
-          Gửi
-        </Button>
+        {comment ? (
+          <div className={styles.send}>
+            <Button
+              type="button"
+              busy={busy === 'private'}
+              disabled={!reply.privateComment || !text.trim() || busy === 'public'}
+              onClick={() => void send('private')}
+            >
+              Nhắn riêng
+            </Button>{' '}
+            <Button type="submit" variant="primary" busy={busy === 'public'} disabled={!reply.publicComment || !text.trim() || busy === 'private'}>
+              Trả lời công khai
+            </Button>
+          </div>
+        ) : (
+          <Button type="submit" variant="primary" busy={busy === 'message'} disabled={!text.trim()} className={styles.send}>
+            Gửi
+          </Button>
+        )}
       </div>
     </form>
   )

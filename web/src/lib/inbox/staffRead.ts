@@ -2,8 +2,8 @@ import type { Payload, Where } from 'payload'
 
 import type { Conversation } from '@/payload-types'
 
-import { isSending, recentMessages } from './store'
-import { HUMAN_AGENT_WINDOW_MS, MESSENGER_WINDOW_MS } from './time'
+import { isSending, latestCustomerMessage, recentMessages } from './store'
+import { HUMAN_AGENT_WINDOW_MS, MESSENGER_WINDOW_MS, privateReplyOpen } from './time'
 import type { Channel, ConvStatus, Sender } from './types'
 
 const PAGE_SIZE = 30 as const
@@ -126,6 +126,8 @@ export async function loadThread(payload: Payload, id: number, now: Date, humanA
   if (!c) return null
   const messages = await recentMessages(payload, id, 100, 'sentAt')
   const hasPost = c.post?.content || c.post?.permalink
+  // Trả lời và nhắn riêng đều nhắm vào bình luận khách cuối.
+  const comment = c.channel === 'comment' ? await latestCustomerMessage(payload, id) : undefined
   return {
     id: c.id,
     channel: c.channel,
@@ -143,6 +145,10 @@ export async function loadThread(payload: Payload, id: number, now: Date, humanA
       error: m.error ?? null,
       sending: isSending(m),
     })),
-    reply: { message: messageReplyMode(c, now, humanAgent), publicComment: false, privateComment: false },
+    reply: {
+      message: messageReplyMode(c, now, humanAgent),
+      publicComment: !!comment?.externalId,
+      privateComment: !!comment?.externalId && privateReplyOpen(c.privateReplySent, new Date(comment.sentAt), now),
+    },
   }
 }

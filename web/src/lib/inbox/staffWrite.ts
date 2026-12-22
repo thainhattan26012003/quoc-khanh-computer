@@ -1,9 +1,11 @@
 import type { Payload } from 'payload'
 
+import type { Conversation } from '@/payload-types'
+
 import { messageReplyMode } from './staffRead'
 import { SocialApiError, type SocialApi } from './social/types'
-import { addMessage, pauseBotUntil } from './store'
-import { PAUSE_MS } from './time'
+import { addMessage, latestCustomerMessage, pauseBotUntil } from './store'
+import { PAUSE_MS, privateReplyOpen } from './time'
 
 export type StaffReplyInput = { kind: 'message' | 'public' | 'private'; text: string; clientKey: string }
 export type StaffReplyResult =
@@ -18,22 +20,31 @@ export async function staffReply(
   deps: { social: SocialApi; now: Date; humanAgent: boolean },
 ): Promise<StaffReplyResult> {
   const conv = await payload.findByID({ collection: 'conversations', id, overrideAccess: true, depth: 0 }).catch(() => null)
-  // Task 11 mở kênh `comment` cho 'public' và 'private'.
-  if (!conv || conv.channel !== 'messenger' || input.kind !== 'message') return { ok: false, error: 'not_allowed' }
-  const mode = messageReplyMode(conv, deps.now, deps.humanAgent)
-  if (!mode.allowed) return { ok: false, error: 'outside_window' }
+  if (!conv) return { ok: false, error: 'not_allowed' }
+  const message = input.kind === 'message'
+  if (message ? conv.channel !== 'messenger' : conv.channel !== 'comment') return { ok: false, error: 'not_allowed' }
 
-  let messageExternalId: string
+  // Kênh bình luận: trả lời và nhắn riêng đều nhắm vào bình luận khách cuối.
+  const target = message ? undefined : await latestCustomerMessage(payload, id)
+  const commentId = target?.externalId
+  if (!message && !commentId) return { ok: false, error: 'not_allowed' }
+  const mode = messageReplyMode(conv, deps.now, deps.humanAgent)
+  if (message && !mode.allowed) return { ok: false, error: 'outside_window' }
+  if (input.kind === 'private' && target) {
+    if (conv.privateReplySent) return { ok: false, error: 'private_reply_used' }
+    if (!privateReplyOpen(false, new Date(target.sentAt), deps.now)) return { ok: false, error: 'outside_window' }
+  }
+
+  let externalId: string
   try {
-    ;({ messageExternalId } = await deps.social.sendMessage({
-      conversationExternalId: conv.externalId,
-      text: input.text,
-      idempotencyKey: `staff:${id}:${input.clientKey}`,
-      ...(mode.humanAgent ? { humanAgent: true } : {}),
-    }))
+    externalId = await send(deps.social, { kind: input.kind, conv, commentId: commentId ?? '', text: input.text, key: input.clientKey, humanAgent: mode.humanAgent })
   } catch (err) {
-    if (err instanceof SocialApiError) return { ok: false, error: err.kind === 'not_configured' ? 'other' : err.kind }
-    throw err
+    if (!(err instanceof SocialApiError)) throw err
+    if (input.kind === 'private' && err.kind === 'private_reply_used') {
+      // Meta đã cho nhắn riêng bình luận này rồi (thường là trong app Meta): ghi nhận để nút tắt.
+      await payload.update({ collection: 'conversations', id, overrideAccess: true, data: { privateReplySent: true } })
+    }
+    return { ok: false, error: err.kind === 'not_configured' ? 'other' : err.kind }
   }
 
   await addMessage(payload, {
@@ -41,12 +52,33 @@ export async function staffReply(
     sender: 'staff_inbox',
     text: input.text,
     sentAt: deps.now,
-    externalId: messageExternalId,
+    externalId,
     staffUser: userId,
+    ...(message ? {} : { replyToExternalId: commentId }),
   })
-  await payload.update({ collection: 'conversations', id, overrideAccess: true, data: { status: 'bot' } })
+  await payload.update({
+    collection: 'conversations',
+    id,
+    overrideAccess: true,
+    data: { status: 'bot', ...(input.kind === 'private' ? { privateReplySent: true } : {}) },
+  })
   await pauseBotUntil(payload, id, new Date(deps.now.getTime() + PAUSE_MS))
   return { ok: true }
+}
+
+/** Gọi Zernio theo loại câu trả lời, trả mã bên ngoài của tin vừa gửi. Khóa chống gửi trùng: xem `StaffReplyInput.clientKey`. */
+async function send(
+  social: SocialApi,
+  o: { kind: StaffReplyInput['kind']; conv: Conversation; commentId: string; text: string; key: string; humanAgent: boolean },
+): Promise<string> {
+  const idempotencyKey = `${o.kind === 'private' ? 'staffp' : 'staff'}:${o.conv.id}:${o.key}`
+  if (o.kind === 'message') {
+    const r = await social.sendMessage({ conversationExternalId: o.conv.externalId, text: o.text, idempotencyKey, ...(o.humanAgent ? { humanAgent: true } : {}) })
+    return r.messageExternalId
+  }
+  if (o.kind === 'public') return (await social.replyToComment({ commentId: o.commentId, text: o.text, idempotencyKey })).commentId
+  // Lời của nhân viên, không có câu giới thiệu bot.
+  return (await social.privateReply({ commentId: o.commentId, text: o.text, idempotencyKey })).messageExternalId
 }
 
 export async function setStatus(

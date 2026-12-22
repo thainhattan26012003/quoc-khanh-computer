@@ -7,8 +7,8 @@ import type { Conversation, InboxMessage } from '@/payload-types'
 
 import { CHANNEL_LABEL, disclosure, HANDOFF_TEXT, notifyText, reasonLabel } from '../copy'
 import { getSocialApi, SocialApiError, type SocialApi } from '../social'
-import { addMessage, claimBotLock, findMessageByExternalId, lastDeliveredMessage, recentMessages, releaseBotLock, SENDING } from '../store'
-import { isQuietHours, MESSENGER_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS } from '../time'
+import { addMessage, claimBotLock, findMessageByExternalId, lastDeliveredMessage, latestCustomerMessage, recentMessages, releaseBotLock, SENDING } from '../store'
+import { isQuietHours, MESSENGER_WINDOW_MS, privateReplyOpen } from '../time'
 
 import { botModel, createMessageFn } from './client'
 import { searchProductsForBot } from './products'
@@ -79,13 +79,13 @@ async function pass(ctx: Ctx, canRerun: boolean): Promise<{ outcome: PassOutcome
     await releaseBotLock(payload, id)
   }
   if (canRerun) {
-    const rerun = result.outcome === 'stale' || !!(await latestUnseenCustomerMessage(payload, id, result.seenUpTo))
+    const rerun = result.outcome === 'stale' || !!(await latestCustomerMessage(payload, id, result.seenUpTo))
     return { outcome: result.outcome, rerun }
   }
   // Lượt cuối đã trả lời mà khách vẫn nhắn thêm (webhook của tin đó đã nhận 'busy', không còn lượt chạy lại): báo bố.
   // Chuyển người thì bố đã được báo cho hội thoại này rồi.
   if (result.outcome === 'replied') {
-    const extra = await latestUnseenCustomerMessage(payload, id, result.seenUpTo)
+    const extra = await latestCustomerMessage(payload, id, result.seenUpTo)
     if (extra) await notifyOwner(ctx, conv, extra, 'khach_nhan_them', await ctx.shop())
   }
   return { outcome: result.outcome, rerun: false }
@@ -127,7 +127,7 @@ async function answer(ctx: Ctx, conv: Conversation, now: Date, canRerun: boolean
   const staleAfter = canRerun ? seenUpTo : null
 
   if (!decision) {
-    if (staleAfter !== null && (await latestUnseenCustomerMessage(payload, id, staleAfter))) return done('stale')
+    if (staleAfter !== null && (await latestCustomerMessage(payload, id, staleAfter))) return done('stale')
     await handOff(ctx, fresh, last, 'loi_bot', shop)
     return done('failed')
   }
@@ -166,7 +166,7 @@ const actOnComment: Act = async (ctx, conv, last, decision, now, shop, staleAfte
   const { payload } = ctx
   if (decision.kind === 'handoff' || decision.kind === 'skip') {
     // Không gửi gì nên không qua deliver: tự bỏ quyết định khi khách bình luận thêm trong lúc soạn, để lượt chạy lại xét cả cụm.
-    if (staleAfter !== null && (await latestUnseenCustomerMessage(payload, conv.id, staleAfter))) return 'stale'
+    if (staleAfter !== null && (await latestCustomerMessage(payload, conv.id, staleAfter))) return 'stale'
     if (decision.kind === 'handoff') {
       await handOff(ctx, conv, last, decision.reason, shop)
       return 'handed_off'
@@ -179,7 +179,7 @@ const actOnComment: Act = async (ctx, conv, last, decision, now, shop, staleAfte
   const publicText = decision.kind === 'reply' ? decision.text : decision.publicText.trim()
   const sent = await deliver(ctx, conv, last, 'comment', publicText, now, shop, staleAfter)
   if (sent !== true) return sent
-  if (decision.kind === 'reply' || conv.privateReplySent || now.getTime() - new Date(last.sentAt).getTime() >= PRIVATE_REPLY_WINDOW_MS) {
+  if (decision.kind === 'reply' || !privateReplyOpen(conv.privateReplySent, new Date(last.sentAt), now)) {
     return 'replied'
   }
   // Đã trả lời công khai: không còn bỏ câu vì tin mới (staleAfter null).
@@ -229,7 +229,7 @@ async function deliver(
   const dropRow = () => payload.delete({ collection: 'inbox-messages', id: row.id, overrideAccess: true })
 
   // Khách nhắn thêm trong lúc soạn: bỏ câu đã soạn, lượt chạy lại (chỉ một) trả lời một lần cho cả cụm.
-  if (staleAfter !== null && (await latestUnseenCustomerMessage(payload, conv.id, staleAfter))) {
+  if (staleAfter !== null && (await latestCustomerMessage(payload, conv.id, staleAfter))) {
     await dropRow()
     return 'stale'
   }
@@ -374,18 +374,4 @@ async function botAnswered(payload: Payload, conversation: number, authorId: str
     depth: 0,
   })
   return res.docs.length > 0
-}
-
-/** Tin khách mới nhất được lưu sau lần đọc lịch sử (id lớn hơn mọi tin đã đọc, kể cả tin lưu sau tin bot vừa gửi). */
-async function latestUnseenCustomerMessage(payload: Payload, conversation: number, seenUpTo: number): Promise<InboxMessage | undefined> {
-  const res = await payload.find({
-    collection: 'inbox-messages',
-    overrideAccess: true,
-    where: { conversation: { equals: conversation }, sender: { equals: 'customer' }, id: { greater_than: seenUpTo } },
-    sort: '-id',
-    limit: 1,
-    pagination: false,
-    depth: 0,
-  })
-  return res.docs[0]
 }

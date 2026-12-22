@@ -72,6 +72,32 @@ test('mở hội thoại và trả lời', async ({ page }) => {
   await expect(row).toContainText('Dạ còn ạ')
 })
 
+test('trả lời công khai một bình luận', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await adminLogin(page)
+  const res = await page.request.get('/api/staff/inbox?kenh=comment')
+  expect(res.ok(), await res.text()).toBe(true)
+  const { rows } = (await res.json()) as { rows: { id: number; customerName: string | null }[] }
+  const row = rows.find((r) => r.customerName === 'Khách Bình Luận')
+  expect(row, 'e2e-prepare phải gieo hội thoại bình luận của Khách Bình Luận').toBeDefined()
+  await page.goto(`/admin/hop-thu?id=${row!.id}`)
+
+  const thread = page.getByRole('region', { name: 'Khách Bình Luận', exact: true })
+  const link = thread.getByRole('link', { name: 'Mở bài trên Facebook' })
+  await expect(link).toHaveAttribute('href', 'https://www.facebook.com/e2e-page/posts/1')
+  await expect(link).toHaveAttribute('target', '_blank')
+  await expect(thread.getByText('Bán card RTX 4060 mới 100%')).toBeVisible()
+  await expect(thread.getByRole('button', { name: 'Trả lời công khai' })).toBeVisible()
+
+  await thread.getByRole('textbox', { name: 'Trả lời' }).fill('Dạ còn hàng ạ')
+  // Còn quyền nhắn riêng (bình luận mới, chưa nhắn riêng): nút bật khi đã có chữ, không có dòng giải thích.
+  await expect(thread.getByRole('button', { name: 'Nhắn riêng' })).toBeEnabled()
+  await expect(thread.getByText('Đã nhắn riêng hoặc đã quá 7 ngày')).toHaveCount(0)
+  await thread.getByRole('button', { name: 'Trả lời công khai' }).click()
+  const sent = thread.getByRole('listitem').filter({ hasText: 'Dạ còn hàng ạ' }).last()
+  await expect(sent).toContainText('Bạn trả lời')
+})
+
 test('đổi trạng thái bằng nút', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await adminLogin(page)

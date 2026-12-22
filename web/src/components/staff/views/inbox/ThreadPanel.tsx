@@ -164,12 +164,33 @@ export function ThreadPanel({ id }: { id: number }) {
         </div>
       )}
       {actionFailed && <Notice tone="danger">Đổi trạng thái không được, thử lại sau.</Notice>}
+      {thread.channel === 'comment' && thread.post && <PostBlock post={thread.post} />}
       <Messages thread={thread} />
-      {thread.channel === 'messenger' && <ReplyBox id={id} mode={thread.reply.message} onSent={afterChange} />}
+      {(thread.channel === 'messenger' || thread.channel === 'comment') && (
+        <ReplyBox id={id} channel={thread.channel} reply={thread.reply} onSent={afterChange} />
+      )}
       {thread.channel === 'web' && (
         <p className={styles.note}>Chat web chỉ có bot trả lời. Khách cần người thì được nhắc nhắn Zalo cửa hàng.</p>
       )}
     </section>
+  )
+}
+
+const POST_PREVIEW = 200
+
+/** Bài đăng mà khách bình luận: nội dung cắt 200 ký tự, link mở bài trên Facebook ở thẻ mới. */
+function PostBlock({ post }: { post: NonNullable<InboxThread['post']> }) {
+  const content = post.content && post.content.length > POST_PREVIEW ? `${post.content.slice(0, POST_PREVIEW)}…` : post.content
+  return (
+    <div className={styles.post}>
+      <p className={styles.postLabel}>Bài đăng</p>
+      {content && <p className={styles.postText}>{content}</p>}
+      {post.permalink && (
+        <a href={post.permalink} target="_blank" rel="noopener noreferrer" className={styles.postLink}>
+          Mở bài trên Facebook
+        </a>
+      )}
+    </div>
   )
 }
 

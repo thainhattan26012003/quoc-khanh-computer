@@ -211,3 +211,17 @@ export async function pauseBotUntil(payload: Payload, conversation: number, unti
     sql`UPDATE conversations SET bot_paused_until = GREATEST(COALESCE(bot_paused_until, ${t}::timestamptz), ${t}::timestamptz) WHERE id = ${conversation}`,
   )
 }
+
+/** Tin khách mới nhất theo thứ tự lưu, chỉ xét tin có id lớn hơn `afterId` (mặc định mọi tin). Bình luận khách cuối chính là tin này. */
+export async function latestCustomerMessage(payload: Payload, conversation: number, afterId = 0): Promise<InboxMessage | undefined> {
+  const res = await payload.find({
+    collection: 'inbox-messages',
+    overrideAccess: true,
+    where: { conversation: { equals: conversation }, sender: { equals: 'customer' }, id: { greater_than: afterId } },
+    sort: '-id',
+    limit: 1,
+    pagination: false,
+    depth: 0,
+  })
+  return res.docs[0]
+}

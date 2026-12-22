@@ -125,6 +125,28 @@ await payload.create({
   overrideAccess: true,
   data: { conversation: inboxConv.id, sender: 'customer', text: 'Card RTX 4060 còn hàng không ạ?', externalId: 'e2e-msg-1', sentAt: inboxAt },
 })
+// Comment thread under a Page post (tests/e2e/inbox.spec.ts): the customer's comment is right now, so the 7-day private
+// reply window is open and `privateReplySent` is false.
+const commentConv = await payload.create({
+  collection: 'conversations',
+  overrideAccess: true,
+  data: {
+    key: 'comment:e2e-comment-conv',
+    channel: 'comment',
+    externalId: 'e2e-comment-conv',
+    customerId: 'e2e-commenter',
+    customerName: 'Khách Bình Luận',
+    status: 'waiting',
+    post: { platformPostId: 'e2e-post-1', content: 'Bán card RTX 4060 mới 100%', permalink: 'https://www.facebook.com/e2e-page/posts/1' },
+    lastInboundAt: inboxAt,
+    lastMessageAt: inboxAt,
+  },
+})
+await payload.create({
+  collection: 'inbox-messages',
+  overrideAccess: true,
+  data: { conversation: commentConv.id, sender: 'customer', text: 'Card này còn không shop?', externalId: 'e2e-comment-1', authorId: 'e2e-commenter', sentAt: inboxAt },
+})
 
 // Admin accounts for the e2e specs, one per Playwright worker (tests/e2e/admin.ts explains why: concurrent logins of one
 // account overwrite each other's session). The old shared account is removed too.

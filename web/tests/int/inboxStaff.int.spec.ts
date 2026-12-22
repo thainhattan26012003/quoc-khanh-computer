@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { staffInboxReplyEndpoint } from '@/endpoints/staff/inboxReply'
 import { loadInboxList, loadThread } from '@/lib/inbox/staffRead'
 import { setStatus, staffReply } from '@/lib/inbox/staffWrite'
-import type { SocialApi } from '@/lib/inbox/social/types'
+import { SocialApiError, type SocialApi } from '@/lib/inbox/social/types'
 import { addMessage, pauseBotUntil } from '@/lib/inbox/store'
 import { loadTodo } from '@/lib/staff/todo'
 import type { Channel, ConvStatus } from '@/lib/inbox/types'
@@ -21,7 +21,7 @@ const made: number[] = []
 // Ngày ngẫu nhiên từ 2031: hàng của test luôn đứng đầu nhóm trạng thái của nó trong CSDL dùng chung.
 const FUTURE = new Date(Date.UTC(2031 + Math.floor(Math.random() * 60), Math.floor(Math.random() * 12), 1 + Math.floor(Math.random() * 28), 12))
 
-async function makeConv(o: { future?: boolean; channel?: Channel; status?: ConvStatus; inboundAgo?: number | null; name?: string; lastAgo?: number; handoffReason?: string } = {}) {
+async function makeConv(o: { post?: { content: string; permalink: string }; future?: boolean; channel?: Channel; status?: ConvStatus; inboundAgo?: number | null; name?: string; lastAgo?: number; handoffReason?: string } = {}) {
   const channel = o.channel ?? 'messenger'
   const at = (ms: number) => new Date((o.future ? FUTURE : NOW).getTime() - ms)
   const ext = uid()
@@ -35,6 +35,7 @@ async function makeConv(o: { future?: boolean; channel?: Channel; status?: ConvS
       customerName: o.name ?? 'Khách Thử',
       status: o.status ?? 'bot',
       handoffReason: o.handoffReason ?? null,
+      ...(o.post ? { post: o.post } : {}),
     },
   })
   made.push(c.id)
@@ -48,9 +49,14 @@ async function makeConv(o: { future?: boolean; channel?: Channel; status?: ConvS
 
 const fakeSocial = () => {
   const sendMessage = vi.fn(async () => ({ messageExternalId: uid() }))
-  const social: SocialApi = { sendMessage, replyToComment: vi.fn(), privateReply: vi.fn() } as unknown as SocialApi
-  return { social, sendMessage }
+  const replyToComment = vi.fn(async (_: { commentId: string; text: string; idempotencyKey: string }) => ({ commentId: uid() }))
+  const privateReply = vi.fn(async (_: { commentId: string; text: string; idempotencyKey: string }) => ({ messageExternalId: uid() }))
+  const social: SocialApi = { sendMessage, replyToComment, privateReply } as unknown as SocialApi
+  return { social, sendMessage, replyToComment, privateReply }
 }
+const deps = (social: SocialApi) => ({ social, now: NOW, humanAgent: false })
+const customerCommentId = async (conversation: number) =>
+  (await payload.find({ collection: 'inbox-messages', overrideAccess: true, where: { conversation: { equals: conversation }, sender: { equals: 'customer' } }, limit: 1, depth: 0 })).docs[0].externalId!
 
 describe('Hộp thư: API cho nhân viên', () => {
   beforeAll(async () => {
@@ -141,6 +147,80 @@ describe('Hộp thư: API cho nhân viên', () => {
     expect(r).toEqual({ ok: false, error: 'not_allowed' })
     expect(sendMessage).not.toHaveBeenCalled()
     expect((await loadThread(payload, c.id, NOW, true))!.reply.message.allowed).toBe(false)
+  })
+
+  it('trả lời công khai bình luận', async () => {
+    const c = await makeConv({ channel: 'comment', status: 'waiting', inboundAgo: 2 * H })
+    const { social, replyToComment, privateReply } = fakeSocial()
+    const key = uid()
+    const r = await staffReply(payload, c.id, { kind: 'public', text: 'Dạ còn ạ', clientKey: key }, userId, deps(social))
+    expect(r).toEqual({ ok: true })
+    const commentId = await customerCommentId(c.id)
+    expect(replyToComment).toHaveBeenCalledWith({ commentId, text: 'Dạ còn ạ', idempotencyKey: `staff:${c.id}:${key}` })
+    expect(privateReply).not.toHaveBeenCalled()
+    const after = await payload.findByID({ collection: 'conversations', id: c.id, overrideAccess: true })
+    expect(after.status).toBe('bot')
+    expect(new Date(after.botPausedUntil!).getTime()).toBe(NOW.getTime() + 12 * H)
+    expect(after.privateReplySent).toBeFalsy()
+    const mine = (await loadThread(payload, c.id, NOW, false))!.messages.find((m) => m.sender === 'staff_inbox')!
+    const stored = await payload.findByID({ collection: 'inbox-messages', id: mine.id, overrideAccess: true, depth: 0 })
+    expect(stored).toMatchObject({ text: 'Dạ còn ạ', staffUser: userId, replyToExternalId: commentId })
+    expect(stored.externalId).toBe((await replyToComment.mock.results[0].value).commentId)
+  })
+
+  it('nhắn riêng rồi thì không nhắn được nữa', async () => {
+    const c = await makeConv({ channel: 'comment', inboundAgo: 2 * H })
+    const { social, privateReply } = fakeSocial()
+    const key = uid()
+    expect((await loadThread(payload, c.id, NOW, false))!.reply).toMatchObject({ publicComment: true, privateComment: true })
+    const first = await staffReply(payload, c.id, { kind: 'private', text: 'Em nhắn riêng ạ', clientKey: key }, userId, deps(social))
+    expect(first).toEqual({ ok: true })
+    expect(privateReply).toHaveBeenCalledWith({ commentId: await customerCommentId(c.id), text: 'Em nhắn riêng ạ', idempotencyKey: `staffp:${c.id}:${key}` })
+    expect((await payload.findByID({ collection: 'conversations', id: c.id, overrideAccess: true })).privateReplySent).toBe(true)
+    expect((await loadThread(payload, c.id, NOW, false))!.reply).toMatchObject({ publicComment: true, privateComment: false })
+    const second = await staffReply(payload, c.id, { kind: 'private', text: 'Lần hai', clientKey: uid() }, userId, deps(social))
+    expect(second).toEqual({ ok: false, error: 'private_reply_used' })
+    expect(privateReply).toHaveBeenCalledTimes(1)
+  })
+
+  it('Meta báo đã nhắn riêng thì ghi nhận và báo lại', async () => {
+    const c = await makeConv({ channel: 'comment', inboundAgo: 2 * H })
+    const { social, privateReply } = fakeSocial()
+    privateReply.mockRejectedValueOnce(new SocialApiError('private_reply_used', 400, 'private_reply_used', 'đã nhắn riêng'))
+    const r = await staffReply(payload, c.id, { kind: 'private', text: 'Dạ', clientKey: uid() }, userId, deps(social))
+    expect(r).toEqual({ ok: false, error: 'private_reply_used' })
+    expect((await payload.findByID({ collection: 'conversations', id: c.id, overrideAccess: true })).privateReplySent).toBe(true)
+    expect((await loadThread(payload, c.id, NOW, false))!.messages.some((m) => m.sender === 'staff_inbox')).toBe(false)
+  })
+
+  it('bình luận quá 7 ngày thì chỉ trả lời công khai', async () => {
+    const c = await makeConv({ channel: 'comment', inboundAgo: 8 * 24 * H })
+    const { social, privateReply } = fakeSocial()
+    expect((await loadThread(payload, c.id, NOW, false))!.reply).toMatchObject({ publicComment: true, privateComment: false })
+    const r = await staffReply(payload, c.id, { kind: 'private', text: 'Dạ', clientKey: uid() }, userId, deps(social))
+    expect(r).toEqual({ ok: false, error: 'outside_window' })
+    expect(privateReply).not.toHaveBeenCalled()
+  })
+
+  it('kênh bình luận không nhận kind message, Messenger không nhận public', async () => {
+    const comment = await makeConv({ channel: 'comment', inboundAgo: H })
+    const messenger = await makeConv({ inboundAgo: H })
+    const { social, sendMessage, replyToComment } = fakeSocial()
+    expect(await staffReply(payload, comment.id, { kind: 'message', text: 'Dạ', clientKey: uid() }, userId, deps(social))).toEqual({ ok: false, error: 'not_allowed' })
+    expect(await staffReply(payload, messenger.id, { kind: 'public', text: 'Dạ', clientKey: uid() }, userId, deps(social))).toEqual({ ok: false, error: 'not_allowed' })
+    expect(sendMessage).not.toHaveBeenCalled()
+    expect(replyToComment).not.toHaveBeenCalled()
+  })
+
+  it('luồng tin bình luận có bài đăng', async () => {
+    const post = { content: 'Bán card RTX 4060 mới 100%', permalink: 'https://www.facebook.com/page/posts/1' }
+    const c = await makeConv({ channel: 'comment', inboundAgo: H, post })
+    const t = (await loadThread(payload, c.id, NOW, false))!
+    expect(t.post).toEqual(post)
+    expect(t.reply.message.allowed).toBe(false)
+    expect(t.reply).toMatchObject({ publicComment: true, privateComment: true })
+    const messenger = (await loadThread(payload, (await makeConv({ inboundAgo: H })).id, NOW, false))!
+    expect(messenger.reply).toMatchObject({ publicComment: false, privateComment: false })
   })
 
   it('đổi trạng thái', async () => {

@@ -204,6 +204,31 @@
   color: var(--c-muted);
 }
 
+/* Bài đăng của chuỗi bình luận. */
+.post {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-input);
+}
+.postLabel {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--c-muted);
+}
+.postText {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.postLink {
+  justify-self: start;
+  font-size: 13.5px;
+  color: var(--c-info);
+}
+
 /* Khung tin cuộn riêng: đầu trang (tên, nút) và ô trả lời luôn ở trong tầm mắt. */
 .scroller {
   max-height: min(60dvh, 640px);
