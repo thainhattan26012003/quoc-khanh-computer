@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto'
-
 import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
@@ -9,8 +7,9 @@ import { botModel, createMessageFn } from './bot/client'
 import { searchProductsForBot } from './bot/products'
 import { generateReply, type BotDecision, type BotTurn } from './bot/reply'
 import { loadShopInfo } from './bot/shop'
+import { hashIp } from './ipHash'
 import { WEB_HANDOFF_TEXT, WEB_LIMIT_TEXT, WEB_NIGHT_TEXT, WEB_OFF_TEXT } from './copy'
-import { addMessage, findOrCreateConversation, recentMessages } from './store'
+import { addMessage, findOrCreateConversation, recentMessages, SENDING } from './store'
 import { isQuietHours, vnDayStart } from './time'
 
 export const WEB_DAILY_CAP = 300
@@ -27,13 +26,6 @@ export type WebChatDeps = { reply: (x: Parameters<typeof generateReply>[0]) => P
 export function defaultWebReply(payload: Payload): WebChatDeps['reply'] {
 	return (i) => generateReply(i, { createMessage: createMessageFn(), searchProducts: (q) => searchProductsForBot(payload, q), model: botModel() })
 }
-
-/** 16 ký tự đầu của sha256(ip + PAYLOAD_SECRET): đủ để nhận ra một IP lặp lại, không lưu IP gốc. */
-const hashIp = (ip: string) =>
-	createHash('sha256')
-		.update(ip + (process.env.PAYLOAD_SECRET ?? ''))
-		.digest('hex')
-		.slice(0, 16)
 
 /** Tin `bot` của các hội thoại kênh web trong ngày Việt Nam chứa `now`. */
 async function botRepliesToday(payload: Payload, now: Date): Promise<number> {
@@ -52,11 +44,20 @@ export async function handleWebChat(payload: Payload, i: { session: string; text
 	const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0, overrideAccess: true })
 	if (settings.botEnabled === false) return { kind: 'off', text: WEB_OFF_TEXT }
 	if (isQuietHours(now)) return { kind: 'night', text: WEB_NIGHT_TEXT }
-	if ((await botRepliesToday(payload, now)) >= WEB_DAILY_CAP) return { kind: 'limit', text: WEB_LIMIT_TEXT }
 
 	const conv = await findOrCreateConversation(payload, { channel: 'web', externalId: i.session })
 	if (!conv.ipHash) await payload.update({ collection: 'conversations', id: conv.id, overrideAccess: true, data: { ipHash: hashIp(i.ip) } })
 	await addMessage(payload, { conversation: conv.id, sender: 'customer', text: i.text, sentAt: now })
+
+	// Giữ chỗ trước khi gọi Claude: dòng bot đang soạn đã được đếm, nên một loạt request song song không vượt trần.
+	const reserved = await addMessage(payload, { conversation: conv.id, sender: 'bot', text: null, sentAt: now, error: SENDING })
+	if (reserved === 'duplicate') throw new Error('web chat: giữ chỗ trùng')
+	if ((await botRepliesToday(payload, now)) > WEB_DAILY_CAP) {
+		await payload.delete({ collection: 'inbox-messages', id: reserved.id, overrideAccess: true })
+		return { kind: 'limit', text: WEB_LIMIT_TEXT }
+	}
+	const settle = (text: string) =>
+		payload.update({ collection: 'inbox-messages', id: reserved.id, overrideAccess: true, data: { text, error: null } })
 
 	const history = await recentMessages(payload, conv.id, HISTORY, 'arrival')
 	const turns: BotTurn[] = history
@@ -73,14 +74,14 @@ export async function handleWebChat(payload: Payload, i: { session: string; text
 	}
 
 	if (decision.kind === 'reply') {
-		await addMessage(payload, { conversation: conv.id, sender: 'bot', text: decision.text, sentAt: now })
+		await settle(decision.text)
 		return { kind: 'reply', text: decision.text }
 	}
 
 	// Khách tự chuyển sang Zalo, bố không trả lời chat web trong Hộp thư: xong, không vào huy hiệu chờ, không báo bố.
 	const reason = decision.kind === 'handoff' ? decision.reason : 'khong_tra_loi_duoc'
 	await payload.update({ collection: 'conversations', id: conv.id, overrideAccess: true, data: { status: 'done', handoffReason: reason } })
-	await addMessage(payload, { conversation: conv.id, sender: 'bot', text: WEB_HANDOFF_TEXT, sentAt: now })
+	await settle(WEB_HANDOFF_TEXT)
 	const questions = history
 		.filter((m) => m.sender === 'customer' && m.text)
 		.slice(-ZALO_QUESTIONS)

@@ -34,6 +34,31 @@ export async function rateLimited(
   return false
 }
 
+/**
+ * Như `rateLimited` nhưng chặt với request song song: ghi dòng của request này trước, rồi mới đếm; vượt `max` thì từ chối
+ * (lần bị từ chối cũng được tính). Không có khoảng hở giữa đếm và ghi để một loạt request cùng lọt qua.
+ */
+export async function rateLimitedStrict(
+  req: PayloadRequest,
+  checks: { kind: RateKind; key: string; max: number }[],
+): Promise<boolean> {
+  for (const c of checks) {
+    await req.payload.create({ collection: 'request-logs', data: { kind: c.kind, key: c.key }, overrideAccess: true })
+  }
+  const since = TEN_MIN_AGO()
+  let over = false
+  for (const c of checks) {
+    const used = await req.payload.count({
+      collection: 'request-logs',
+      where: { and: [{ kind: { equals: c.kind } }, { key: { equals: c.key } }, { createdAt: { greater_than: since } }] },
+      overrideAccess: true,
+    })
+    if (used.totalDocs > c.max) over = true
+  }
+  if (Math.random() < PRUNE_CHANCE) await pruneRequestLogs(req.payload).catch(() => undefined)
+  return over
+}
+
 /** Roughly one write in 50 also clears out old rows, so the table stays small without a scheduled job. */
 const PRUNE_CHANCE = 1 / 50
 

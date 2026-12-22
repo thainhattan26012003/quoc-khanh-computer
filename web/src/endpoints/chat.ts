@@ -1,9 +1,10 @@
 import type { Endpoint } from 'payload'
 import { z } from 'zod'
 
+import { hashIp } from '@/lib/inbox/ipHash'
 import { defaultWebReply, handleWebChat, type WebChatDeps } from '@/lib/inbox/webChat'
 
-import { clientIp, rateLimited } from './rateLimit'
+import { clientIp, rateLimitedStrict } from './rateLimit'
 import { fieldErrorsOf, readJson } from './shared'
 
 const schema = z.object({
@@ -28,8 +29,8 @@ export function createChatEndpoint(deps: Deps): Endpoint {
 			const ip = clientIp(req)
 
 			if (
-				await rateLimited(req, [
-					{ kind: 'chat', key: ip, max: 10 },
+				await rateLimitedStrict(req, [
+					{ kind: 'chat', key: `ip:${hashIp(ip)}`, max: 10 },
 					{ kind: 'chat', key: `session:${session}`, max: 10 },
 				])
 			) {

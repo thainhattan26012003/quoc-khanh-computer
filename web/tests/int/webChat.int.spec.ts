@@ -3,9 +3,12 @@ import { getPayload, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { createChatEndpoint } from '@/endpoints/chat'
+import { rateLimitedStrict } from '@/endpoints/rateLimit'
+import { hashIp } from '@/lib/inbox/ipHash'
 import { WEB_HANDOFF_TEXT, WEB_LIMIT_TEXT, WEB_NIGHT_TEXT, WEB_OFF_TEXT } from '@/lib/inbox/copy'
 import { dbOf } from '@/lib/inventory/ledger'
 import { addMessage, findConversationByExternalId, recentMessages } from '@/lib/inbox/store'
+import { vnDayStart } from '@/lib/inbox/time'
 import { handleWebChat, WEB_DAILY_CAP } from '@/lib/inbox/webChat'
 import type { BotDecision } from '@/lib/inbox/bot/reply'
 import config from '@/payload.config'
@@ -27,6 +30,7 @@ const NIGHT = new Date(Date.UTC(year, month, day - 1, 18, 0, 0))
 const sessions: string[] = []
 const extraConvs: number[] = []
 const ips: string[] = []
+const runId = uid()
 const newSession = () => {
 	const s = uid()
 	sessions.push(s)
@@ -35,11 +39,16 @@ const newSession = () => {
 const replyOf = (d: BotDecision) => vi.fn(async (_x: Parameters<typeof handleWebChat>[2]['reply'] extends (a: infer A) => unknown ? A : never) => d)
 
 describe('chat trên web', () => {
+	let prevSettings: { zaloGreeting?: string | null; botEnabled?: boolean | null }
+
 	beforeAll(async () => {
 		payload = await getPayload({ config })
+		const g = await payload.findGlobal({ slug: 'site-settings', depth: 0, overrideAccess: true })
+		prevSettings = { zaloGreeting: g.zaloGreeting ?? null, botEnabled: g.botEnabled ?? null }
 	})
 
 	afterAll(async () => {
+		await payload.updateGlobal({ slug: 'site-settings', overrideAccess: true, data: prevSettings })
 		const db = await dbOf({ payload })
 		const ids = [...extraConvs]
 		for (const s of sessions) {
@@ -50,7 +59,8 @@ describe('chat trên web', () => {
 			await db.execute(sql`DELETE FROM inbox_messages WHERE conversation_id = ${id}`)
 			await db.execute(sql`DELETE FROM conversations WHERE id = ${id}`)
 		}
-		for (const ip of ips) await db.execute(sql`DELETE FROM request_logs WHERE kind = 'chat' AND key = ${ip}`)
+		for (const ip of ips) await db.execute(sql`DELETE FROM request_logs WHERE kind = 'chat' AND key IN (${ip}, ${`ip:${hashIp(ip)}`})`)
+		await db.execute(sql`DELETE FROM request_logs WHERE kind = 'chat' AND key LIKE ${`strict-${runId}%`}`)
 		for (const s of sessions) await db.execute(sql`DELETE FROM request_logs WHERE kind = 'chat' AND key = ${`session:${s}`}`)
 	})
 
@@ -111,7 +121,7 @@ describe('chat trên web', () => {
 			expect(r).toEqual({ kind: 'off', text: WEB_OFF_TEXT })
 			expect(reply).not.toHaveBeenCalled()
 		} finally {
-			await payload.updateGlobal({ slug: 'site-settings', overrideAccess: true, data: { botEnabled: true } })
+			await payload.updateGlobal({ slug: 'site-settings', overrideAccess: true, data: { botEnabled: prevSettings.botEnabled } })
 		}
 	})
 
@@ -169,6 +179,40 @@ describe('chat trên web', () => {
 		expect(arg.turns.map((t) => t.text)).toEqual(['tin web'])
 	})
 
+	it('một loạt request song song không vượt trần 300 và không gọi Claude quá số chỗ còn lại', async () => {
+		const day = new Date(Date.UTC(year + 1, month, 15, 3, 0, 0)) // năm khác, không trùng ngày của test khác
+		const holder = await payload.create({
+			collection: 'conversations',
+			overrideAccess: true,
+			data: { key: `web:${uid()}`, channel: 'web', externalId: uid(), status: 'bot' },
+		})
+		extraConvs.push(holder.id)
+		const db = await dbOf({ payload })
+		await db.execute(sql`INSERT INTO inbox_messages (conversation_id, sender, text, sent_at, has_attachment, updated_at, created_at)
+			SELECT ${holder.id}, 'bot', 'x', ${day.toISOString()}::timestamptz, false, now(), now() FROM generate_series(1, ${WEB_DAILY_CAP - 5})`)
+		const reply = vi.fn(async (_x: unknown): Promise<BotDecision> => {
+			await new Promise((r) => setTimeout(r, 200))
+			return { kind: 'reply', text: 'Dạ' }
+		})
+		const results = await Promise.all(
+			Array.from({ length: 20 }, () => handleWebChat(payload, { session: newSession(), text: 'Còn hàng?', ip: randIp() }, { reply, now: day })),
+		)
+		expect(reply.mock.calls.length).toBeLessThanOrEqual(5)
+		expect(results.filter((r) => r.kind === 'reply').length).toBeLessThanOrEqual(5)
+		const n = await db.execute(sql`SELECT count(*)::int AS n FROM inbox_messages m JOIN conversations c ON c.id = m.conversation_id
+			WHERE c.channel = 'web' AND m.sender = 'bot' AND m.sent_at >= ${vnDayStart(day).toISOString()}::timestamptz
+			AND m.sent_at < ${new Date(vnDayStart(day).getTime() + 24 * 3600_000).toISOString()}::timestamptz`)
+		expect((n.rows[0] as { n: number }).n).toBeLessThanOrEqual(WEB_DAILY_CAP)
+	})
+
+	it('rateLimitedStrict: 15 request song song cùng khóa, tối đa 10 qua', async () => {
+		const key = `strict-${runId}-${uid()}`
+		const req = { payload, headers: new Headers() } as unknown as PayloadRequest
+		const out = await Promise.all(Array.from({ length: 15 }, () => rateLimitedStrict(req, [{ kind: 'chat', key, max: 10 }])))
+		expect(out.filter((limited) => !limited).length).toBeLessThanOrEqual(10)
+		expect(out.filter((limited) => !limited).length).toBeGreaterThan(0)
+	})
+
 	describe('endpoint', () => {
 		const call = (body: unknown, ip: string, reply = replyOf({ kind: 'reply', text: 'Dạ' })) => {
 			ips.push(ip)
@@ -183,6 +227,15 @@ describe('chat trên web', () => {
 			) as unknown as PayloadRequest
 			return ep.handler(req) as Promise<Response>
 		}
+
+		it('không lưu IP gốc trong request_logs', async () => {
+			const ip = randIp()
+			expect((await call({ session: newSession(), text: 'Chào' }, ip)).status).toBe(200)
+			const raw = await payload.count({ collection: 'request-logs', where: { key: { equals: ip } }, overrideAccess: true })
+			expect(raw.totalDocs).toBe(0)
+			const hashed = await payload.count({ collection: 'request-logs', where: { key: { equals: `ip:${hashIp(ip)}` } }, overrideAccess: true })
+			expect(hashed.totalDocs).toBe(1)
+		})
 
 		it('trả 200 kèm no-store', async () => {
 			const res = await call({ session: newSession(), text: '  Chào  ' }, randIp())
