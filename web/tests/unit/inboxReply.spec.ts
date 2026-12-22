@@ -126,6 +126,23 @@ describe('generateReply', () => {
   })
 })
 
+describe('generateReply (sửa vòng 1)', () => {
+  it('bỏ lượt rỗng ở giữa lịch sử', async () => {
+    const a = setup([msg('end_turn', [text('ok')])])
+    await generateReply(input({ turns: [{ role: 'customer', text: 'a' }, { role: 'customer', text: '  ' }, { role: 'shop', text: '' }, { role: 'customer', text: 'b' }] }), a.deps)
+    const m = (a.createMessage.mock.calls[0][0] as unknown as { messages: { content: string }[] }).messages
+    expect(m.map((x) => x.content)).toEqual(['a', 'b'])
+  })
+
+  it('tìm không thấy thì trả searchUrl đã encode', async () => {
+    const a = setup([msg('tool_use', [tool('search_products', { query: 'chuột không dây' }, 'tu_s')]), msg('end_turn', [text('ok')])])
+    await generateReply(input(), a.deps)
+    const m = (a.createMessage.mock.calls[1][0] as unknown as { messages: { content: unknown }[] }).messages
+    const r = (m[m.length - 1].content as { content: string }[])[0]
+    expect(JSON.parse(r.content)).toEqual({ found: 0, searchUrl: 'https://x.vn/tim-kiem?q=chu%E1%BB%99t%20kh%C3%B4ng%20d%C3%A2y' })
+  })
+})
+
 describe('requestExtras', () => {
   it('claude-opus-5-5 có fallbacks, model khác thì rỗng', () => {
     expect(requestExtras('claude-opus-5-5')).toEqual({ betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' })

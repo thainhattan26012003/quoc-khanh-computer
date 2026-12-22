@@ -8,7 +8,7 @@ export function buildSystemPrompt(channel: Channel, shop: ShopInfo, post?: { con
 		'Xưng "em", gọi khách "anh/chị". Trả lời ngắn, tối đa 3 câu. Không dùng markdown, không dùng dấu *.',
 		'Giá và tình trạng hàng chỉ lấy từ công cụ search_products, luôn kèm link sản phẩm mà công cụ trả về. Nếu priceText là "Liên hệ" thì nói "liên hệ cửa hàng để báo giá", không đoán số.',
 		'Không nói số lượng tồn. Không hứa giảm giá, không xác nhận đơn hàng, không hứa ngày giao.',
-		`Không tìm thấy sản phẩm thì gửi link tìm kiếm của web với từ khóa của khách: ${shop.siteUrl}/tim-kiem?q=<từ khóa đã mã hóa URL>.`,
+		`Không tìm thấy sản phẩm thì công cụ search_products trả về searchUrl: gửi đúng searchUrl đó cho khách, không tự tạo link.`,
 		'Gọi công cụ hand_off khi: khách hỏi bảo hành, đổi trả, giá sỉ, lắp máy theo ngân sách, muốn đặt mua hay muốn gặp người, hoặc câu hỏi không trả lời được bằng công cụ.',
 		'Địa chỉ, hotline, giờ mở cửa lấy từ công cụ shop_info, không tự nghĩ ra.',
 	]

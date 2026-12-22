@@ -27,7 +27,7 @@ const handoff = (reason: string): BotDecision => ({ kind: 'handoff', reason })
 const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 
 function toMessages(turns: BotTurn[]): Anthropic.Beta.BetaMessageParam[] {
-	const kept = turns.slice(-MAX_TURNS)
+	const kept = turns.filter((t) => t.text.trim()).slice(-MAX_TURNS)
 	const first = kept.findIndex((t) => t.role === 'customer')
 	return (first < 0 ? [] : kept.slice(first)).map((t) => ({ role: t.role === 'customer' ? ('user' as const) : ('assistant' as const), content: t.text }))
 }
@@ -69,7 +69,10 @@ export async function generateReply(
 				let content: string
 				if (u.name === 'search_products') {
 					const found = await deps.searchProducts(str(input(u).query))
-					content = found.length ? JSON.stringify(found) : 'Không tìm thấy sản phẩm nào.'
+					const q = str(input(u).query)
+					content = found.length
+						? JSON.stringify(found)
+						: JSON.stringify({ found: 0, searchUrl: `${i.shop.siteUrl}/tim-kiem?q=${encodeURIComponent(q)}` })
 				} else if (u.name === 'shop_info') {
 					const { brandName, address, hotline, openingHours } = i.shop
 					content = JSON.stringify({ brandName, address, hotline, openingHours })
