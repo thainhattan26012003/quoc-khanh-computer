@@ -109,4 +109,31 @@ describe('ghi tin vào hộp thư', () => {
     await releaseBotLock(payload, r.conversationId)
     expect(await claimBotLock(payload, r.conversationId, now, 60)).toBe(true)
   })
+
+  it('tin đến trễ không kéo lùi mốc tin cuối', async () => {
+    const newer = incoming({ at: new Date('2026-12-22T05:00:00.000Z') })
+    await ingestEvent(payload, newer, new Date())
+    await ingestEvent(payload, incoming({ conversationExternalId: newer.conversationExternalId, at: new Date('2026-12-22T04:00:00.000Z') }), new Date())
+    const c = await conv(newer.conversationExternalId)
+    expect(new Date(c.lastInboundAt!).getTime()).toBe(newer.at.getTime())
+    expect(new Date(c.lastMessageAt!).getTime()).toBe(newer.at.getTime())
+  })
+
+  it('tin bố gửi không rút ngắn lần tạm dừng dài hơn', async () => {
+    const ev = incoming()
+    const r = await ingestEvent(payload, ev, new Date())
+    if ('skipped' in r) throw new Error('unexpected')
+    const later = new Date('2026-12-30T00:00:00.000Z')
+    await payload.update({ collection: 'conversations', id: r.conversationId, overrideAccess: true, data: { botPausedUntil: later.toISOString() } })
+    await ingestEvent(payload, outgoing(ev.conversationExternalId, null), new Date('2026-12-22T10:00:00.000Z'))
+    expect(new Date((await conv(ev.conversationExternalId)).botPausedUntil!).getTime()).toBe(later.getTime())
+  })
+
+  it('claimBotLock giữ lại được khi khóa cũ đã hết hạn', async () => {
+    const r = await ingestEvent(payload, incoming(), new Date())
+    if ('skipped' in r) throw new Error('unexpected')
+    const now = new Date()
+    expect(await claimBotLock(payload, r.conversationId, now, 60)).toBe(true)
+    expect(await claimBotLock(payload, r.conversationId, new Date(now.getTime() + 61_000), 60)).toBe(true)
+  })
 })

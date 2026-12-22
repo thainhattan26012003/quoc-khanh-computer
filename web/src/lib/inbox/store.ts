@@ -45,6 +45,8 @@ export async function findOrCreateConversation(
   }
 }
 
+export const hasMessage = async (payload: Payload, externalId: string) => !!(await findByExternalId(payload, externalId))
+
 const findByExternalId = async (payload: Payload, externalId: string) =>
   (await payload.find({ collection: 'inbox-messages', overrideAccess: true, where: { externalId: { equals: externalId } }, limit: 1, depth: 0 }))
     .docs[0]
@@ -88,13 +90,7 @@ export async function addMessage(
     if (i.externalId && (await findByExternalId(payload, i.externalId))) return 'duplicate'
     throw err
   }
-  const at = i.sentAt.toISOString()
-  await payload.update({
-    collection: 'conversations',
-    id: i.conversation,
-    overrideAccess: true,
-    data: i.sender === 'customer' ? { lastMessageAt: at, lastInboundAt: at } : { lastMessageAt: at },
-  })
+  await touchTimestamps(payload, i.conversation, i.sentAt, i.sender === 'customer')
   return msg
 }
 
@@ -124,4 +120,25 @@ export async function claimBotLock(payload: Payload, conversation: number, now: 
 
 export async function releaseBotLock(payload: Payload, conversation: number): Promise<void> {
   await payload.update({ collection: 'conversations', id: conversation, overrideAccess: true, data: { botLockUntil: null } })
+}
+
+/** Mốc tin cuối chỉ tiến, không lùi (tin đến trễ hay gửi lại không ghi đè mốc mới hơn). Một câu SQL nguyên tử. */
+async function touchTimestamps(payload: Payload, conversation: number, at: Date, inbound: boolean): Promise<void> {
+  const db = await dbOf({ payload })
+  const t = at.toISOString()
+  await db.execute(
+    inbound
+      ? sql`UPDATE conversations SET last_message_at = GREATEST(COALESCE(last_message_at, ${t}::timestamptz), ${t}::timestamptz),
+            last_inbound_at = GREATEST(COALESCE(last_inbound_at, ${t}::timestamptz), ${t}::timestamptz) WHERE id = ${conversation}`
+      : sql`UPDATE conversations SET last_message_at = GREATEST(COALESCE(last_message_at, ${t}::timestamptz), ${t}::timestamptz) WHERE id = ${conversation}`,
+  )
+}
+
+/** Tạm dừng bot tới `until`, không bao giờ rút ngắn một lần tạm dừng đang có. */
+export async function pauseBotUntil(payload: Payload, conversation: number, until: Date): Promise<void> {
+  const db = await dbOf({ payload })
+  const t = until.toISOString()
+  await db.execute(
+    sql`UPDATE conversations SET bot_paused_until = GREATEST(COALESCE(bot_paused_until, ${t}::timestamptz), ${t}::timestamptz) WHERE id = ${conversation}`,
+  )
 }
