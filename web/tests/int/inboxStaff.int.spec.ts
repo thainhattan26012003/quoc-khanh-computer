@@ -176,7 +176,14 @@ describe('Hộp thư: API cho nhân viên', () => {
   })
 
   afterAll(async () => {
-    // Hàng chờ của test không được ở lại làm đầy trang 1 của CSDL dùng chung.
-    for (const id of made) await payload.update({ collection: 'conversations', id, overrideAccess: true, data: { status: 'done' } })
+    // Xóa đúng những gì file này tạo (tin trước, hội thoại sau): hàng ngày 2031 không được ở lại làm đầy trang 1.
+    for (const id of made) {
+      try {
+        await payload.delete({ collection: 'inbox-messages', overrideAccess: true, where: { conversation: { equals: id } } })
+      } catch {}
+      try {
+        await payload.delete({ collection: 'conversations', id, overrideAccess: true })
+      } catch {}
+    }
   })
 })
