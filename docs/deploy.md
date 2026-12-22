@@ -52,12 +52,14 @@ Danh sách theo `web/.env.example`. Đặt trong Vercel (Project Settings, Envir
 | `ZALO_BOT_TOKEN` | Token Zalo Bot để báo đơn cho chủ cửa hàng. | Có (xem mục 6) |
 | `ZALO_BOT_CHAT_ID` | `chat_id` của chủ cửa hàng nhận tin. | Có (xem mục 6) |
 | `ZERNIO_API_KEY` | Khóa API Zernio, để đọc và gửi tin Messenger, bình luận (mục 5b). | Có (cho Hộp thư) |
-| `ZERNIO_ACCOUNT_ID` | Mã tài khoản fanpage trong Zernio. **Phải đặt**: nhờ nó, tài khoản khác trong cùng team Zernio không lọt vào Hộp thư. | Có (cho Hộp thư) |
+| `ZERNIO_ACCOUNT_ID` | Mã tài khoản fanpage trong Zernio. **Phải đặt**: nhờ nó, tài khoản khác trong cùng team Zernio không lọt vào Hộp thư. Thiếu thì webhook từ chối mọi request (503). | Có (cho Hộp thư) |
 | `ZERNIO_WEBHOOK_SECRET` | Khóa ký webhook Zernio (chép sau khi tạo webhook, mục 5b). Thiếu thì webhook từ chối mọi request. | Có (cho Hộp thư) |
 | `ZERNIO_API_BASE` | Đổi địa chỉ API Zernio. **Chỉ dùng khi test**, để trống trên Vercel. | Chỉ test |
 | `ZERNIO_HUMAN_AGENT` | `1` = nhân viên được trả lời tin Messenger đã quá 24 giờ (đến 7 ngày) bằng tag HUMAN_AGENT. Chỉ đặt `1` sau khi phép thử "human agent" đạt (mục 5b). | Tùy chọn |
 | `ANTHROPIC_API_KEY` | Khóa API Anthropic cho bot (tốn tiền theo lượt trả lời). | Có (cho bot) |
 | `BOT_MODEL` | Model của bot. Để trống = `claude-opus-5-5`. Chủ chọn sau khi chạy `bot-eval` (mục 5b). | Tùy chọn |
+| `BOT_MODEL_WEB` | Model riêng cho chat trên web. Để trống = như `BOT_MODEL`. Khuyến nghị `claude-haiku-5-5` nếu `bot-eval` cho thấy Haiku trả lời đạt (mục 5b, trần chi phí chat web). | Tùy chọn |
+| `WEB_CHAT_DAILY_CAP` | Số câu bot trả lời tối đa trên web mỗi ngày Việt Nam. Số nguyên dương; để trống hoặc sai = `300`. Khuyến nghị 50 đến 100 nếu web dùng Opus 5.5 (mục 5b). | Tùy chọn |
 | `CRON_SECRET` | Chuỗi bí mật ngẫu nhiên. Vercel gửi nó kèm lệnh cron 05:00 sáng (`web/vercel.json`); thiếu thì cron bị từ chối. | Có (cho bot) |
 
 Chỉ cần đặt biến cho đúng môi trường (Production / Preview). Không đặt `DATABASE_URL_TEST` lên Vercel.
@@ -207,11 +209,12 @@ Hộp thư gom tin Messenger, bình luận fanpage và chat web về `/admin`; b
 
 **Thứ tự lên production:**
 
-1. `pnpm payload migrate` **trước khi build** (mục 4). Bản này có migration `20261222_055124_hop_thu` (bảng hội thoại, tin nhắn, cột cài đặt bot).
+1. `pnpm payload migrate` **trước khi build** (mục 4). Bản này có migration `20261222_055124_hop_thu` (bảng hội thoại, tin nhắn, cột cài đặt bot), `20261222_123506_inbox_private_reply` (đánh dấu tin nhắn riêng) và `20261222_124016_web_chat_switch` (ô "Hiện khung chat trên web", mặc định tắt).
 2. Đặt biến môi trường ở mục 2 trên Vercel. Bắt buộc có `ZERNIO_ACCOUNT_ID` (giữ các tài khoản khác của team Zernio ra ngoài) và `CRON_SECRET` (Vercel gửi nó cho cron 05:00 trong `web/vercel.json`).
 3. Tạo webhook Zernio trỏ tới `https://<tên miền>/api/webhooks/zernio` bằng `node web/scripts/zernio-spike.mjs --webhook <địa chỉ>` (chạy từ thư mục gốc repo). Trước đó `web/.env.local` phải có `ZERNIO_API_KEY` và `ZERNIO_ACCOUNT_ID`. Script không in khóa ký ra màn hình mà ghi vào `web/.env.local` (thay giá trị `ZERNIO_WEBHOOK_SECRET` cũ nếu có): mở file đó, chép giá trị `ZERNIO_WEBHOOK_SECRET` sang Vercel, rồi deploy lại. Nếu trước đây đã thử với `--webhook` và địa chỉ tạm (dạng `trycloudflare.com`), vào trang Zernio **xóa webhook thử đó** để nó không còn gửi tin tới địa chỉ đã chết; không xóa webhook trỏ tới tên miền thật.
 4. Trong Meta Business Suite: bật **tin nhắn vắng mặt hẹn giờ 0:00 đến 5:00** với đúng câu: "Cửa hàng đã nhận tin nhắn. Từ 0 giờ đến 5 giờ sáng cửa hàng nghỉ, sáng mai cửa hàng trả lời anh/chị ạ." (hằng `AWAY_MESSAGE` trong `web/src/lib/inbox/copy.ts`). Tắt **trả lời tức thì** (instant reply). Đặt cài đặt phản hồi của bot ở Page Settings > Advanced Messaging.
 5. `ZERNIO_HUMAN_AGENT=1` chỉ đặt sau khi dòng "human agent" của phép thử Zernio đạt (Meta phải cho phép tag này).
+6. **Bước cuối cùng:** bật ô **"Hiện khung chat trên web"** (`webChatEnabled`) trong Cài đặt cửa hàng. Chỉ bật sau khi trang chính sách bảo mật đã ghi việc chat được lưu và xử lý bằng AI (xem "Cần biết"), và chủ đã quyết định model cùng mức trần cho web (`BOT_MODEL_WEB`, `WEB_CHAT_DAILY_CAP`). Ô này mặc định tắt: khi tắt, web không hiện nút chat và `/api/chat` chỉ trả câu "đang tạm tắt", không gọi Claude. Messenger và bình luận không phụ thuộc ô này.
 
 **Chọn model bằng `bot-eval`** (tốn tiền Claude API, chỉ chạy khi chủ đồng ý). Từ `web`: soạn file `data/bot-cau-hoi.json` (ngoài git, đã bỏ tên và số điện thoại khách) dạng `[{ "kenh": "messenger", "cau": "..." }]` (`kenh`: `messenger`, `comment` hoặc `web`), rồi:
 
@@ -223,10 +226,18 @@ Chạy lại với `claude-haiku-5-5` và `claude-opus-5-5` để so sánh. Kế
 
 **Cần biết:**
 
-- **Trần chi phí chat web:** web chat tối đa **300** câu bot trả lời mỗi ngày Việt Nam (`WEB_DAILY_CAP` trong `web/src/lib/inbox/webChat.ts`). Nếu bị lạm dụng, đó là mức Claude tối đa phải trả mỗi ngày: khoảng **234.000đ** với Claude Opus 5.5, khoảng **6.000đ** với Haiku 5.5 (giá ở mục chi phí của `docs/research-hop-thu-bot.md`). Chủ cân nhắc hạ mức trần hoặc dùng model rẻ hơn.
-- **Thời gian chạy hàm trên Vercel:** `/api/cron/inbox-morning` trả lời tối đa 8 tin nối tiếp nhau; `/api/chat` và `/api/webhooks/zernio` (bot chạy trong `after()`) có thể mất khoảng 35 giây. Kiểm tra thời gian tối đa của hàm theo gói Vercel đang dùng, nếu thấp hơn thì tăng. Tất cả các đường này do `web/src/app/(payload)/api/[...slug]/route.ts` phục vụ; thêm `export const maxDuration = …` vào file đó thì áp dụng cho mọi đường API của Payload.
-- **Chính sách bảo mật** (`bao-mat`): bổ sung rằng tin nhắn, bình luận và chat web của khách đi qua Zernio và Anthropic để soạn câu trả lời.
-- **Tắt khẩn cấp:** ô **"Bot tự trả lời"** (`botEnabled`) trong Cài đặt cửa hàng tắt bot cho mọi kênh ngay, không cần deploy. Hộp thư vẫn nhận tin để nhân viên trả lời tay.
+- **Trần chi phí chat web (chủ quyết định trước khi bật khung chat):** bot trả lời trên web tối đa `WEB_CHAT_DAILY_CAP` câu mỗi ngày Việt Nam (mặc định **300**), bằng model `BOT_MODEL_WEB` (để trống thì như `BOT_MODEL`). Đổi hai biến này trên Vercel rồi deploy lại là đổi, không cần sửa mã. Một câu trả lời có thể tốn tới **4 lần gọi model**, mỗi lần gửi kèm tới **20 lượt** hội thoại, nên một câu tốn từ khoảng 780đ (một lần gọi, hội thoại ngắn) tới khoảng 4.400đ (4 lần gọi, đủ 20 lượt) với Claude Opus 5.5. Đây là ước tính theo cách tính ở mục chi phí của `docs/research-hop-thu-bot.md` (giá niêm yết, 26.000đ/USD), chưa đo thật. Nếu bị lạm dụng đủ 300 câu mỗi ngày, mức Claude phải trả mỗi ngày:
+
+  | Model web | 300 câu mỗi ngày |
+  |---|---|
+  | Claude Opus 5.5 | khoảng 234.000đ đến 1.300.000đ |
+  | Claude Sonnet 5.5 | khoảng 117.000đ đến 650.000đ |
+  | Claude Haiku 5.5 | khoảng 6.000đ đến 33.000đ |
+
+  **Khuyến nghị:** web dùng `BOT_MODEL_WEB=claude-haiku-5-5` nếu `bot-eval` (kênh `web`) cho thấy Haiku trả lời đạt, và/hoặc hạ `WEB_CHAT_DAILY_CAP` xuống 50 đến 100 (với Opus 5.5 thì tối đa khoảng 220.000đ đến 440.000đ mỗi ngày). Câu thứ quá trần trong ngày nhận câu "đang quá tải" kèm nút Zalo.
+- **Thời gian chạy hàm trên Vercel:** `/api/cron/inbox-morning` trả lời tối đa 8 hội thoại nối tiếp nhau, mỗi hội thoại tới khoảng 45 giây (4 lần gọi model và hai lần gửi Zernio), nên lần chạy dài nhất khoảng **6 phút** (8 × 45 giây). `/api/chat` và `/api/webhooks/zernio` (bot chạy trong `after()`) mất tới khoảng 45 giây. Tất cả các đường này do `web/src/app/(payload)/api/[...slug]/route.ts` phục vụ. File đó do Payload sinh ra, **không sửa nó**: đặt thời gian tối đa bằng khóa `functions` trong `web/vercel.json` (Root Directory là `web`), ví dụ `"functions": { "src/app/(payload)/api/[...slug]/route.ts": { "maxDuration": 300 } }`, với số giây lớn nhất gói Vercel đang dùng cho phép. Nếu gói cho dưới 6 phút thì lần cron dài nhất có thể bị cắt giữa chừng: hội thoại chưa tới lượt không được bot trả lời sáng đó, vẫn nằm trong Hộp thư cho bố.
+- **Chính sách bảo mật** (`bao-mat`): bổ sung rằng tin nhắn, bình luận và chat web của khách được lưu trong hệ thống của cửa hàng, đi qua Zernio và Anthropic (xử lý bằng AI) để soạn câu trả lời. Phải xong trước khi bật khung chat trên web (bước 6 ở trên); khung chat cũng ghi dòng này ngay dưới tên khung.
+- **Tắt khẩn cấp:** ô **"Bot tự trả lời"** (`botEnabled`) trong Cài đặt cửa hàng tắt bot cho mọi kênh ngay, không cần deploy. Hộp thư vẫn nhận tin để nhân viên trả lời tay. Ô **"Hiện khung chat trên web"** tắt riêng khung chat trên web (ẩn nút chat).
 
 ## 6. Resend và Zalo Bot
 

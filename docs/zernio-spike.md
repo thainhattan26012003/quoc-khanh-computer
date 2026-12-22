@@ -69,6 +69,8 @@ Dùng một tài khoản Facebook cá nhân khác làm "khách". Lấy `conversa
 | 5 | Hội thoại cũ hơn 24 giờ (khách không nhắn lại): gửi kèm tag | `node web/scripts/zernio-spike.mjs --human-agent <conversationId> "Thử tag"` | 5, 11 |
 | 6 | Hội thoại cũ hơn 7 ngày: gửi thường (lỗi 4xx cố định) | `node web/scripts/zernio-spike.mjs --send <conversationId> "Thử ngoài cửa sổ"` | 6 |
 | 7 | Chạy lại đúng lệnh của bước 6 kèm khóa đã in ở lần đó | `node web/scripts/zernio-spike.mjs --send <conversationId> "Thử ngoài cửa sổ" --key <Idempotency-Key đã in ở bước 6>` | 12 |
+| 8 | Trong Meta Business Suite bật tin nhắn vắng mặt với đúng câu `AWAY_MESSAGE` (`web/src/lib/inbox/copy.ts`), tạm hẹn giờ quanh lúc thử; khách nhắn fanpage trong giờ đó | (chỉ xem `--listen`) | 13 |
+| 9 | Sau bước 3b, xem sự kiện vọng lại câu trả lời bình luận gửi qua API | (chỉ xem `--listen`) | 14 |
 
 Với mỗi lần gửi ở 3a, 3b, 3c: kiểm khách có nhận được không, có hiện trong app Meta Business Suite không, xem dòng `message.sent` (hoặc `comment.received`) Zernio báo về sau đó trong `--listen`, và chép **tên trường chứa id trong thân trả về** (mã gọi Zernio đang đọc `messageId` khi gửi tin, `id` khi trả lời bình luận, `messageId` khi nhắn riêng).
 
@@ -94,8 +96,10 @@ Sau khi xong, xóa webhook thử trong trang Zernio nếu không dùng nữa.
 | 10 | Trả lời gõ trong app Meta Business Suite có đến dưới dạng `message.sent` không (kèm `sentVia`); trả lời bình luận gõ trực tiếp trên Facebook bằng tài khoản fanpage có đến dưới dạng `comment.received` với `from.isOwner: true` không | |
 | 11 | `--human-agent` có được chấp nhận trên hội thoại cũ hơn 24 giờ không (đối chiếu dòng 5, ghi rõ tuổi hội thoại) | |
 | 12 | Chạy lại lệnh của dòng 6 với cùng `Idempotency-Key`: Zernio trả lại đúng lỗi cũ hay xử lý lại (mã và thân giống hay khác). Nếu gặp 5xx hoặc hết giờ: gửi lại thật hay phát lại lỗi (khách nhận mấy tin) | |
+| 13 | Tin vắng mặt của Meta có về qua `message.sent` không, `sentVia` là gì, chữ có đúng y `AWAY_MESSAGE` không (kể cả khoảng trắng, dấu câu) | |
+| 14 | Bình luận bot gửi qua API có về `comment.received` với `from.isOwner: true` và đúng y chữ đã gửi không | |
 
-(Dòng 7 đến 12 là các điểm rà soát thêm. Dòng 11 và 5 cùng một phép thử, ghi một lần rồi chép sang dòng kia.)
+(Dòng 7 đến 14 là các điểm rà soát thêm. Dòng 11 và 5 cùng một phép thử, ghi một lần rồi chép sang dòng kia.)
 
 ## 5. Sau khi chạy xong
 
@@ -105,7 +109,9 @@ Nếu một kết quả khác điều mã đang giả định, người làm mã
 - **Dòng 6 (lỗi ngoài cửa sổ) hoặc dòng 5, 12 (lỗi và gửi lại):** sửa `classifyError` trong `web/src/lib/inbox/social/zernio.ts` và test của nó. Hiện mã coi 403 `message_allowance_exceeded` là `quota`, 400 của nhắn riêng là `private_reply_used`, thân có `2018278` hoặc "outside … window" là `outside_window`, còn 408, 429, 5xx và lỗi mạng là `temporary`. Nếu thân lỗi thật khác, đổi điều kiện cho khớp.
 - **Dòng 7 (id trả lời bình luận):** nếu `id` trả về khác `data.object.id` của sự kiện vọng, sửa cách khớp tin vọng trong `web/src/lib/inbox/ingest.ts` và `web/src/lib/inbox/store.ts` (so sánh theo cùng một dạng id, hoặc chuẩn hóa trước khi so).
 - **Dòng 8, 9, 4, 10 (`sentVia`):** mã coi `message.sent` có `sentVia: 'api'` là tin vọng của bot (không lưu trùng, không tạm dừng bot), còn các giá trị khác là bố trả lời tay và tạm dừng bot 12 giờ. Nếu nhắn riêng hay tin gửi qua API ra giá trị khác `'api'`, thêm giá trị đó vào nhánh tin vọng của bot trong `ingest.ts`. Nếu tin gõ trong Meta Business Suite cũng ra `'api'`, hoặc không đến dưới dạng `message.sent`, báo lại: cách nhận biết bố trả lời tay phải đổi.
-- **Dòng 10 (bình luận của chính trang):** nếu trả lời gõ trên Facebook không đến với `from.isOwner: true`, sửa cách nhận biết bình luận của chủ trang trong `ingest.ts` (`parseZernioEvent` đang đọc `from.isOwner`).
+- **Dòng 4, 10 (`sentVia` của tin gõ trong Meta Business Suite):** nếu tin bố gõ trong Meta Business Suite mang `sentVia: 'human'`, đổi `ingest.ts` để chỉ tạm dừng bot khi `sentVia` là `'human'` (các giá trị khác không phải bố trả lời tay), thêm test.
+- **Dòng 13 (tin vắng mặt):** mã bỏ qua `message.sent` có chữ (sau khi bỏ khoảng trắng hai đầu) đúng bằng `AWAY_MESSAGE`: không lưu, không tạm dừng bot. Nếu Meta gửi chữ khác đi (thêm tên trang, đổi dấu câu), sửa `AWAY_MESSAGE` cho khớp đúng chữ Meta gửi, hoặc sửa cách so trong `ingest.ts`. Nếu tin vắng mặt có `sentVia` riêng, nhận biết bằng `sentVia` thay vì so chữ.
+- **Dòng 10, 14 (bình luận của chính trang):** nếu trả lời gõ trên Facebook không đến với `from.isOwner: true`, sửa cách nhận biết bình luận của chủ trang trong `ingest.ts` (`parseZernioEvent` đang đọc `from.isOwner`). Nếu bình luận bot gửi qua API vọng về với chữ khác chữ đã gửi (bị cắt, đổi khoảng trắng hay link), sửa cách khớp tin vọng trong `attachEcho` (`web/src/lib/inbox/store.ts`); nếu không, mỗi câu bot trả lời bình luận sẽ bị coi là bố trả lời và tạm dừng bot 12 giờ.
 - **Dòng 3a đến 3c (khách không nhận được):** dừng, không làm tiếp các task gửi tin; báo lại mã HTTP và thân.
 
 Sau đó: sao các file từ `web/tests/fixtures/zernio/raw/` sang `web/tests/fixtures/zernio/`, thay tên thật bằng `Khách Thử`, số điện thoại và id thật bằng giá trị giả, cập nhật `web/tests/fixtures/zernio/README.md` (nguồn, ngày), chạy lại unit test.
