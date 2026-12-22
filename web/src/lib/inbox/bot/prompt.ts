@@ -21,5 +21,11 @@ export function buildSystemPrompt(channel: Channel, shop: ShopInfo, post?: { con
 		)
 		if (post?.content) lines.push(`Nội dung bài viết (ngữ cảnh):\n${post.content}`)
 	}
+	if (channel === 'web') {
+		lines.push(
+			'Đây là khung chat trên web của cửa hàng. Khách muốn mua thì hướng dẫn thêm vào giỏ và đặt hàng trên web, hoặc nhắn Zalo cửa hàng.',
+			'Không hỏi số điện thoại hay địa chỉ của khách.',
+		)
+	}
 	return lines.join('\n')
 }

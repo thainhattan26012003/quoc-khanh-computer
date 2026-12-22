@@ -150,3 +150,15 @@ describe('requestExtras', () => {
     expect(requestExtras('claude-haiku-5-5')).toEqual({})
   })
 })
+
+describe('buildSystemPrompt theo kênh', () => {
+  const WEB_LINES = [
+    'Đây là khung chat trên web của cửa hàng. Khách muốn mua thì hướng dẫn thêm vào giỏ và đặt hàng trên web, hoặc nhắn Zalo cửa hàng.',
+    'Không hỏi số điện thoại hay địa chỉ của khách.',
+  ]
+  it('dòng riêng của web chỉ có ở kênh web', async () => {
+    const { buildSystemPrompt } = await import('@/lib/inbox/bot/prompt')
+    for (const l of WEB_LINES) expect(buildSystemPrompt('web', shop)).toContain(l)
+    for (const ch of ['messenger', 'comment'] as const) for (const l of WEB_LINES) expect(buildSystemPrompt(ch, shop)).not.toContain(l)
+  })
+})
