@@ -25,6 +25,8 @@ export type RunDeps = {
 
 const LOCK_SECONDS = 60
 const HISTORY = 30
+// Tin bot đã lưu nhưng chưa có xác nhận gửi: tính như tin gửi lỗi cho tới khi Zernio trả về (chết giữa chừng thì lần sau gửi lại).
+const SENDING = 'đang gửi'
 // Câu giới thiệu "trợ lý tự động" nhắc lại khi khách chưa nhận tin bot nào trong 24 giờ.
 const INTRO_MS = 24 * 3600_000
 
@@ -84,7 +86,8 @@ async function pass(ctx: Ctx, canRerun: boolean): Promise<{ outcome: PassOutcome
 
 async function answer(ctx: Ctx, conv: Conversation, now: Date, canRerun: boolean): Promise<{ outcome: PassOutcome; seenUpTo: number }> {
   const { payload, id, deps } = ctx
-  const history = await recentMessages(payload, id, HISTORY)
+  // Thứ tự lưu (id), không theo giờ gửi: giờ của tin khách là giờ Meta, có thể sớm hơn tin bot lưu trước nó.
+  const history = await recentMessages(payload, id, HISTORY, 'arrival')
   const seenUpTo = history.reduce((max, m) => Math.max(max, m.id), 0)
   const done = (outcome: PassOutcome) => ({ outcome, seenUpTo })
 
@@ -101,16 +104,17 @@ async function answer(ctx: Ctx, conv: Conversation, now: Date, canRerun: boolean
   const fresh = await findConversation(payload, id)
   const sendAt = deps.now()
   if (!fresh || isPaused(fresh, sendAt)) return done('paused')
-  // Khách nhắn thêm trong lúc soạn: bỏ câu đã soạn, lượt chạy lại (chỉ một) trả lời một lần cho cả cụm.
-  if (canRerun && (await hasUnseenCustomerMessage(payload, id, seenUpTo))) return done('stale')
+  // Lượt đầu bỏ câu đã soạn khi có tin khách chưa đọc; lượt chạy lại (canRerun false) thì luôn gửi.
+  const staleAfter = canRerun ? seenUpTo : null
 
   if (!decision) {
+    if (staleAfter !== null && (await hasUnseenCustomerMessage(payload, id, staleAfter))) return done('stale')
     await handOff(ctx, fresh, last, 'loi_bot', shop)
     return done('failed')
   }
   // Messenger không có private_reply hay skip (toolsFor): nếu model trả về thì vẫn chuyển người, không bỏ rơi tin khách.
   const body = decision.kind === 'reply' ? decision.text : HANDOFF_TEXT
-  const sent = await deliver(ctx, fresh, last, body, sendAt, shop)
+  const sent = await deliver(ctx, fresh, last, body, sendAt, shop, staleAfter)
   if (sent !== true) return done(sent)
   if (decision.kind === 'reply') return done('replied')
   await handOff(ctx, fresh, last, decision.kind === 'handoff' ? decision.reason : 'khac', shop)
@@ -127,24 +131,56 @@ async function draft(ctx: Ctx, input: Parameters<RunDeps['reply']>[0]): Promise<
   }
 }
 
-/** Gửi một tin bot, thêm câu giới thiệu nếu 24 giờ qua khách chưa nhận tin bot nào. Lỗi gửi thì xử lý theo loại lỗi. */
-async function deliver(ctx: Ctx, conv: Conversation, last: InboxMessage, body: string, now: Date, shop: ShopInfo): Promise<true | 'failed'> {
+/**
+ * Gửi một tin bot, thêm câu giới thiệu nếu 24 giờ qua khách chưa nhận tin bot nào.
+ * Lưu tin trước rồi mới gửi, để thứ tự lưu khớp với những gì bot đã đọc: tin khách lưu sau tin này là tin bot chưa thấy,
+ * nên vẫn tính là chưa trả lời. `staleAfter` khác null: có tin khách lưu sau lần đọc lịch sử thì bỏ tin, trả 'stale'.
+ * Lỗi gửi thì xử lý theo loại lỗi.
+ */
+async function deliver(
+  ctx: Ctx,
+  conv: Conversation,
+  last: InboxMessage,
+  body: string,
+  now: Date,
+  shop: ShopInfo,
+  staleAfter: number | null,
+): Promise<true | 'failed' | 'stale'> {
   const { payload, deps } = ctx
   const text = (await introducedRecently(payload, conv.id, now)) ? body : `${disclosure(shop.brandName)}\n${body}`
+  const row = await addMessage(payload, { conversation: conv.id, sender: 'bot', text, sentAt: now, error: SENDING })
+  if (row === 'duplicate') throw new Error('Tin bot không có externalId nên không thể trùng')
+  const setRow = (data: { externalId?: string; error: string | null }) =>
+    payload.update({ collection: 'inbox-messages', id: row.id, overrideAccess: true, data })
+  const dropRow = () => payload.delete({ collection: 'inbox-messages', id: row.id, overrideAccess: true })
+
+  // Khách nhắn thêm trong lúc soạn: bỏ câu đã soạn, lượt chạy lại (chỉ một) trả lời một lần cho cả cụm.
+  if (staleAfter !== null && (await hasUnseenCustomerMessage(payload, conv.id, staleAfter))) {
+    await dropRow()
+    return 'stale'
+  }
+  let externalId: string
   try {
-    const res = await deps.social.sendMessage({ conversationExternalId: conv.externalId, text, idempotencyKey: botSendKey(last.id, text) })
-    await addMessage(payload, { conversation: conv.id, sender: 'bot', text, externalId: res.messageExternalId, sentAt: now })
-    return true
+    externalId = (await deps.social.sendMessage({ conversationExternalId: conv.externalId, text, idempotencyKey: botSendKey(last.id, text) }))
+      .messageExternalId
   } catch (err) {
-    if (!(err instanceof SocialApiError)) throw err
+    if (!(err instanceof SocialApiError)) {
+      await dropRow()
+      throw err
+    }
     payload.logger.warn({ conversation: conv.id, kind: err.kind, status: err.status }, 'hộp thư: gửi tin bot lỗi')
     if (err.kind === 'temporary') {
       // Giữ trạng thái bot để lần chạy sau (tin mới hoặc cron 5 giờ) gửi lại, nhưng vẫn báo bố để khách không bị bỏ quên.
-      await addMessage(payload, { conversation: conv.id, sender: 'bot', text, sentAt: now, error: err.message })
+      await setRow({ error: err.message })
       await notifyOwner(ctx, conv, last, err.kind, shop)
-    } else await handOff(ctx, conv, last, err.kind, shop)
+    } else {
+      await dropRow()
+      await handOff(ctx, conv, last, err.kind, shop)
+    }
     return 'failed'
   }
+  await setRow({ externalId, error: null })
+  return true
 }
 
 /**
@@ -206,7 +242,7 @@ async function introducedRecently(payload: Payload, conversation: number, now: D
   return res.docs.length > 0
 }
 
-/** Có tin khách được lưu sau lần đọc lịch sử (id lớn hơn mọi tin đã đọc). */
+/** Có tin khách được lưu sau lần đọc lịch sử (id lớn hơn mọi tin đã đọc, kể cả tin lưu sau tin bot vừa gửi). */
 async function hasUnseenCustomerMessage(payload: Payload, conversation: number, seenUpTo: number): Promise<boolean> {
   const res = await payload.find({
     collection: 'inbox-messages',

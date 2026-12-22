@@ -10,7 +10,7 @@ import { loadShopInfo } from '@/lib/inbox/bot/shop'
 import { disclosure, HANDOFF_TEXT } from '@/lib/inbox/copy'
 import { ingestEvent } from '@/lib/inbox/ingest'
 import { parseZernioEvent, SocialApiError, type InboxEvent, type SocialApi } from '@/lib/inbox/social'
-import { addMessage, findOrCreateConversation } from '@/lib/inbox/store'
+import { addMessage, findOrCreateConversation, isUnanswered, recentMessages } from '@/lib/inbox/store'
 import config from '@/payload.config'
 
 // 10 giờ sáng giờ Việt Nam.
@@ -310,6 +310,22 @@ describe('chạy bot cho một hội thoại', () => {
     expect(f.reply.mock.calls[1][0].turns.at(-1)).toEqual({ role: 'customer', text: 'Hỏi thêm 1' })
     expect(f.sendMessage.mock.calls[1][0].text).toBe('Còn hàng ạ')
     expect(f.sendMessage.mock.calls[1][0].idempotencyKey).not.toBe(f.sendMessage.mock.calls[0][0].idempotencyKey)
+  })
+
+  it('tin khách tới lúc bot đang gửi, giờ gửi sớm hơn câu bot, vẫn được trả lời ở lượt chạy lại', async () => {
+    const { id, externalId } = await newConversation()
+    const f = fakes()
+    // Giờ Meta của tin khách (ev.at) sớm hơn giờ bot gửi, nhưng tin được lưu sau khi bot đã soạn xong.
+    f.sendMessage.mockImplementationOnce(async () => {
+      await ingest(incoming({ conversationExternalId: externalId, text: 'Có giao hàng không?', at: later(-500) }))
+      return { messageExternalId: `fake_${uid()}` }
+    })
+    expect(await runBot(payload, id, f.deps)).toBe('replied')
+    expect(f.reply).toHaveBeenCalledTimes(2)
+    expect(f.reply.mock.calls[1][0].turns.at(-1)).toEqual({ role: 'customer', text: 'Có giao hàng không?' })
+    expect(f.sendMessage).toHaveBeenCalledTimes(2)
+    expect(await botMsgs(id)).toHaveLength(2)
+    expect(isUnanswered(await recentMessages(payload, id, 30, 'arrival'))).toBe(false)
   })
 
   it('không có tin khách mới hoặc quá 24 giờ thì không làm gì', async () => {

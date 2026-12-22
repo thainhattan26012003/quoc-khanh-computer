@@ -94,13 +94,21 @@ export async function addMessage(
   return msg
 }
 
-/** `limit` tin gần nhất, cũ trước, mới sau. */
-export async function recentMessages(payload: Payload, conversation: number, limit: number): Promise<InboxMessage[]> {
+/**
+ * `limit` tin gần nhất, cũ trước, mới sau. `'sentAt'` (mặc định) theo giờ gửi, để hiện cho người xem.
+ * `'arrival'` theo thứ tự lưu (id), cho logic của bot: giờ gửi của tin khách là giờ Meta, có thể sớm hơn tin bot đã lưu trước nó.
+ */
+export async function recentMessages(
+  payload: Payload,
+  conversation: number,
+  limit: number,
+  order: 'sentAt' | 'arrival' = 'sentAt',
+): Promise<InboxMessage[]> {
   const res = await payload.find({
     collection: 'inbox-messages',
     overrideAccess: true,
     where: { conversation: { equals: conversation } },
-    sort: ['-sentAt', '-id'],
+    sort: order === 'arrival' ? ['-id'] : ['-sentAt', '-id'],
     limit,
     depth: 0,
   })
@@ -109,13 +117,13 @@ export async function recentMessages(payload: Payload, conversation: number, lim
 
 type Counted = Pick<InboxMessage, 'sender' | 'error'>
 
-/** Tin cuối (danh sách cũ trước, mới sau), bỏ qua tin gửi lỗi vì tin đó chưa tới khách. */
+/** Tin cuối của danh sách theo thứ tự lưu (`recentMessages(..., 'arrival')`), bỏ qua tin gửi lỗi vì tin đó chưa tới khách. */
 export function lastDeliveredMessage<T extends Counted>(messages: readonly T[]): T | undefined {
   for (let i = messages.length - 1; i >= 0; i--) if (!messages[i].error) return messages[i]
   return undefined
 }
 
-/** Tin cuối của khách chưa được trả lời: tin cuối, bỏ qua tin gửi lỗi, là của khách. */
+/** Tin khách chưa được trả lời: trong danh sách theo thứ tự lưu, tin cuối (bỏ qua tin gửi lỗi) là của khách. */
 export function isUnanswered(messages: readonly Counted[]): boolean {
   return lastDeliveredMessage(messages)?.sender === 'customer'
 }
