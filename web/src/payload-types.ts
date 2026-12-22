@@ -1155,6 +1155,10 @@ export interface SiteSetting {
   };
   installmentEnabled?: boolean | null;
   botEnabled?: boolean | null;
+  /**
+   * Chỉ bật sau khi chính sách bảo mật đã ghi việc chat được lưu và xử lý bằng AI, và đã chọn model cùng mức trần câu trả lời mỗi ngày (docs/deploy.md mục 5b).
+   */
+  webChatEnabled?: boolean | null;
   notifyEmail?: string | null;
   /**
    * Không ghi, hủy phiếu, sửa dòng hàng của đơn hay tính lại giá vốn cho ngày từ ngày này trở về trước
@@ -1197,6 +1201,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
       };
   installmentEnabled?: T;
   botEnabled?: T;
+  webChatEnabled?: T;
   notifyEmail?: T;
   lockedThrough?: T;
   vatRates?:

@@ -2,16 +2,18 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
 import { dbOf } from '@/lib/inventory/ledger'
+import type { InboxMessage } from '@/payload-types'
 
-import { botModel, createMessageFn } from './bot/client'
+import { createMessageFn, webBotModel } from './bot/client'
 import { searchProductsForBot } from './bot/products'
 import { generateReply, type BotDecision, type BotTurn } from './bot/reply'
-import { loadShopInfo } from './bot/shop'
+import { loadShopInfo, type ShopInfo } from './bot/shop'
 import { hashIp } from './ipHash'
 import { WEB_HANDOFF_TEXT, WEB_LIMIT_TEXT, WEB_NIGHT_TEXT, WEB_OFF_TEXT } from './copy'
 import { addMessage, findOrCreateConversation, recentMessages, SENDING } from './store'
 import { isQuietHours, vnDayStart } from './time'
 
+/** Trần mặc định: số câu bot trả lời trên web mỗi ngày Việt Nam. */
 export const WEB_DAILY_CAP = 300
 const HISTORY = 20
 const ZALO_QUESTIONS = 3
@@ -24,7 +26,13 @@ export type WebChatResult =
 export type WebChatDeps = { reply: (x: Parameters<typeof generateReply>[0]) => Promise<BotDecision>; now: Date }
 
 export function defaultWebReply(payload: Payload): WebChatDeps['reply'] {
-	return (i) => generateReply(i, { createMessage: createMessageFn(), searchProducts: (q) => searchProductsForBot(payload, q), model: botModel() })
+	return (i) => generateReply(i, { createMessage: createMessageFn(), searchProducts: (q) => searchProductsForBot(payload, q), model: webBotModel() })
+}
+
+/** Trần câu trả lời của bot trên web mỗi ngày Việt Nam: biến `WEB_CHAT_DAILY_CAP` (số nguyên dương). Trống hay sai thì 300. */
+export function webDailyCap(raw: string | undefined = process.env.WEB_CHAT_DAILY_CAP): number {
+	const v = raw?.trim() ?? ''
+	return /^[1-9]\d{0,8}$/.test(v) ? Number(v) : WEB_DAILY_CAP
 }
 
 /** Tin `bot` của các hội thoại kênh web trong ngày Việt Nam chứa `now`. */
@@ -42,7 +50,8 @@ async function botRepliesToday(payload: Payload, now: Date): Promise<number> {
 export async function handleWebChat(payload: Payload, i: { session: string; text: string; ip: string }, deps: WebChatDeps): Promise<WebChatResult> {
 	const { now } = deps
 	const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0, overrideAccess: true })
-	if (settings.botEnabled === false) return { kind: 'off', text: WEB_OFF_TEXT }
+	// Khung chat chưa bật (mặc định tắt: chủ bật khi sẵn sàng) hay bot tắt cho mọi kênh: không gọi Claude.
+	if (settings.webChatEnabled !== true || settings.botEnabled === false) return { kind: 'off', text: WEB_OFF_TEXT }
 	if (isQuietHours(now)) return { kind: 'night', text: WEB_NIGHT_TEXT }
 
 	const conv = await findOrCreateConversation(payload, { channel: 'web', externalId: i.session })
@@ -52,25 +61,35 @@ export async function handleWebChat(payload: Payload, i: { session: string; text
 	// Giữ chỗ trước khi gọi Claude: dòng bot đang soạn đã được đếm, nên một loạt request song song không vượt trần.
 	const reserved = await addMessage(payload, { conversation: conv.id, sender: 'bot', text: null, sentAt: now, error: SENDING })
 	if (reserved === 'duplicate') throw new Error('web chat: giữ chỗ trùng')
-	if ((await botRepliesToday(payload, now)) > WEB_DAILY_CAP) {
-		await payload.delete({ collection: 'inbox-messages', id: reserved.id, overrideAccess: true })
-		return { kind: 'limit', text: WEB_LIMIT_TEXT }
-	}
 	const settle = (text: string) =>
 		payload.update({ collection: 'inbox-messages', id: reserved.id, overrideAccess: true, data: { text, error: null } })
 
-	const history = await recentMessages(payload, conv.id, HISTORY, 'arrival')
-	const turns: BotTurn[] = history
-		.filter((m) => !m.error)
-		.map((m) => ({ role: m.sender === 'customer' ? ('customer' as const) : ('shop' as const), text: m.text ?? '' }))
-	const shop = await loadShopInfo(payload)
-
+	// Chỗ giữ chỉ ở lại khi đã có quyết định của bot để ghi vào. Quá trần, hay lỗi bất kỳ trước đó: xóa, để chỗ giữ không
+	// chiếm trần của ngày và không nằm mãi trong hội thoại.
+	let decided = false
 	let decision: BotDecision
+	let history: InboxMessage[]
+	let shop: ShopInfo
 	try {
-		decision = await deps.reply({ channel: 'web', turns, shop })
-	} catch (e) {
-		console.error('[chat web] bot lỗi', e instanceof Error ? e.message : 'unknown')
-		decision = { kind: 'handoff', reason: 'loi_bot' }
+		if ((await botRepliesToday(payload, now)) > webDailyCap()) return { kind: 'limit', text: WEB_LIMIT_TEXT }
+		history = await recentMessages(payload, conv.id, HISTORY, 'arrival')
+		const turns: BotTurn[] = history
+			.filter((m) => !m.error)
+			.map((m) => ({ role: m.sender === 'customer' ? ('customer' as const) : ('shop' as const), text: m.text ?? '' }))
+		shop = await loadShopInfo(payload)
+		try {
+			decision = await deps.reply({ channel: 'web', turns, shop })
+		} catch (e) {
+			console.error('[chat web] bot lỗi', e instanceof Error ? e.message : 'unknown')
+			decision = { kind: 'handoff', reason: 'loi_bot' }
+		}
+		decided = true
+	} finally {
+		if (!decided) {
+			await payload.delete({ collection: 'inbox-messages', id: reserved.id, overrideAccess: true }).catch((e: unknown) => {
+				console.error('[chat web] không xóa được chỗ giữ', e instanceof Error ? e.message : 'unknown')
+			})
+		}
 	}
 
 	if (decision.kind === 'reply') {
@@ -87,5 +106,6 @@ export async function handleWebChat(payload: Payload, i: { session: string; text
 		.slice(-ZALO_QUESTIONS)
 		.map((m) => m.text)
 		.join(' / ')
-	return { kind: 'zalo', text: WEB_HANDOFF_TEXT, zaloText: `${shop.zaloGreeting}. ${questions}` }
+	// Lời chào Zalo để trống thì chỉ chép câu hỏi, không để dấu ". " đứng đầu.
+	return { kind: 'zalo', text: WEB_HANDOFF_TEXT, zaloText: [shop.zaloGreeting.trim(), questions].filter(Boolean).join('. ') }
 }

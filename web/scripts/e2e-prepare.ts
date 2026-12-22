@@ -93,6 +93,8 @@ await payload.updateGlobal({
     zaloGreeting: 'Chào cửa hàng',
     ownerDisplayName: 'Khánh',
     bank: { bankId: '970436', accountNo: '0123456789', accountName: 'QUOC KHANH COMPUTER' },
+    // Khung chat trên web mặc định tắt; e2e chạy với khung chat bật (tests/e2e/chat.spec.ts tắt thử rồi bật lại).
+    webChatEnabled: true,
   },
   overrideAccess: true,
   context: { skipRevalidate: true },

@@ -1,10 +1,13 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Page, type Route } from '@playwright/test'
 
-import { WEB_HANDOFF_TEXT, WEB_LIMIT_TEXT, WEB_NIGHT_TEXT, WEB_OFF_TEXT, WEB_WELCOME } from '../../src/lib/inbox/copy'
+import { WEB_AI_NOTICE, WEB_HANDOFF_TEXT, WEB_LIMIT_TEXT, WEB_NIGHT_TEXT, WEB_OFF_TEXT, WEB_WELCOME } from '../../src/lib/inbox/copy'
+import { ADMIN } from './admin'
 
-// Khung chat trên web. /api/chat luôn bị chặn bằng page.route trả kết quả dựng sẵn: e2e không bao giờ gọi Claude.
-// Câu chào Zalo mặc định theo zaloGreeting mà scripts/e2e-prepare.ts gieo ("Chào cửa hàng").
+// Khung chat trên web. /api/chat luôn bị chặn bằng page.route trả kết quả dựng sẵn: e2e không bao giờ gọi Claude (serve.mjs
+// còn để trống ANTHROPIC_API_KEY của server). Khung chat mặc định tắt; scripts/e2e-prepare.ts bật ô "Hiện khung chat trên
+// web" (webChatEnabled), test cuối file tắt rồi bật lại. Câu chào Zalo mặc định theo zaloGreeting mà e2e-prepare gieo
+// ("Chào cửa hàng").
 const DEFAULT_ZALO_TEXT = 'Chào cửa hàng, em cần tư vấn.'
 const NETWORK_ERROR_TEXT = 'Gửi không được, anh/chị thử lại hoặc nhắn Zalo cửa hàng.'
 
@@ -72,6 +75,9 @@ test('mở khung chat, gửi câu và thấy trả lời', async ({ page }) => {
   await openChat(page)
   const d = dialog(page)
   await expect(d.getByText(WEB_WELCOME)).toBeVisible()
+  // Khách biết đang nói với máy và chat được lưu, xử lý bằng AI (spec mục F).
+  await expect(d.getByText(WEB_AI_NOTICE)).toBeVisible()
+  await expect(d).toHaveAccessibleDescription(`${WEB_AI_NOTICE} ${WEB_WELCOME}`)
   await expect(input(page)).toBeFocused()
   await expect(input(page)).toHaveAttribute('maxlength', '500')
   await expect(d.getByRole('log')).toHaveAttribute('aria-live', 'polite')
@@ -180,6 +186,28 @@ test('giờ nghỉ, quá tải (429) và lỗi mạng: hiện câu báo và nút
   await zalo.last().click()
   await popup
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(DEFAULT_ZALO_TEXT)
+})
+
+test('không có trả lời sau 45 giây thì báo lỗi kèm nút Zalo', async ({ page }) => {
+  // Request treo (mạng chết giữa chừng): giờ của trang là giờ giả, tua 45 giây thay vì chờ thật.
+  let calls = 0
+  await page.route('**/api/chat', () => {
+    calls++
+  })
+  await page.clock.install()
+  await openChat(page)
+  await ask(page, 'Còn RAM 16GB không?')
+  const d = dialog(page)
+  await expect(d.getByRole('log').getByText('Đang trả lời…')).toHaveCount(1)
+  await page.clock.fastForward(40_000)
+  await expect(d.getByRole('log').getByText('Đang trả lời…')).toHaveCount(1)
+  await page.clock.fastForward(5_000)
+  await expect(d.getByText(NETWORK_ERROR_TEXT)).toBeVisible()
+  await expect(d.getByRole('button', { name: 'Nhắn Zalo cửa hàng' })).toBeVisible()
+  await expect(d.getByRole('log').getByText('Đang trả lời…')).toHaveCount(0)
+  await expect(input(page)).toBeFocused()
+  expect(calls).toBe(1)
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
 for (const width of [1280, 390]) {
@@ -296,9 +324,11 @@ test('vùng bấm ít nhất 44px trên điện thoại', async ({ page }) => {
 })
 
 test('chưa bấm thì chưa tải khung chat', async ({ page }) => {
+  // Chặn và đếm /api/chat: lỡ có lần gọi thì không tới server (không bao giờ gọi Claude), và test vẫn thấy.
   const chatCalls: string[] = []
-  page.on('request', (r) => {
-    if (new URL(r.url()).pathname === '/api/chat') chatCalls.push(r.url())
+  await page.route('**/api/chat', (route) => {
+    chatCalls.push(route.request().url())
+    return route.fulfill({ json: { kind: 'reply', text: 'Dạ' } })
   })
   // Mã của khung chat (ChatPanel) là chunk riêng: nhận ra bằng khóa localStorage chỉ khung chat dùng.
   const scripts: Promise<string>[] = []
@@ -340,3 +370,35 @@ for (const width of [390, 1280]) {
     expect(inDialog.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([])
   })
 }
+
+test('tắt ô "Hiện khung chat trên web" thì không có nút chat và API chat báo tắt', async ({ page, request }) => {
+  const login = await request.post('/api/users/login', { data: ADMIN })
+  expect(login.ok(), await login.text()).toBe(true)
+  const { token } = (await login.json()) as { token: string }
+  const setWebChat = async (on: boolean) => {
+    const r = await request.post('/api/globals/site-settings', { data: { webChatEnabled: on }, headers: { Authorization: `JWT ${token}` } })
+    expect(r.ok(), await r.text()).toBe(true)
+  }
+  // Nút chat là client component: layout có dựng nó thì dữ liệu RSC trong HTML có tham chiếu "ChatLauncher". Đọc HTML từ
+  // server, không phụ thuộc lúc trang hydrate xong.
+  const rendered = async () => (await (await request.get('/')).text()).includes('ChatLauncher')
+  expect(await rendered(), 'e2e-prepare bật sẵn khung chat').toBe(true)
+
+  await setWebChat(false)
+  try {
+    // Cài đặt đọc qua cache (tag settings), lưu cài đặt thì xóa cache: chờ trang dựng lại.
+    await expect.poll(rendered, { timeout: 30_000 }).toBe(false)
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    await expect(launcher(page)).toHaveCount(0)
+    // Server cũng tắt: không lưu, không gọi bot (tests/int/webChat.int.spec.ts kiểm chi tiết).
+    const res = await request.post('/api/chat', { data: { session: crypto.randomUUID(), text: 'Còn hàng không?' } })
+    expect(res.status()).toBe(200)
+    expect(await res.json()).toEqual({ kind: 'off', text: WEB_OFF_TEXT })
+  } finally {
+    await setWebChat(true)
+  }
+  await expect.poll(rendered, { timeout: 30_000 }).toBe(true)
+  await page.goto('/')
+  await expect(launcher(page)).toBeVisible()
+})

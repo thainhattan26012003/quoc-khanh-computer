@@ -9,7 +9,7 @@ import { WEB_HANDOFF_TEXT, WEB_LIMIT_TEXT, WEB_NIGHT_TEXT, WEB_OFF_TEXT } from '
 import { dbOf } from '@/lib/inventory/ledger'
 import { addMessage, findConversationByExternalId, recentMessages } from '@/lib/inbox/store'
 import { vnDayStart } from '@/lib/inbox/time'
-import { handleWebChat, WEB_DAILY_CAP } from '@/lib/inbox/webChat'
+import { handleWebChat, WEB_DAILY_CAP, webDailyCap } from '@/lib/inbox/webChat'
 import type { BotDecision } from '@/lib/inbox/bot/reply'
 import config from '@/payload.config'
 
@@ -39,12 +39,14 @@ const newSession = () => {
 const replyOf = (d: BotDecision) => vi.fn(async (_x: Parameters<typeof handleWebChat>[2]['reply'] extends (a: infer A) => unknown ? A : never) => d)
 
 describe('chat trên web', () => {
-	let prevSettings: { zaloGreeting?: string | null; botEnabled?: boolean | null }
+	let prevSettings: { zaloGreeting?: string | null; botEnabled?: boolean | null; webChatEnabled?: boolean | null }
 
 	beforeAll(async () => {
 		payload = await getPayload({ config })
 		const g = await payload.findGlobal({ slug: 'site-settings', depth: 0, overrideAccess: true })
-		prevSettings = { zaloGreeting: g.zaloGreeting ?? null, botEnabled: g.botEnabled ?? null }
+		prevSettings = { zaloGreeting: g.zaloGreeting ?? null, botEnabled: g.botEnabled ?? null, webChatEnabled: g.webChatEnabled ?? null }
+		// Khung chat mặc định tắt: các test dưới chạy với khung chat đã bật (afterAll trả lại như cũ).
+		await payload.updateGlobal({ slug: 'site-settings', overrideAccess: true, data: { webChatEnabled: true } })
 	})
 
 	afterAll(async () => {
@@ -110,6 +112,69 @@ describe('chat trên web', () => {
 		const r = await handleWebChat(payload, { session, text: 'Xin chào', ip: randIp() }, { reply, now: NIGHT })
 		expect(r).toEqual({ kind: 'night', text: WEB_NIGHT_TEXT })
 		expect(reply).not.toHaveBeenCalled()
+	})
+
+	it('khung chat chưa bật thì báo tắt, không lưu gì, không gọi bot', async () => {
+		const session = newSession()
+		await payload.updateGlobal({ slug: 'site-settings', overrideAccess: true, data: { webChatEnabled: false } })
+		try {
+			const reply = replyOf({ kind: 'reply', text: 'x' })
+			const r = await handleWebChat(payload, { session, text: 'Xin chào', ip: randIp() }, { reply, now: MORNING })
+			expect(r).toEqual({ kind: 'off', text: WEB_OFF_TEXT })
+			expect(reply).not.toHaveBeenCalled()
+			expect(await findConversationByExternalId(payload, 'web', session)).toBeUndefined()
+		} finally {
+			await payload.updateGlobal({ slug: 'site-settings', overrideAccess: true, data: { webChatEnabled: true } })
+		}
+	})
+
+	it('lời chào Zalo trống thì câu chép sẵn chỉ có câu hỏi', async () => {
+		const session = newSession()
+		await payload.updateGlobal({ slug: 'site-settings', overrideAccess: true, data: { zaloGreeting: '' } })
+		const reply = replyOf({ kind: 'handoff', reason: 'bao_hanh' })
+		const r = await handleWebChat(payload, { session, text: 'Bảo hành bao lâu?', ip: randIp() }, { reply, now: MORNING })
+		expect(r).toMatchObject({ kind: 'zalo', zaloText: 'Bảo hành bao lâu?' })
+	})
+
+	it('lỗi trước khi bot quyết định thì xóa chỗ giữ, không để dòng bot đang soạn', async () => {
+		const session = newSession()
+		const reply = replyOf({ kind: 'reply', text: 'x' })
+		const real = payload.findGlobal.bind(payload)
+		// Lần đọc cài đặt thứ hai là loadShopInfo, sau khi đã giữ chỗ.
+		const spy = vi.spyOn(payload, 'findGlobal').mockImplementationOnce(real).mockRejectedValueOnce(new Error('CSDL rớt'))
+		try {
+			await expect(handleWebChat(payload, { session, text: 'Còn hàng?', ip: randIp() }, { reply, now: MORNING })).rejects.toThrow('CSDL rớt')
+		} finally {
+			spy.mockRestore()
+		}
+		expect(reply).not.toHaveBeenCalled()
+		const conv = (await findConversationByExternalId(payload, 'web', session))!
+		expect((await recentMessages(payload, conv.id, 10, 'arrival')).map((m) => m.sender)).toEqual(['customer'])
+	})
+
+	it('WEB_CHAT_DAILY_CAP đổi trần, giá trị sai thì 300', async () => {
+		expect(webDailyCap(undefined)).toBe(300)
+		expect(webDailyCap('')).toBe(300)
+		expect(webDailyCap(' 80 ')).toBe(80)
+		for (const bad of ['0', '-5', '12.5', 'abc', '1e3', '50k']) expect(webDailyCap(bad), bad).toBe(300)
+
+		const day = new Date(Date.UTC(year + 2, month, 15, 3, 0, 0)) // năm khác, không trùng ngày của test khác
+		const holder = await payload.create({ collection: 'conversations', overrideAccess: true, data: { key: `web:${uid()}`, channel: 'web', externalId: uid(), status: 'bot' } })
+		extraConvs.push(holder.id)
+		const db = await dbOf({ payload })
+		await db.execute(sql`INSERT INTO inbox_messages (conversation_id, sender, text, sent_at, has_attachment, updated_at, created_at)
+			SELECT ${holder.id}, 'bot', 'x', ${day.toISOString()}::timestamptz, false, now(), now() FROM generate_series(1, 2)`)
+		const prev = process.env.WEB_CHAT_DAILY_CAP
+		process.env.WEB_CHAT_DAILY_CAP = '3'
+		try {
+			const reply = replyOf({ kind: 'reply', text: 'Dạ' })
+			expect((await handleWebChat(payload, { session: newSession(), text: 'Còn hàng?', ip: randIp() }, { reply, now: day })).kind).toBe('reply')
+			expect(await handleWebChat(payload, { session: newSession(), text: 'Còn hàng?', ip: randIp() }, { reply, now: day })).toEqual({ kind: 'limit', text: WEB_LIMIT_TEXT })
+			expect(reply).toHaveBeenCalledTimes(1)
+		} finally {
+			if (prev === undefined) delete process.env.WEB_CHAT_DAILY_CAP
+			else process.env.WEB_CHAT_DAILY_CAP = prev
+		}
 	})
 
 	it('công tắc tắt bot thì không gọi bot', async () => {

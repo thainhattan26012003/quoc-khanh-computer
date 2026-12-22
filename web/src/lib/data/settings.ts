@@ -15,6 +15,8 @@ export type PublicSettings = {
   ownerDisplayName: string
   bank: { bankId: string; accountNo: string; accountName: string }
   installmentEnabled: boolean
+  /** Hiện nút mở khung chat trên web (ô "Hiện khung chat trên web", mặc định tắt). */
+  webChatEnabled: boolean
 }
 
 export type PolicyLink = { title: string; slug: string }
@@ -40,6 +42,7 @@ export async function getSettings(): Promise<PublicSettings> {
     ownerDisplayName: s(g.ownerDisplayName),
     bank: { bankId: s(g.bank?.bankId), accountNo: s(g.bank?.accountNo), accountName: s(g.bank?.accountName) },
     installmentEnabled: Boolean(g.installmentEnabled),
+    webChatEnabled: g.webChatEnabled === true,
   }
 }
 

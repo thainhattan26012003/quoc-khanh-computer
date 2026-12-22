@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { requestExtras } from '@/lib/inbox/bot/client'
+import { botModel, requestExtras, webBotModel } from '@/lib/inbox/bot/client'
 import { generateReply, type CreateMessage, type ReplyDeps } from '@/lib/inbox/bot/reply'
 import type { ShopInfo } from '@/lib/inbox/bot/shop'
 import { toolsFor } from '@/lib/inbox/bot/tools'
@@ -151,14 +151,36 @@ describe('requestExtras', () => {
   })
 })
 
+describe('model theo kênh', () => {
+  afterEach(() => {
+    delete process.env.BOT_MODEL
+    delete process.env.BOT_MODEL_WEB
+  })
+  it('BOT_MODEL_WEB chỉ đổi model của chat web, trống thì như BOT_MODEL', () => {
+    delete process.env.BOT_MODEL
+    delete process.env.BOT_MODEL_WEB
+    expect(webBotModel()).toBe('claude-opus-5-5')
+    process.env.BOT_MODEL = 'claude-sonnet-5-5'
+    expect(webBotModel()).toBe('claude-sonnet-5-5')
+    process.env.BOT_MODEL_WEB = 'claude-haiku-5-5'
+    expect(webBotModel()).toBe('claude-haiku-5-5')
+    expect(botModel()).toBe('claude-sonnet-5-5')
+  })
+})
+
 describe('buildSystemPrompt theo kênh', () => {
   const WEB_LINES = [
-    'Đây là khung chat trên web của cửa hàng. Khách muốn mua thì hướng dẫn thêm vào giỏ và đặt hàng trên web, hoặc nhắn Zalo cửa hàng.',
+    'Đây là khung chat trên web của cửa hàng. Khách muốn mua hay đặt hàng thì không gọi hand_off: hướng dẫn thêm vào giỏ và đặt hàng trên web, hoặc nhắn Zalo cửa hàng.',
     'Không hỏi số điện thoại hay địa chỉ của khách.',
   ]
   it('dòng riêng của web chỉ có ở kênh web', async () => {
     const { buildSystemPrompt } = await import('@/lib/inbox/bot/prompt')
     for (const l of WEB_LINES) expect(buildSystemPrompt('web', shop)).toContain(l)
     for (const ch of ['messenger', 'comment'] as const) for (const l of WEB_LINES) expect(buildSystemPrompt(ch, shop)).not.toContain(l)
+  })
+  it('trên web, khách muốn mua không phải lý do chuyển người; Messenger và bình luận thì vẫn là', async () => {
+    const { buildSystemPrompt } = await import('@/lib/inbox/bot/prompt')
+    expect(buildSystemPrompt('web', shop)).not.toContain('muốn đặt mua')
+    for (const ch of ['messenger', 'comment'] as const) expect(buildSystemPrompt(ch, shop)).toContain('muốn đặt mua hay muốn gặp người')
   })
 })

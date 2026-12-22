@@ -9,7 +9,10 @@ export function buildSystemPrompt(channel: Channel, shop: ShopInfo, post?: { con
 		'Giá và tình trạng hàng chỉ lấy từ công cụ search_products, luôn kèm link sản phẩm mà công cụ trả về. Nếu priceText là "Liên hệ" thì nói "liên hệ cửa hàng để báo giá", không đoán số.',
 		'Không nói số lượng tồn. Không hứa giảm giá, không xác nhận đơn hàng, không hứa ngày giao.',
 		`Không tìm thấy sản phẩm thì công cụ search_products trả về searchUrl: gửi đúng searchUrl đó cho khách, không tự tạo link.`,
-		'Gọi công cụ hand_off khi: khách hỏi bảo hành, đổi trả, giá sỉ, lắp máy theo ngân sách, muốn đặt mua hay muốn gặp người, hoặc câu hỏi không trả lời được bằng công cụ.',
+		// Trên web không có người trả lời trong Hộp thư: khách muốn mua thì tự đặt trên web hay nhắn Zalo (dòng riêng của web bên dưới).
+		channel === 'web'
+			? 'Gọi công cụ hand_off khi: khách hỏi bảo hành, đổi trả, giá sỉ, lắp máy theo ngân sách hay muốn gặp người, hoặc câu hỏi không trả lời được bằng công cụ.'
+			: 'Gọi công cụ hand_off khi: khách hỏi bảo hành, đổi trả, giá sỉ, lắp máy theo ngân sách, muốn đặt mua hay muốn gặp người, hoặc câu hỏi không trả lời được bằng công cụ.',
 		'Địa chỉ, hotline, giờ mở cửa lấy từ công cụ shop_info, không tự nghĩ ra.',
 	]
 	if (channel === 'comment') {
@@ -23,7 +26,7 @@ export function buildSystemPrompt(channel: Channel, shop: ShopInfo, post?: { con
 	}
 	if (channel === 'web') {
 		lines.push(
-			'Đây là khung chat trên web của cửa hàng. Khách muốn mua thì hướng dẫn thêm vào giỏ và đặt hàng trên web, hoặc nhắn Zalo cửa hàng.',
+			'Đây là khung chat trên web của cửa hàng. Khách muốn mua hay đặt hàng thì không gọi hand_off: hướng dẫn thêm vào giỏ và đặt hàng trên web, hoặc nhắn Zalo cửa hàng.',
 			'Không hỏi số điện thoại hay địa chỉ của khách.',
 		)
 	}

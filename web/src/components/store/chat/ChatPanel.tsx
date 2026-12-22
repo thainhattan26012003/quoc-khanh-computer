@@ -4,7 +4,7 @@ import { ChatCircleDots, PaperPlaneRight, X } from '@phosphor-icons/react/dist/s
 import Link from 'next/link'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 
-import { WEB_LIMIT_TEXT, WEB_WELCOME } from '@/lib/inbox/copy'
+import { WEB_AI_NOTICE, WEB_LIMIT_TEXT, WEB_WELCOME } from '@/lib/inbox/copy'
 import type { WebChatResult } from '@/lib/inbox/webChat'
 
 import { useZalo, ZaloFallback } from '../ZaloButton'
@@ -13,6 +13,8 @@ import { splitSiteLinks } from './links'
 
 const SESSION_KEY = 'qk-chat-session'
 const MAX_CHARS = 500
+// The server gives up on the bot after about 35 s; past this the request is stuck (dead connection): show the error.
+const REPLY_TIMEOUT_MS = 45_000
 const ERROR_TEXT = 'Gửi không được, anh/chị thử lại hoặc nhắn Zalo cửa hàng.'
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? ''
 // Below this width the panel is a modal sheet (Chat.module.css): following a link closes it so the page shows.
@@ -47,6 +49,7 @@ async function ask(text: string): Promise<BotMessage> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ session: sessionId(), text }),
+      signal: AbortSignal.timeout(REPLY_TIMEOUT_MS),
     })
     if (res.status === 429) return { from: 'bot', text: WEB_LIMIT_TEXT, zalo: true }
     if (!res.ok) return failed
@@ -62,6 +65,7 @@ async function ask(text: string): Promise<BotMessage> {
 export default function ChatPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const z = useZalo()
   const welcomeId = useId()
+  const noticeId = useId()
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
@@ -142,7 +146,7 @@ export default function ChatPanel({ open, onClose }: { open: boolean; onClose: (
       ref={dialog}
       className={styles.panel}
       aria-label="Trợ lý tư vấn"
-      aria-describedby={welcomeId}
+      aria-describedby={`${noticeId} ${welcomeId}`}
       onKeyDown={onPanelKey}
       onCancel={(e) => {
         e.preventDefault()
@@ -160,7 +164,9 @@ export default function ChatPanel({ open, onClose }: { open: boolean; onClose: (
       <div className={styles.head}>
         <div>
           <h2 className={styles.title}>Trợ lý tư vấn</h2>
-          <p className={styles.sub}>Trả lời tự động</p>
+          <p id={noticeId} className={styles.sub}>
+            {WEB_AI_NOTICE}
+          </p>
         </div>
         <button type="button" className={styles.close} aria-label="Đóng" onClick={onClose}>
           <X size={22} aria-hidden="true" />

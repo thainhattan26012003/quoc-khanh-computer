@@ -49,6 +49,8 @@ const env = {
   NODE_OPTIONS: '--no-deprecation',
   ZERNIO_API_BASE: `http://127.0.0.1:${ZERNIO_MOCK_PORT}`,
   ZERNIO_API_KEY: 'e2e',
+  // Không bao giờ gọi Claude thật từ e2e, dù .env.local có khóa: bot lỗi ngay (chuyển người) thay vì tốn tiền.
+  ANTHROPIC_API_KEY: '',
 }
 
 await startZernioMock(ZERNIO_MOCK_PORT).catch((err) => {

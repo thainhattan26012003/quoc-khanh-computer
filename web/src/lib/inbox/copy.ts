@@ -7,6 +7,8 @@ export const WEB_NIGHT_TEXT = 'Trợ lý tự động nghỉ từ 0 giờ đến
 export const WEB_LIMIT_TEXT = 'Trợ lý tự động đang quá tải. Anh/chị nhắn Zalo cửa hàng giúp em nhé.'
 export const WEB_OFF_TEXT = 'Trợ lý tự động đang tạm tắt. Anh/chị nhắn Zalo cửa hàng giúp em nhé.'
 export const WEB_WELCOME = 'Dạ, em là trợ lý tự động của cửa hàng. Anh/chị cần tìm linh kiện gì ạ?'
+/** Dòng dưới tên khung chat trên web: khách biết đang nói với máy và chat được lưu, xử lý bằng AI. */
+export const WEB_AI_NOTICE = 'Trợ lý tự động. Nội dung trò chuyện được lưu và xử lý bằng AI.'
 /** Chủ dán đúng câu này vào tin vắng mặt hẹn giờ của Meta Business Suite. Tin trang gửi có đúng chữ này là tin vắng mặt (ingest.ts). */
 export const AWAY_MESSAGE ='Cửa hàng đã nhận tin nhắn. Từ 0 giờ đến 5 giờ sáng cửa hàng nghỉ, sáng mai cửa hàng trả lời anh/chị ạ.'
 

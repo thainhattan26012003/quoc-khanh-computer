@@ -64,7 +64,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
             <CompareTray />
             <SearchPopover categories={flattenCategories(tree)} />
             <Toaster />
-            <ChatLauncher />
+            {settings.webChatEnabled ? <ChatLauncher /> : null}
           </CartProvider>
         </StoreSettingsProvider>
       </body>
