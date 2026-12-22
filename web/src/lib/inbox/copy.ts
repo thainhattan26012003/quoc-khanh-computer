@@ -33,6 +33,7 @@ const REASON_LABEL = new Map<string, string>([
 	['other', 'Zernio báo lỗi'],
 	['khach_nhan_them', 'khách nhắn thêm khi bot đang trả lời'],
 	['binh_luan_tiep', 'khách bình luận tiếp sau khi bot đã trả lời'],
+	['nhan_rieng_loi', 'nhắn riêng cho khách bị lỗi'],
 ])
 
 /** Mã lý do chuyển người sang chữ tiếng Việt. Lý do tự do (bot ghi qua công cụ hand_off) giữ nguyên. */

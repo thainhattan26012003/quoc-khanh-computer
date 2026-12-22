@@ -7,7 +7,7 @@ import type { Conversation, InboxMessage } from '@/payload-types'
 
 import { CHANNEL_LABEL, disclosure, HANDOFF_TEXT, notifyText, reasonLabel } from '../copy'
 import { getSocialApi, SocialApiError, type SocialApi } from '../social'
-import { addMessage, claimBotLock, lastDeliveredMessage, recentMessages, releaseBotLock, SENDING } from '../store'
+import { addMessage, claimBotLock, findMessageByExternalId, lastDeliveredMessage, recentMessages, releaseBotLock, SENDING } from '../store'
 import { isQuietHours, MESSENGER_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS } from '../time'
 
 import { botModel, createMessageFn } from './client'
@@ -207,7 +207,7 @@ type Via = 'message' | 'comment' | 'private'
  * Lưu tin trước rồi mới gửi, để thứ tự lưu khớp với những gì bot đã đọc: tin khách lưu sau tin này là tin bot chưa thấy,
  * nên vẫn tính là chưa trả lời. `staleAfter` khác null: có tin khách lưu sau lần đọc lịch sử thì bỏ tin, trả 'stale'.
  * Lỗi gửi thì xử lý theo loại lỗi. Trả `true` khi tin đã tới khách, hoặc khi nhắn riêng mà Facebook báo bình luận đã được
- * nhắn riêng (khách đã có tin riêng, không còn gì để gửi hay báo).
+ * nhắn riêng (khách đã có tin riêng, không còn gì để gửi hay báo). Nhắn riêng lỗi kiểu khác thì chuyển bố, trả 'handed_off'.
  */
 async function deliver(
   ctx: Ctx,
@@ -218,7 +218,7 @@ async function deliver(
   now: Date,
   shop: ShopInfo,
   staleAfter: number | null,
-): Promise<true | 'failed' | 'stale'> {
+): Promise<true | 'failed' | 'stale' | 'handed_off'> {
   const { payload, deps } = ctx
   // Tin bot dưới bình luận ghi người và bình luận nó trả lời: luật mỗi người một lần đọc `authorId` này.
   const thread = via === 'message' ? {} : { authorId: last.authorId ?? null, replyToExternalId: last.externalId ?? null }
@@ -242,10 +242,23 @@ async function deliver(
       throw err
     }
     payload.logger.warn({ conversation: conv.id, via, kind: err.kind, status: err.status }, 'hộp thư: gửi tin bot lỗi')
-    if (via === 'private' && err.kind === 'private_reply_used') {
-      // Bình luận đã được nhắn riêng (thường là bố nhắn trong app Meta): Facebook chỉ cho một tin, khách đã có tin đó.
-      await dropRow()
+    // Bình luận vọng về trong lúc chờ Zernio đã gắn mã vào tin này: tin đã lên Facebook dù lần gọi báo lỗi.
+    const reread = await payload.findByID({ collection: 'inbox-messages', id: row.id, depth: 0, overrideAccess: true, disableErrors: true })
+    if (reread?.externalId) {
+      await setRow({ error: null })
       return true
+    }
+    if (via === 'private') {
+      if (err.kind === 'private_reply_used') {
+        // Bình luận đã được nhắn riêng (thường là bố nhắn trong app Meta): Facebook chỉ cho một tin, khách đã có tin đó.
+        await dropRow()
+        return true
+      }
+      // Câu công khai đã tới khách nên không lần chạy nào gửi lại tin riêng: giữ tin lỗi để bố thấy, chuyển bố,
+      // tin báo nói rõ là tin nhắn riêng bị lỗi.
+      await setRow({ error: err.message })
+      await handOff(ctx, conv, last, err.kind, shop, 'nhan_rieng_loi')
+      return 'handed_off'
     }
     if (err.kind === 'temporary') {
       // Giữ trạng thái bot để lần chạy sau (tin mới hoặc cron 5 giờ) gửi lại, nhưng vẫn báo bố để khách không bị bỏ quên.
@@ -257,7 +270,16 @@ async function deliver(
     }
     return 'failed'
   }
-  await setRow({ externalId, error: null })
+  try {
+    await setRow({ externalId, error: null })
+  } catch (err) {
+    // Mã đã nằm ở tin khác (bình luận vọng về gắn vào một tin trước, rồi Zernio trả lại đúng mã cho lần gửi cùng khóa):
+    // tin đó đã tới khách. Xóa lỗi còn ghi ở tin đó, bỏ tin giữ chỗ này.
+    const holder = await findMessageByExternalId(payload, externalId)
+    if (!holder || holder.id === row.id) throw err
+    if (holder.error) await payload.update({ collection: 'inbox-messages', id: holder.id, overrideAccess: true, data: { error: null } })
+    await dropRow()
+  }
   return true
 }
 
@@ -281,10 +303,17 @@ async function send(social: SocialApi, conv: Conversation, last: InboxMessage, v
 const botSendKey = (prefix: 'bot' | 'botp', customerMessageId: number, text: string) =>
   `${prefix}:${customerMessageId}:${createHash('sha256').update(text).digest('hex').slice(0, 12)}`
 
-/** Chuyển hội thoại cho người (lưu mã lý do gốc) và báo bố. */
-async function handOff(ctx: Ctx, conv: Conversation, last: InboxMessage, reason: string, shop: ShopInfo): Promise<void> {
+/** Chuyển hội thoại cho người (lưu mã lý do gốc) và báo bố, với `notifyReason` khi tin báo cần nói rõ hơn mã lý do. */
+async function handOff(
+  ctx: Ctx,
+  conv: Conversation,
+  last: InboxMessage,
+  reason: string,
+  shop: ShopInfo,
+  notifyReason: string = reason,
+): Promise<void> {
   await ctx.payload.update({ collection: 'conversations', id: conv.id, overrideAccess: true, data: { status: 'waiting', handoffReason: reason } })
-  await notifyOwner(ctx, conv, last, reason, shop)
+  await notifyOwner(ctx, conv, last, notifyReason, shop)
 }
 
 /** Báo bố qua Zalo Bot, lý do bằng chữ tiếng Việt. Báo không được thì chỉ ghi log. */

@@ -197,6 +197,76 @@ describe('bình luận fanpage', () => {
     expect(await bySender(id3, 'staff_app')).toHaveLength(1)
   })
 
+  it('bình luận vọng về rồi Zernio báo lỗi tạm thời thì tin vẫn là đã gửi', async () => {
+    const root = customerComment()
+    const id = await ingest(root)
+    const f = fakes()
+    const echo = ownerComment(root, { text: 'Dạ RAM 8GB giá 450.000₫ ạ', at: NOW })
+    let during: unknown
+    // Facebook đã đăng câu trả lời (bình luận vọng về) nhưng lần gọi Zernio hết giờ.
+    f.replyToComment.mockImplementationOnce(async () => {
+      during = await ingestEvent(payload, echo, NOW)
+      throw new SocialApiError('temporary', null, null, 'Zernio: lỗi mạng hoặc hết giờ')
+    })
+    expect(await runBot(payload, id, f.deps)).toBe('replied')
+    expect(during).toEqual({ skipped: 'own_echo' })
+    expect(f.notify).not.toHaveBeenCalled()
+    const bots = await bySender(id, 'bot')
+    expect(bots).toHaveLength(1)
+    expect(bots[0]).toMatchObject({ externalId: echo.commentId, error: null })
+
+    // Lần chạy sau: tin khách đã được trả lời, không đăng câu thứ hai.
+    const g = fakes()
+    expect(await runBot(payload, id, g.deps)).toBe('nothing_new')
+    expect(g.replyToComment).not.toHaveBeenCalled()
+    expect(await bySender(id, 'bot')).toHaveLength(1)
+  })
+
+  it('Zernio trả lại mã đã nằm ở tin trước thì coi như đã gửi, không lưu trùng', async () => {
+    const root = customerComment()
+    const id = await ingest(root)
+    const published = `acc_fb_01:${root.post.platformPostId}:cmt_${uid()}`
+    // Tin trước đã lên Facebook (có mã) mà còn ghi lỗi: lần chạy này soạn đúng chữ cũ, Zernio trả lại đúng mã cũ.
+    await addMessage(payload, {
+      conversation: id,
+      sender: 'bot',
+      text: 'Dạ RAM 8GB giá 450.000₫ ạ',
+      sentAt: later(-30_000),
+      externalId: published,
+      authorId: root.authorId,
+      replyToExternalId: root.commentId,
+      error: 'Zernio: lỗi mạng hoặc hết giờ',
+    })
+    const f = fakes()
+    f.replyToComment.mockResolvedValueOnce({ commentId: published })
+    expect(await runBot(payload, id, f.deps)).toBe('replied')
+    const bots = await bySender(id, 'bot')
+    expect(bots).toHaveLength(1)
+    expect(bots[0]).toMatchObject({ externalId: published, error: null })
+    const g = fakes()
+    expect(await runBot(payload, id, g.deps)).toBe('nothing_new')
+    expect(g.replyToComment).not.toHaveBeenCalled()
+  })
+
+  it('bình luận vọng về mang mã khác mã Zernio trả khi gửi thì vẫn là tin vọng', async () => {
+    const root = customerComment()
+    const id = await ingest(root)
+    const f = fakes()
+    const replyId = `r_${uid()}`
+    f.replyToComment.mockResolvedValueOnce({ commentId: replyId })
+    expect(await runBot(payload, id, f.deps)).toBe('replied')
+    const echo = ownerComment(root, { text: 'Dạ RAM 8GB giá 450.000₫ ạ', at: later(2_000) })
+    expect(await ingestEvent(payload, echo, later(30_000))).toEqual({ skipped: 'own_echo' })
+    expect(await bySender(id, 'staff_app')).toHaveLength(0)
+    expect((await conv(id)).botPausedUntil).toBeFalsy()
+    const bots = await bySender(id, 'bot')
+    expect(bots).toHaveLength(1)
+    expect(bots[0]).toMatchObject({ externalId: replyId, error: null })
+    // Gửi lại sự kiện: vẫn là tin vọng, không ghi gì.
+    expect(await ingestEvent(payload, echo, later(30_000))).toEqual({ skipped: 'own_echo' })
+    expect(await bySender(id, 'staff_app')).toHaveLength(0)
+  })
+
   it('trang trả lời từ Facebook thì tạm dừng bot', async () => {
     // Chuỗi chưa có trong hộp thư: bỏ qua, không tạo hội thoại.
     const lone = customerComment()
@@ -328,6 +398,40 @@ describe('bình luận fanpage', () => {
     expect(g.replyToComment.mock.calls[0][0].commentId).toBe(other.commentId)
     expect(g.privateReply).not.toHaveBeenCalled()
     expect(await bySender(id, 'bot')).toHaveLength(3)
+  })
+
+  it('nhắn riêng lỗi thì giữ tin lỗi, chuyển bố và báo rõ là tin nhắn riêng', async () => {
+    const privText = 'Cấu hình 15 triệu gồm ...'
+    for (const [kind, status] of [
+      ['temporary', 503],
+      ['other', 403],
+    ] as const) {
+      const root = customerComment()
+      const id = await ingest(root)
+      const f = fakes([{ kind: 'private_reply', publicText: 'Dạ shop đã nhắn riêng anh/chị ạ', privateText: privText }])
+      f.privateReply.mockRejectedValueOnce(new SocialApiError(kind, status, null, `Zernio private: HTTP ${status}`))
+      expect(await runBot(payload, id, f.deps)).toBe('handed_off')
+      expect(f.replyToComment).toHaveBeenCalledTimes(1)
+      const c = await conv(id)
+      expect(c.status).toBe('waiting')
+      expect(c.handoffReason).toBe(kind)
+      expect(c.privateReplySent).toBeFalsy()
+      expect(f.notify).toHaveBeenCalledTimes(1)
+      expect(f.notify.mock.calls[0][0]).toContain('Hộp thư (Bình luận): Khách Thử cần người trả lời. Lý do: nhắn riêng cho khách bị lỗi.')
+      // Câu công khai đã tới khách. Tin nhắn riêng giữ lại với lỗi để bố thấy.
+      const bots = await bySender(id, 'bot')
+      expect(bots.map((b) => [b.text, b.error])).toEqual([
+        ['Dạ shop đã nhắn riêng anh/chị ạ', null],
+        [disclosure(brand) + '\n' + privText, `Zernio private: HTTP ${status}`],
+      ])
+      expect(bots[1].externalId).toBeFalsy()
+      // Hội thoại chờ người: lần chạy sau không gửi gì, không báo lại.
+      const g = fakes()
+      expect(await runBot(payload, id, g.deps)).toBe('paused')
+      expect(g.replyToComment).not.toHaveBeenCalled()
+      expect(g.privateReply).not.toHaveBeenCalled()
+      expect(g.notify).not.toHaveBeenCalled()
+    }
   })
 
   it('bình luận đã được nhắn riêng ở chỗ khác thì đánh dấu đã nhắn, không báo bố', async () => {

@@ -49,9 +49,9 @@ export async function findOrCreateConversation(
   }
 }
 
-export const hasMessage = async (payload: Payload, externalId: string) => !!(await findByExternalId(payload, externalId))
+export const hasMessage = async (payload: Payload, externalId: string) => !!(await findMessageByExternalId(payload, externalId))
 
-const findByExternalId = async (payload: Payload, externalId: string) =>
+export const findMessageByExternalId = async (payload: Payload, externalId: string): Promise<InboxMessage | undefined> =>
   (await payload.find({ collection: 'inbox-messages', overrideAccess: true, where: { externalId: { equals: externalId } }, limit: 1, depth: 0 }))
     .docs[0]
 
@@ -71,7 +71,7 @@ export async function addMessage(
     error?: string | null
   },
 ): Promise<InboxMessage | 'duplicate'> {
-  if (i.externalId && (await findByExternalId(payload, i.externalId))) return 'duplicate'
+  if (i.externalId && (await findMessageByExternalId(payload, i.externalId))) return 'duplicate'
   let msg: InboxMessage
   try {
     msg = await payload.create({
@@ -91,7 +91,7 @@ export async function addMessage(
       },
     })
   } catch (err) {
-    if (i.externalId && (await findByExternalId(payload, i.externalId))) return 'duplicate'
+    if (i.externalId && (await findMessageByExternalId(payload, i.externalId))) return 'duplicate'
     throw err
   }
   await touchTimestamps(payload, i.conversation, i.sentAt, i.sender === 'customer')
@@ -130,12 +130,14 @@ export function isSending(m: Pick<InboxMessage, 'error'>): boolean {
 
 /**
  * Bình luận của chính trang vọng về: tìm tin `bot` hay `staff_inbox` trong hội thoại, cùng chữ, lưu từ `since` (giờ của tin,
- * cùng đồng hồ với bên gửi), chưa có `externalId`, rồi gắn mã của bình luận vào tin đó. Trả true khi gắn được.
- * Tin còn đang gửi (`SENDING`) chỉ được gắn mã: bên gửi tự xóa dấu đang gửi khi Zernio trả lời, và gắn lại cùng mã không lỗi.
- * Tin gửi lỗi thì xóa luôn lỗi: bình luận vọng về là bằng chứng tin đã lên Facebook, không được tính là chưa trả lời để gửi lại.
+ * cùng đồng hồ với bên gửi). Trả true khi bình luận là tin vọng của một tin như vậy.
+ * Tin chưa có `externalId` thì gắn mã của bình luận vào. Tin còn đang gửi (`SENDING`) chỉ được gắn mã: bên gửi tự xóa dấu đang
+ * gửi khi Zernio trả lời, và gắn lại cùng mã không lỗi. Tin gửi lỗi thì xóa luôn lỗi: bình luận vọng về là bằng chứng tin đã
+ * lên Facebook, không được tính là chưa trả lời để gửi lại.
+ * Chỉ có tin đã mang mã khác (mã Zernio trả khi gửi không cùng dạng với mã bình luận trong webhook): vẫn là tin vọng, không ghi gì.
  */
 export async function attachEcho(payload: Payload, conversation: number, text: string, externalId: string, since: Date): Promise<boolean> {
-  const row = (
+  const rows = (
     await payload.find({
       collection: 'inbox-messages',
       overrideAccess: true,
@@ -143,16 +145,17 @@ export async function attachEcho(payload: Payload, conversation: number, text: s
         conversation: { equals: conversation },
         sender: { in: ['bot', 'staff_inbox'] },
         text: { equals: text },
-        externalId: { exists: false },
         sentAt: { greater_than_equal: since.toISOString() },
       },
       sort: '-id',
-      limit: 1,
+      limit: 10,
       pagination: false,
       depth: 0,
     })
-  ).docs[0]
-  if (!row) return false
+  ).docs
+  if (!rows.length) return false
+  const row = rows.find((r) => !r.externalId)
+  if (!row) return true
   await payload.update({
     collection: 'inbox-messages',
     id: row.id,
