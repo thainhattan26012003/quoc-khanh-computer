@@ -9,6 +9,7 @@ import { runBot, type RunDeps } from '@/lib/inbox/bot/run'
 import { loadShopInfo } from '@/lib/inbox/bot/shop'
 import { disclosure } from '@/lib/inbox/copy'
 import { ingestEvent } from '@/lib/inbox/ingest'
+import { findUnanswered } from '@/lib/inbox/morning'
 import { parseZernioEvent, SocialApiError, type InboxEvent, type SocialApi } from '@/lib/inbox/social'
 import { addMessage, SENDING } from '@/lib/inbox/store'
 import { convKey } from '@/lib/inbox/types'
@@ -248,13 +249,35 @@ describe('bình luận fanpage', () => {
     expect(input.turns).toEqual([{ role: 'customer', text: 'Giá bao nhiêu vậy shop?' }])
     expect((await conv(id)).botLockUntil).toBeFalsy()
 
-    // Cùng người bình luận tiếp trong chuỗi: bot không trả lời lần hai.
-    await ingest(replyIn(root, { authorId: root.authorId, text: 'Rẻ hơn được không shop?' }))
+    // Cùng người bình luận tiếp trong chuỗi: bot không trả lời lần hai, chuyển cho bố một lần.
+    // Giờ bình luận là một ngày xa ngẫu nhiên: cửa sổ 24 giờ của findUnanswered quanh giờ đó chỉ có hội thoại này.
+    const far = new Date(Date.UTC(2032 + Math.floor(Math.random() * 58), Math.floor(Math.random() * 12), 1 + Math.floor(Math.random() * 28), 3))
+    const nextMorning = new Date(far.getTime() + 60_000)
+    await ingest(replyIn(root, { authorId: root.authorId, text: 'Rẻ hơn được không shop?', at: far }))
+    expect(await findUnanswered(payload, nextMorning, 50)).toContain(id)
     const g = fakes()
-    expect(await runBot(payload, id, g.deps)).toBe('skipped')
+    expect(await runBot(payload, id, g.deps)).toBe('handed_off')
     expect(g.reply).not.toHaveBeenCalled()
     expect(g.replyToComment).not.toHaveBeenCalled()
+    expect(g.privateReply).not.toHaveBeenCalled()
     expect(await bySender(id, 'bot')).toHaveLength(1)
+    const c = await conv(id)
+    expect(c.status).toBe('waiting')
+    expect(c.handoffReason).toBe('binh_luan_tiep')
+    expect(c.botLockUntil).toBeFalsy()
+    expect(g.notify).toHaveBeenCalledTimes(1)
+    expect(g.notify.mock.calls[0][0]).toBe(
+      `Hộp thư (Bình luận): Khách Thử cần người trả lời. Lý do: khách bình luận tiếp sau khi bot đã trả lời. Tin: "Rẻ hơn được không shop?". Mở: ${(await loadShopInfo(payload)).siteUrl}/admin/hop-thu?id=${id}`,
+    )
+    // Cron 5 giờ sáng không còn nhặt hội thoại này.
+    expect(await findUnanswered(payload, nextMorning, 50)).not.toContain(id)
+
+    // Người đó bình luận thêm nữa: hội thoại đang chờ người, không báo bố lần hai.
+    await ingest(replyIn(root, { authorId: root.authorId, text: 'Shop ơi?', at: new Date(far.getTime() + 1000) }))
+    const h = fakes()
+    expect(await runBot(payload, id, h.deps)).toBe('paused')
+    expect(h.notify).not.toHaveBeenCalled()
+    expect(h.replyToComment).not.toHaveBeenCalled()
   })
 
   it('trả lời công khai lỗi tạm thời thì lần sau vẫn trả lời người đó', async () => {

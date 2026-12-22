@@ -32,6 +32,7 @@ const REASON_LABEL = new Map<string, string>([
 	['private_reply_used', 'đã nhắn riêng bình luận này'],
 	['other', 'Zernio báo lỗi'],
 	['khach_nhan_them', 'khách nhắn thêm khi bot đang trả lời'],
+	['binh_luan_tiep', 'khách bình luận tiếp sau khi bot đã trả lời'],
 ])
 
 /** Mã lý do chuyển người sang chữ tiếng Việt. Lý do tự do (bot ghi qua công cụ hand_off) giữ nguyên. */

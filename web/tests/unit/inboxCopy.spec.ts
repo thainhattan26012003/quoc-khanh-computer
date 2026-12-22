@@ -8,6 +8,7 @@ describe('lý do chuyển người', () => {
     expect(reasonLabel('khong_co_chu')).toBe('khách gửi ảnh hoặc sticker')
     expect(reasonLabel('outside_window')).toBe('quá thời gian Meta cho phép trả lời')
     expect(reasonLabel('khach_nhan_them')).toBe('khách nhắn thêm khi bot đang trả lời')
+    expect(reasonLabel('binh_luan_tiep')).toBe('khách bình luận tiếp sau khi bot đã trả lời')
     expect(reasonLabel('Khách khiếu nại bảo hành')).toBe('Khách khiếu nại bảo hành')
     expect(reasonLabel('constructor')).toBe('constructor')
   })

@@ -103,11 +103,16 @@ async function answer(ctx: Ctx, conv: Conversation, now: Date, canRerun: boolean
   // Tin gửi lỗi chưa tới khách: không tính là đã trả lời, lần chạy sau trả lời lại đúng tin khách đó.
   const last = lastDeliveredMessage(history)
   if (!last || last.sender !== 'customer') return done('nothing_new')
-  // Bình luận không có cửa sổ 24 giờ. Mỗi người chỉ được bot trả lời một lần trong một chuỗi, để bot không cãi qua lại.
+  // Bình luận không có cửa sổ 24 giờ.
   if (!comment && !inWindow(conv.lastInboundAt, now)) return done('nothing_new')
-  if (comment && (await botAnswered(payload, id, last.authorId))) return done('skipped')
 
   const shop = await ctx.shop()
+  // Mỗi người chỉ được bot trả lời một lần trong một chuỗi, để bot không cãi qua lại. Người đó bình luận tiếp thì chuyển bố
+  // (báo một lần, hội thoại thành chờ người), không để hội thoại nằm im ở bot mà cron 5 giờ sáng cứ nhặt lại.
+  if (comment && (await botAnswered(payload, id, last.authorId))) {
+    await handOff(ctx, conv, last, 'binh_luan_tiep', shop)
+    return done('handed_off')
+  }
   const decision: BotDecision | null = last.text?.trim()
     ? await draft(ctx, { channel: conv.channel, turns: toTurns(history), shop, ...(comment ? { post: { content: conv.post?.content ?? null } } : {}) })
     : comment
