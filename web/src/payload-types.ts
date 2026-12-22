@@ -81,6 +81,8 @@ export interface Config {
     suppliers: Supplier;
     inquiries: Inquiry;
     'request-logs': RequestLog;
+    conversations: Conversation;
+    'inbox-messages': InboxMessage;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -102,6 +104,8 @@ export interface Config {
     suppliers: SuppliersSelect<false> | SuppliersSelect<true>;
     inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
     'request-logs': RequestLogsSelect<false> | RequestLogsSelect<true>;
+    conversations: ConversationsSelect<false> | ConversationsSelect<true>;
+    'inbox-messages': InboxMessagesSelect<false> | InboxMessagesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -550,8 +554,54 @@ export interface Inquiry {
  */
 export interface RequestLog {
   id: number;
-  kind: 'lookup' | 'checkout' | 'inquiry';
+  kind: 'lookup' | 'checkout' | 'inquiry' | 'chat';
   key: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "conversations".
+ */
+export interface Conversation {
+  id: number;
+  key: string;
+  channel: 'messenger' | 'comment' | 'web';
+  externalId: string;
+  customerId?: string | null;
+  customerName?: string | null;
+  status?: ('bot' | 'waiting' | 'done') | null;
+  handoffReason?: string | null;
+  botPausedUntil?: string | null;
+  botLockUntil?: string | null;
+  lastInboundAt?: string | null;
+  lastMessageAt?: string | null;
+  post?: {
+    platformPostId?: string | null;
+    content?: string | null;
+    permalink?: string | null;
+  };
+  privateReplySent?: boolean | null;
+  ipHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inbox-messages".
+ */
+export interface InboxMessage {
+  id: number;
+  conversation: number | Conversation;
+  sender: 'customer' | 'bot' | 'staff_inbox' | 'staff_app';
+  text?: string | null;
+  hasAttachment?: boolean | null;
+  externalId?: string | null;
+  authorId?: string | null;
+  replyToExternalId?: string | null;
+  staffUser?: (number | null) | User;
+  error?: string | null;
+  sentAt: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -634,6 +684,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'request-logs';
         value: number | RequestLog;
+      } | null)
+    | ({
+        relationTo: 'conversations';
+        value: number | Conversation;
+      } | null)
+    | ({
+        relationTo: 'inbox-messages';
+        value: number | InboxMessage;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -985,6 +1043,52 @@ export interface RequestLogsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "conversations_select".
+ */
+export interface ConversationsSelect<T extends boolean = true> {
+  key?: T;
+  channel?: T;
+  externalId?: T;
+  customerId?: T;
+  customerName?: T;
+  status?: T;
+  handoffReason?: T;
+  botPausedUntil?: T;
+  botLockUntil?: T;
+  lastInboundAt?: T;
+  lastMessageAt?: T;
+  post?:
+    | T
+    | {
+        platformPostId?: T;
+        content?: T;
+        permalink?: T;
+      };
+  privateReplySent?: T;
+  ipHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inbox-messages_select".
+ */
+export interface InboxMessagesSelect<T extends boolean = true> {
+  conversation?: T;
+  sender?: T;
+  text?: T;
+  hasAttachment?: T;
+  externalId?: T;
+  authorId?: T;
+  replyToExternalId?: T;
+  staffUser?: T;
+  error?: T;
+  sentAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -1048,6 +1152,7 @@ export interface SiteSetting {
     accountName?: string | null;
   };
   installmentEnabled?: boolean | null;
+  botEnabled?: boolean | null;
   notifyEmail?: string | null;
   /**
    * Không ghi, hủy phiếu, sửa dòng hàng của đơn hay tính lại giá vốn cho ngày từ ngày này trở về trước
@@ -1089,6 +1194,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         accountName?: T;
       };
   installmentEnabled?: T;
+  botEnabled?: T;
   notifyEmail?: T;
   lockedThrough?: T;
   vatRates?:

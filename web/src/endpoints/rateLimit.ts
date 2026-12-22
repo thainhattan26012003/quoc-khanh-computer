@@ -3,7 +3,7 @@ import type { Payload, PayloadRequest } from 'payload'
 
 import { TEN_MIN_AGO } from './shared'
 
-export type RateKind = 'lookup' | 'checkout' | 'inquiry'
+export type RateKind = 'lookup' | 'checkout' | 'inquiry' | 'chat'
 
 export function clientIp(req: PayloadRequest): string {
   return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'

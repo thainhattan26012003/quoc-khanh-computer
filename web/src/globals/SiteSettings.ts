@@ -39,6 +39,7 @@ export const SiteSettings: GlobalConfig = {
       ],
     },
     { name: 'installmentEnabled', label: 'Bật trả góp', type: 'checkbox', defaultValue: false },
+    { name: 'botEnabled', label: 'Bot tự trả lời', type: 'checkbox', defaultValue: true, access: { read: ({ req }) => Boolean(req.user) } },
     { name: 'notifyEmail', label: 'Email nhận đơn', type: 'email', access: { read: ({ req }) => Boolean(req.user) } },
     {
       name: 'lockedThrough',

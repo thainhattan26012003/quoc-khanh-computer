@@ -15,6 +15,8 @@ import sharp from 'sharp'
 import { AuditLogs } from './collections/AuditLogs'
 import { Brands } from './collections/Brands'
 import { Categories } from './collections/Categories'
+import { Conversations } from './collections/Conversations'
+import { InboxMessages } from './collections/InboxMessages'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
@@ -88,6 +90,8 @@ export default buildConfig({
     Suppliers,
     Inquiries,
     RequestLogs,
+    Conversations,
+    InboxMessages,
   ],
   globals: [SiteSettings],
   // JSON cho trình duyệt của quản trị: /api/staff/* (mục 5.3). Chép mảng: Payload thêm endpoint gốc của nó vào mảng này.
