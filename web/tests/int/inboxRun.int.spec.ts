@@ -154,6 +154,7 @@ describe('chạy bot cho một hội thoại', () => {
     expect(c.botLockUntil).toBeFalsy()
     expect(f.notify).toHaveBeenCalledTimes(1)
     expect(f.notify.mock.calls[0][0]).toContain(`/admin/hop-thu?id=${id}`)
+    expect(f.notify.mock.calls[0][0]).toContain('Lý do: khách gửi ảnh hoặc sticker.')
     expect(await botMsgs(id)).toHaveLength(1)
   })
 
@@ -205,28 +206,58 @@ describe('chạy bot cho một hội thoại', () => {
     expect(c.botLockUntil).toBeFalsy()
     expect(f.notify).toHaveBeenCalledTimes(1)
     expect(f.notify.mock.calls[0][0]).toContain(`/admin/hop-thu?id=${id}`)
+    expect(f.notify.mock.calls[0][0]).toContain('Lý do: quá thời gian Meta cho phép trả lời.')
   })
 
-  it('lỗi tạm thời thì lưu tin lỗi, giữ bot, lần sau vẫn giới thiệu', async () => {
-    const { id, externalId } = await newConversation()
+  it('lỗi tạm thời thì lưu tin lỗi, giữ bot, báo bố, lần chạy sau trả lời lại đúng tin khách', async () => {
+    const { id } = await newConversation()
     const f = fakes()
     f.sendMessage.mockRejectedValue(new SocialApiError('temporary', 503, null, 'Zernio bận'))
     expect(await runBot(payload, id, f.deps)).toBe('failed')
     const c = await conv(id)
     expect(c.status).toBe('bot')
     expect(c.handoffReason).toBeFalsy()
-    expect(f.notify).not.toHaveBeenCalled()
-    const bots = await botMsgs(id)
-    expect(bots).toHaveLength(1)
-    expect(bots[0].error).toBeTruthy()
-    expect(bots[0].externalId).toBeFalsy()
+    expect(c.botLockUntil).toBeFalsy()
+    expect(f.notify).toHaveBeenCalledTimes(1)
+    expect(f.notify.mock.calls[0][0]).toContain('Lý do: Zernio lỗi tạm thời.')
+    expect(f.notify.mock.calls[0][0]).toContain(`/admin/hop-thu?id=${id}`)
+    const failed = await botMsgs(id)
+    expect(failed).toHaveLength(1)
+    expect(failed[0].error).toBeTruthy()
+    expect(failed[0].externalId).toBeFalsy()
 
-    // Tin lỗi chưa tới khách: không tính là đã giới thiệu, không đưa vào lịch sử gửi Claude.
-    await ingest(incoming({ conversationExternalId: externalId, text: 'Shop ơi?', at: later(120_000) }))
-    const g = fakes({ now: later(180_000) })
+    // Không có tin khách mới: lần chạy sau vẫn trả lời tin khách cũ, vẫn giới thiệu (tin lỗi chưa tới khách) và không đưa tin lỗi vào lịch sử.
+    const g = fakes({ now: later(60_000) })
     expect(await runBot(payload, id, g.deps)).toBe('replied')
+    expect(g.sendMessage).toHaveBeenCalledTimes(1)
+    expect(g.sendMessage.mock.calls[0][0].idempotencyKey).toBe(f.sendMessage.mock.calls[0][0].idempotencyKey)
     expect(g.sendMessage.mock.calls[0][0].text).toBe(disclosure(brand) + '\n' + 'Còn hàng ạ')
-    expect(g.reply.mock.calls[0][0].turns.every((t) => t.role === 'customer')).toBe(true)
+    expect(g.reply.mock.calls[0][0].turns).toEqual([{ role: 'customer', text: 'Còn RAM DDR4 8GB không shop?' }])
+    expect(g.notify).not.toHaveBeenCalled()
+    expect(await botMsgs(id)).toHaveLength(2)
+  })
+
+  it('gửi câu chuyển người lỗi tạm thời thì vẫn giữ bot và báo bố', async () => {
+    const id = await ingest(incoming({ text: null, hasAttachment: true, at: later(-1000) }))
+    const f = fakes()
+    f.sendMessage.mockRejectedValue(new SocialApiError('temporary', null, null, 'Zernio: lỗi mạng hoặc hết giờ'))
+    expect(await runBot(payload, id, f.deps)).toBe('failed')
+    const c = await conv(id)
+    expect(c.status).toBe('bot')
+    expect(c.handoffReason).toBeFalsy()
+    expect(f.notify).toHaveBeenCalledTimes(1)
+    expect(f.notify.mock.calls[0][0]).toContain('Lý do: Zernio lỗi tạm thời.')
+    const failed = await botMsgs(id)
+    expect(failed).toHaveLength(1)
+    expect(failed[0].text).toBe(disclosure(brand) + '\n' + HANDOFF_TEXT)
+    expect(failed[0].error).toBeTruthy()
+
+    const g = fakes({ now: later(60_000) })
+    expect(await runBot(payload, id, g.deps)).toBe('handed_off')
+    expect(g.sendMessage.mock.calls[0][0].text).toBe(disclosure(brand) + '\n' + HANDOFF_TEXT)
+    const after = await conv(id)
+    expect(after.status).toBe('waiting')
+    expect(after.handoffReason).toBe('khong_co_chu')
   })
 
   it('bot lỗi thì chuyển người với lý do loi_bot', async () => {
@@ -240,6 +271,7 @@ describe('chạy bot cho một hội thoại', () => {
     expect(c.botLockUntil).toBeFalsy()
     expect(f.sendMessage).not.toHaveBeenCalled()
     expect(f.notify).toHaveBeenCalledTimes(1)
+    expect(f.notify.mock.calls[0][0]).toContain('Lý do: bot gặp lỗi.')
   })
 
   it('tin khách tới lúc bot đang soạn thì bỏ câu cũ, trả lời một lần cho cả hai', async () => {

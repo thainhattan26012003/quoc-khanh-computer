@@ -2,10 +2,9 @@ import type { Payload } from 'payload'
 
 import type { InboxEvent } from './social/types'
 import { addMessage, findOrCreateConversation, hasMessage, pauseBotUntil } from './store'
+import { PAUSE_MS } from './time'
 
 export type IngestResult = { conversationId: number; runBot: boolean } | { skipped: 'duplicate' | 'own_echo' | 'ignored' }
-
-const PAUSE_MS = 12 * 3600_000
 
 /** Ghi một sự kiện Zernio vào hộp thư. Việc trả lời (bot) do bên gọi làm khi `runBot` là true. */
 export async function ingestEvent(payload: Payload, ev: InboxEvent, now: Date): Promise<IngestResult> {

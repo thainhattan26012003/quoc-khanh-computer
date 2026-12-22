@@ -107,6 +107,19 @@ export async function recentMessages(payload: Payload, conversation: number, lim
   return res.docs.reverse()
 }
 
+type Counted = Pick<InboxMessage, 'sender' | 'error'>
+
+/** Tin cuối (danh sách cũ trước, mới sau), bỏ qua tin gửi lỗi vì tin đó chưa tới khách. */
+export function lastDeliveredMessage<T extends Counted>(messages: readonly T[]): T | undefined {
+  for (let i = messages.length - 1; i >= 0; i--) if (!messages[i].error) return messages[i]
+  return undefined
+}
+
+/** Tin cuối của khách chưa được trả lời: tin cuối, bỏ qua tin gửi lỗi, là của khách. */
+export function isUnanswered(messages: readonly Counted[]): boolean {
+  return lastDeliveredMessage(messages)?.sender === 'customer'
+}
+
 /** Một câu SQL: chỉ một người giữ được khóa tới khi hết hạn. */
 export async function claimBotLock(payload: Payload, conversation: number, now: Date, seconds: number): Promise<boolean> {
   const db = await dbOf({ payload })

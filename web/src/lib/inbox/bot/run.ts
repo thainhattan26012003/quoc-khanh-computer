@@ -3,9 +3,9 @@ import type { Payload } from 'payload'
 import { sendZaloBot } from '@/lib/notify/zaloBot'
 import type { Conversation, InboxMessage } from '@/payload-types'
 
-import { disclosure, HANDOFF_TEXT, notifyText } from '../copy'
+import { disclosure, HANDOFF_TEXT, notifyText, reasonLabel } from '../copy'
 import { getSocialApi, SocialApiError, type SocialApi } from '../social'
-import { addMessage, claimBotLock, recentMessages, releaseBotLock } from '../store'
+import { addMessage, claimBotLock, lastDeliveredMessage, recentMessages, releaseBotLock } from '../store'
 import { isQuietHours, MESSENGER_WINDOW_MS } from '../time'
 
 import { botModel, createMessageFn } from './client'
@@ -86,7 +86,8 @@ async function answer(ctx: Ctx, conv: Conversation, now: Date, canRerun: boolean
   const seenUpTo = history.reduce((max, m) => Math.max(max, m.id), 0)
   const done = (outcome: PassOutcome) => ({ outcome, seenUpTo })
 
-  const last = history.at(-1)
+  // Tin gửi lỗi chưa tới khách: không tính là đã trả lời, lần chạy sau trả lời lại đúng tin khách đó.
+  const last = lastDeliveredMessage(history)
   if (!last || last.sender !== 'customer' || !inWindow(conv.lastInboundAt, now)) return done('nothing_new')
 
   const shop = await ctx.shop()
@@ -98,6 +99,7 @@ async function answer(ctx: Ctx, conv: Conversation, now: Date, canRerun: boolean
   const fresh = await findConversation(payload, id)
   const sendAt = deps.now()
   if (!fresh || isPaused(fresh, sendAt)) return done('paused')
+  // Khách nhắn thêm trong lúc soạn: bỏ câu đã soạn, lượt chạy lại (chỉ một) trả lời một lần cho cả cụm.
   if (canRerun && (await hasUnseenCustomerMessage(payload, id, seenUpTo))) return done('stale')
 
   if (!decision) {
@@ -134,21 +136,29 @@ async function deliver(ctx: Ctx, conv: Conversation, last: InboxMessage, body: s
   } catch (err) {
     if (!(err instanceof SocialApiError)) throw err
     payload.logger.warn({ conversation: conv.id, kind: err.kind, status: err.status }, 'hộp thư: gửi tin bot lỗi')
-    if (err.kind === 'temporary') await addMessage(payload, { conversation: conv.id, sender: 'bot', text, sentAt: now, error: err.message })
-    else await handOff(ctx, conv, last, err.kind, shop)
+    if (err.kind === 'temporary') {
+      // Giữ trạng thái bot để lần chạy sau (tin mới hoặc cron 5 giờ) gửi lại, nhưng vẫn báo bố để khách không bị bỏ quên.
+      await addMessage(payload, { conversation: conv.id, sender: 'bot', text, sentAt: now, error: err.message })
+      await notifyOwner(ctx, conv, last, err.kind, shop)
+    } else await handOff(ctx, conv, last, err.kind, shop)
     return 'failed'
   }
 }
 
-/** Chuyển hội thoại cho người và báo bố qua Zalo Bot. Báo không được thì chỉ ghi log, hội thoại vẫn ở trạng thái chờ. */
+/** Chuyển hội thoại cho người (lưu mã lý do gốc) và báo bố. */
 async function handOff(ctx: Ctx, conv: Conversation, last: InboxMessage, reason: string, shop: ShopInfo): Promise<void> {
+  await ctx.payload.update({ collection: 'conversations', id: conv.id, overrideAccess: true, data: { status: 'waiting', handoffReason: reason } })
+  await notifyOwner(ctx, conv, last, reason, shop)
+}
+
+/** Báo bố qua Zalo Bot, lý do bằng chữ tiếng Việt. Báo không được thì chỉ ghi log. */
+async function notifyOwner(ctx: Ctx, conv: Conversation, last: InboxMessage, reason: string, shop: ShopInfo): Promise<void> {
   const { payload, deps } = ctx
-  await payload.update({ collection: 'conversations', id: conv.id, overrideAccess: true, data: { status: 'waiting', handoffReason: reason } })
   const text = notifyText({
     channelLabel: 'Messenger',
     name: conv.customerName ?? null,
     text: last.text?.trim() || (last.hasAttachment ? '(ảnh hoặc tệp đính kèm)' : '(không có chữ)'),
-    reason,
+    reason: reasonLabel(reason),
     url: `${shop.siteUrl}/admin/hop-thu?id=${conv.id}`,
   })
   const res = await deps.notify(text).catch(() => ({ ok: false }))
@@ -163,10 +173,10 @@ const isPaused = (c: Conversation, now: Date) => c.status !== 'bot' || (!!c.botP
 const inWindow = (lastInboundAt: string | null | undefined, now: Date) =>
   !!lastInboundAt && now.getTime() - new Date(lastInboundAt).getTime() < MESSENGER_WINDOW_MS
 
-/** Tin bot gửi lỗi chưa tới khách: không đưa vào lịch sử gửi Claude. */
+/** Tin gửi lỗi chưa tới khách: không đưa vào lịch sử gửi Claude. */
 const toTurns = (history: InboxMessage[]): BotTurn[] =>
   history
-    .filter((m) => !(m.sender === 'bot' && m.error))
+    .filter((m) => !m.error)
     .map((m) => ({ role: m.sender === 'customer' ? 'customer' : 'shop', text: m.text ?? '' }))
 
 /** Đã có tin bot gửi tới khách (không lỗi) trong 24 giờ qua. */
