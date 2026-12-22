@@ -1,0 +1,14 @@
+{
+  "id": "evt_m3",
+  "type": "message.sent",
+  "apiVersion": 2,
+  "createdAt": "2026-12-22T03:00:00.000Z",
+  "data": {
+    "conversation": { "id": "conv_fb_001", "participantId": "psid_1001" },
+    "object": {
+      "id": "m_out789", "accountId": "acc_fb_01", "platform": "facebook",
+      "message": "Dạ còn hàng ạ.", "senderName": "Cửa hàng Thử",
+      "attachments": [], "sentVia": "api", "createdAt": "2026-12-22T03:02:00.000Z"
+    }
+  }
+}

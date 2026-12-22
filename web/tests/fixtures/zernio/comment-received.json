@@ -1,0 +1,14 @@
+{
+  "id": "evt_c1",
+  "type": "comment.received",
+  "apiVersion": 2,
+  "createdAt": "2026-12-22T03:00:00.000Z",
+  "data": {
+    "post": { "platformPostId": "post_77", "content": "Khuyến mãi RAM tháng 12", "permalink": "https://facebook.com/fake/posts/77" },
+    "object": {
+      "id": "acc_fb_01:post_77:cmt_1", "parentId": null, "platform": "facebook",
+      "message": "Giá bao nhiêu vậy shop?", "createdTime": "2026-12-22T03:04:00.000Z",
+      "from": { "id": "psid_1001", "name": "Khách Thử", "isOwner": false }
+    }
+  }
+}
