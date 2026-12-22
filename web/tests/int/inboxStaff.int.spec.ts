@@ -1,0 +1,167 @@
+import { getPayload, type Payload, type PayloadRequest } from 'payload'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+
+import { staffInboxReplyEndpoint } from '@/endpoints/staff/inboxReply'
+import { loadInboxList, loadThread } from '@/lib/inbox/staffRead'
+import { setStatus, staffReply } from '@/lib/inbox/staffWrite'
+import type { SocialApi } from '@/lib/inbox/social/types'
+import { addMessage, pauseBotUntil } from '@/lib/inbox/store'
+import { loadTodo } from '@/lib/staff/todo'
+import type { Channel, ConvStatus } from '@/lib/inbox/types'
+import config from '@/payload.config'
+
+let payload: Payload
+let userId: number
+const uid = () => crypto.randomUUID()
+const NOW = new Date('2026-12-22T10:00:00.000Z')
+const ago = (ms: number) => new Date(NOW.getTime() - ms)
+const H = 3600_000
+
+async function makeConv(o: { channel?: Channel; status?: ConvStatus; inboundAgo?: number | null; name?: string; lastAgo?: number; handoffReason?: string } = {}) {
+  const channel = o.channel ?? 'messenger'
+  const ext = uid()
+  const c = await payload.create({
+    collection: 'conversations',
+    overrideAccess: true,
+    data: {
+      key: `${channel}:${ext}`,
+      channel,
+      externalId: ext,
+      customerName: o.name ?? 'Khách Thử',
+      status: o.status ?? 'bot',
+      handoffReason: o.handoffReason ?? null,
+    },
+  })
+  if (o.inboundAgo !== null && o.inboundAgo !== undefined) {
+    await addMessage(payload, { conversation: c.id, sender: 'customer', text: 'Còn hàng không?', sentAt: ago(o.inboundAgo), externalId: uid() })
+  } else if (o.lastAgo !== undefined) {
+    await addMessage(payload, { conversation: c.id, sender: 'bot', text: 'Dạ', sentAt: ago(o.lastAgo), externalId: uid() })
+  }
+  return c
+}
+
+const fakeSocial = () => {
+  const sendMessage = vi.fn(async () => ({ messageExternalId: uid() }))
+  const social: SocialApi = { sendMessage, replyToComment: vi.fn(), privateReply: vi.fn() } as unknown as SocialApi
+  return { social, sendMessage }
+}
+
+describe('Hộp thư: API cho nhân viên', () => {
+  beforeAll(async () => {
+    payload = await getPayload({ config })
+    const u = await payload.create({ collection: 'users', data: { email: `inbox-${uid()}@test.local`, password: 'Passw0rd!x', name: 'Hộp thư' } })
+    userId = u.id
+  })
+
+  it('danh sách đưa hội thoại chờ lên đầu', async () => {
+    const name = `Ds-${uid()}`
+    const newer = await makeConv({ name, inboundAgo: 1 * H })
+    const waiting = await makeConv({ name, status: 'waiting', inboundAgo: 5 * H })
+    const list = await loadInboxList(payload, { channel: 'messenger', status: null, page: 1 })
+    const ids = list.rows.map((r) => r.id)
+    expect(ids.indexOf(waiting.id)).toBeGreaterThanOrEqual(0)
+    // Mọi dòng waiting đứng trước mọi dòng không waiting.
+    const firstNonWaiting = list.rows.findIndex((r) => r.status !== 'waiting')
+    if (firstNonWaiting >= 0) expect(list.rows.slice(firstNonWaiting).every((r) => r.status !== 'waiting')).toBe(true)
+    if (ids.includes(newer.id)) expect(ids.indexOf(waiting.id)).toBeLessThan(ids.indexOf(newer.id))
+    expect(list.pageSize).toBe(30)
+    const row = list.rows.find((r) => r.id === waiting.id)!
+    expect(row).toMatchObject({ channel: 'messenger', customerName: name, lastText: 'Còn hàng không?', lastSender: 'customer' })
+  })
+
+  it('lọc theo kênh và trạng thái', async () => {
+    const web = await makeConv({ channel: 'web', status: 'done', lastAgo: H })
+    const byChannel = await loadInboxList(payload, { channel: 'web', status: null, page: 1 })
+    expect(byChannel.rows.every((r) => r.channel === 'web')).toBe(true)
+    const byStatus = await loadInboxList(payload, { channel: null, status: 'done', page: 1 })
+    expect(byStatus.rows.every((r) => r.status === 'done')).toBe(true)
+    const both = await loadInboxList(payload, { channel: 'web', status: 'done', page: 1 })
+    expect(both.rows.map((r) => r.id)).toContain(web.id)
+    const wrong = await loadInboxList(payload, { channel: 'messenger', status: 'done', page: 1 })
+    expect(wrong.rows.map((r) => r.id)).not.toContain(web.id)
+  })
+
+  it('luồng tin trả cửa sổ 24 giờ', async () => {
+    const c = await makeConv({ inboundAgo: 2 * H })
+    const t = (await loadThread(payload, c.id, NOW, false))!
+    expect(t.reply.message).toEqual({ allowed: true, humanAgent: false, endsAt: new Date(ago(2 * H).getTime() + 24 * H).toISOString() })
+    expect(t.messages).toHaveLength(1)
+    expect(t.messages[0]).toMatchObject({ sender: 'customer', text: 'Còn hàng không?', sending: false, error: null })
+    expect(t.reply.publicComment).toBe(false)
+    expect(await loadThread(payload, 999_999_999, NOW, false)).toBeNull()
+  })
+
+  it('quá 24 giờ chỉ gửi được khi bật Human Agent', async () => {
+    const c = await makeConv({ inboundAgo: 30 * H })
+    expect((await loadThread(payload, c.id, NOW, false))!.reply.message.allowed).toBe(false)
+    const on = (await loadThread(payload, c.id, NOW, true))!.reply.message
+    expect(on).toMatchObject({ allowed: true, humanAgent: true })
+    expect(on.endsAt).toBe(new Date(ago(30 * H).getTime() + 7 * 24 * H).toISOString())
+  })
+
+  it('trả lời từ Hộp thư lưu tin và tạm dừng bot 12 giờ', async () => {
+    const c = await makeConv({ status: 'waiting', inboundAgo: 2 * H })
+    const { social, sendMessage } = fakeSocial()
+    const key = uid()
+    const r = await staffReply(payload, c.id, { kind: 'message', text: 'Dạ còn ạ', clientKey: key }, userId, { social, now: NOW, humanAgent: false })
+    expect(r).toEqual({ ok: true })
+    expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ conversationExternalId: c.externalId, text: 'Dạ còn ạ', idempotencyKey: `staff:${c.id}:${key}` }))
+    const after = await payload.findByID({ collection: 'conversations', id: c.id, overrideAccess: true })
+    expect(after.status).toBe('bot')
+    expect(new Date(after.botPausedUntil!).getTime()).toBe(NOW.getTime() + 12 * H)
+    const t = (await loadThread(payload, c.id, NOW, false))!
+    const mine = t.messages.find((m) => m.sender === 'staff_inbox')!
+    expect(mine.text).toBe('Dạ còn ạ')
+    const stored = await payload.findByID({ collection: 'inbox-messages', id: mine.id, overrideAccess: true, depth: 0 })
+    expect(stored.staffUser).toBe(userId)
+  })
+
+  it('quá cửa sổ thì không gửi', async () => {
+    const c = await makeConv({ inboundAgo: 8 * 24 * H })
+    const { social, sendMessage } = fakeSocial()
+    const r = await staffReply(payload, c.id, { kind: 'message', text: 'Dạ', clientKey: uid() }, userId, { social, now: NOW, humanAgent: true })
+    expect(r).toEqual({ ok: false, error: 'outside_window' })
+    expect(sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('kênh web không trả lời được', async () => {
+    const c = await makeConv({ channel: 'web', lastAgo: H })
+    const { social, sendMessage } = fakeSocial()
+    const r = await staffReply(payload, c.id, { kind: 'message', text: 'Dạ', clientKey: uid() }, userId, { social, now: NOW, humanAgent: false })
+    expect(r).toEqual({ ok: false, error: 'not_allowed' })
+    expect(sendMessage).not.toHaveBeenCalled()
+    expect((await loadThread(payload, c.id, NOW, true))!.reply.message.allowed).toBe(false)
+  })
+
+  it('đổi trạng thái', async () => {
+    const c = await makeConv({ status: 'bot', inboundAgo: H, handoffReason: 'no_answer' })
+    await pauseBotUntil(payload, c.id, new Date(NOW.getTime() + 12 * H))
+    await setStatus(payload, c.id, 'take_over', NOW)
+    expect((await payload.findByID({ collection: 'conversations', id: c.id, overrideAccess: true })).status).toBe('waiting')
+    await setStatus(payload, c.id, 'to_bot', NOW)
+    const back = await payload.findByID({ collection: 'conversations', id: c.id, overrideAccess: true })
+    expect(back.status).toBe('bot')
+    expect(back.handoffReason ?? null).toBeNull()
+    expect(back.botPausedUntil ?? null).toBeNull()
+    await setStatus(payload, c.id, 'done', NOW)
+    expect((await payload.findByID({ collection: 'conversations', id: c.id, overrideAccess: true })).status).toBe('done')
+  })
+
+  it('todo đếm hội thoại chờ', async () => {
+    const before = await loadTodo(payload, new Date())
+    await makeConv({ status: 'waiting', inboundAgo: H })
+    const after = await loadTodo(payload, new Date())
+    expect(after.inboxWaiting - before.inboxWaiting).toBe(1)
+  })
+
+  it('endpoint trả lời từ chối thân sai', async () => {
+    const c = await makeConv({ inboundAgo: H })
+    const req = (body: unknown) =>
+      ({ payload, context: {}, user: { id: userId, collection: 'users' }, routeParams: { id: String(c.id) }, json: async () => body }) as unknown as PayloadRequest
+    const res = await staffInboxReplyEndpoint.handler(req({ kind: 'message', text: 'Dạ' }))
+    expect(res.status).toBe(400)
+    expect(res.headers.get('Cache-Control')).toBe('no-store')
+    const blank = await staffInboxReplyEndpoint.handler(req({ kind: 'message', text: '   ', clientKey: uid() }))
+    expect(blank.status).toBe(400)
+  })
+})

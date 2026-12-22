@@ -2,6 +2,10 @@ import type { Endpoint } from 'payload'
 
 import { staffExportLedgerEndpoint } from '@/endpoints/staff/exportLedger'
 import { staffExportStockEndpoint } from '@/endpoints/staff/exportStock'
+import { staffInboxListEndpoint } from '@/endpoints/staff/inboxList'
+import { staffInboxReplyEndpoint } from '@/endpoints/staff/inboxReply'
+import { staffInboxStatusEndpoint } from '@/endpoints/staff/inboxStatus'
+import { staffInboxThreadEndpoint } from '@/endpoints/staff/inboxThread'
 import { staffProductsIndexEndpoint } from '@/endpoints/staff/productsIndex'
 import { staffProductStockEndpoint } from '@/endpoints/staff/productStock'
 import { staffSearchEndpoint } from '@/endpoints/staff/search'
@@ -22,4 +26,8 @@ export const staffEndpoints: Endpoint[] = [
   staffProductStockEndpoint,
   staffExportStockEndpoint,
   staffExportLedgerEndpoint,
+  staffInboxListEndpoint,
+  staffInboxThreadEndpoint,
+  staffInboxReplyEndpoint,
+  staffInboxStatusEndpoint,
 ]
