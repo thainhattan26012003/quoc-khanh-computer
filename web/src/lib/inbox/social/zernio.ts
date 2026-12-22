@@ -44,20 +44,26 @@ export function parseZernioEvent(body: unknown): InboxEvent | null {
 	const data = rec(env.data)
 	const obj = rec(data?.object)
 	if (!eventId || !data || !obj) return null
-	if (obj.platform !== 'facebook') return null
+	const truncated = env.dataTruncated === true
+	const isMessage = type === 'message.received' || type === 'message.sent'
+	// Sự kiện bị cắt chỉ giữ id, type, conversationId, accountId: không có platform.
+	if (!(truncated && isMessage) && obj.platform !== 'facebook') return null
 
-	if (type === 'message.received' || type === 'message.sent') {
+	if (isMessage) {
 		const conv = rec(data.conversation)
-		const conversationExternalId = str(conv?.id)
+		const conversationExternalId = str(conv?.id) ?? (truncated ? str(obj.conversationId) : null)
 		const accountId = str(obj.accountId)
 		const messageExternalId = str(obj.id)
 		if (!conversationExternalId || !accountId || !messageExternalId) return null
 		const customerId = str(conv?.participantId)
 		const at = date(obj.createdAt ?? env.createdAt)
+		if (truncated && type === 'message.sent') {
+			return { type: 'message_out', eventId, accountId, conversationExternalId, customerId, messageExternalId, text: null, sentVia: null, at }
+		}
 		if (type === 'message.sent') {
 			return { type: 'message_out', eventId, accountId, conversationExternalId, customerId, messageExternalId, text: str(obj.message), sentVia: str(obj.sentVia), at }
 		}
-		if (env.dataTruncated === true) {
+		if (truncated) {
 			return { type: 'message_in', eventId, accountId, conversationExternalId, customerId, customerName: null, messageExternalId, text: null, hasAttachment: false, at }
 		}
 		return {
@@ -88,7 +94,7 @@ export function parseZernioEvent(body: unknown): InboxEvent | null {
 
 export function classifyError(status: number | null, bodyText: string, op: 'send' | 'reply' | 'private'): SocialErrorKind {
 	if (status === null || status === 408 || status === 429 || status >= 500) return 'temporary'
-	if (status === 403 && bodyText.includes('message_allowance_exceeded')) return 'quota'
+	if (status === 403 && errorCode(bodyText) === 'message_allowance_exceeded') return 'quota'
 	if (op === 'private' && status === 400) return 'private_reply_used'
 	if (status >= 400 && status < 500 && (bodyText.includes('2018278') || /outside[^"]{0,40}window/i.test(bodyText))) return 'outside_window'
 	return 'other'

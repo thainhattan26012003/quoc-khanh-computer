@@ -52,8 +52,18 @@ describe('parseZernioEvent', () => {
   })
   it('đọc tin chỉ có ảnh và tin bị cắt', () => {
     expect(parseZernioEvent(fx('message-received-image.json'))).toMatchObject({ text: null, hasAttachment: true })
-    const cut = { ...fx('message-received.json'), dataTruncated: true, data: { conversation: { id: 'c', participantId: 'p' }, object: { id: 'm', accountId: 'a', platform: 'facebook' } } }
-    expect(parseZernioEvent(cut)).toMatchObject({ type: 'message_in', text: null, hasAttachment: false, customerName: null })
+    const trunc = (type: string) => ({
+      id: 'evt_t', type, apiVersion: 2, createdAt: '2026-12-22T03:00:00.000Z', dataTruncated: true,
+      data: { conversation: { id: 'conv_t', participantId: 'psid_t' }, object: { id: 'm_t', type: 'message', conversationId: 'conv_t', accountId: 'acc_t' } },
+    })
+    expect(parseZernioEvent(trunc('message.received'))).toMatchObject({
+      type: 'message_in', accountId: 'acc_t', conversationExternalId: 'conv_t', customerId: 'psid_t',
+      messageExternalId: 'm_t', text: null, hasAttachment: false, customerName: null,
+    })
+    expect(parseZernioEvent(trunc('message.sent'))).toMatchObject({ type: 'message_out', messageExternalId: 'm_t', text: null, sentVia: null })
+    const noConv = trunc('message.received')
+    delete (noConv.data as Record<string, unknown>).conversation
+    expect(parseZernioEvent(noConv)).toMatchObject({ conversationExternalId: 'conv_t', customerId: null })
   })
   it('đọc tin đi và sentVia', () => {
     expect(parseZernioEvent(fx('message-sent-api.json'))).toMatchObject({ type: 'message_out', sentVia: 'api', messageExternalId: 'm_out789' })
@@ -93,6 +103,7 @@ describe('classifyError', () => {
     [429, '', 'send', 'temporary'],
     [503, '', 'reply', 'temporary'],
     [403, '{"error":{"code":"message_allowance_exceeded"}}', 'send', 'quota'],
+    [403, '{"error":{"code":"forbidden","message":"message_allowance_exceeded soon"}}', 'send', 'other'],
     [400, '{"error":"x"}', 'private', 'private_reply_used'],
     [400, '{"error":{"code":2018278}}', 'send', 'outside_window'],
     [400, '{"error":"Message sent outside of allowed window"}', 'send', 'outside_window'],
