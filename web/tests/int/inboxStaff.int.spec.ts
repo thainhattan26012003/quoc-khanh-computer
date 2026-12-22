@@ -1,5 +1,5 @@
 import { getPayload, type Payload, type PayloadRequest } from 'payload'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { staffInboxReplyEndpoint } from '@/endpoints/staff/inboxReply'
 import { loadInboxList, loadThread } from '@/lib/inbox/staffRead'
@@ -17,8 +17,13 @@ const NOW = new Date('2026-12-22T10:00:00.000Z')
 const ago = (ms: number) => new Date(NOW.getTime() - ms)
 const H = 3600_000
 
-async function makeConv(o: { channel?: Channel; status?: ConvStatus; inboundAgo?: number | null; name?: string; lastAgo?: number; handoffReason?: string } = {}) {
+const made: number[] = []
+// Ngày ngẫu nhiên từ 2031: hàng của test luôn đứng đầu nhóm trạng thái của nó trong CSDL dùng chung.
+const FUTURE = new Date(Date.UTC(2031 + Math.floor(Math.random() * 60), Math.floor(Math.random() * 12), 1 + Math.floor(Math.random() * 28), 12))
+
+async function makeConv(o: { future?: boolean; channel?: Channel; status?: ConvStatus; inboundAgo?: number | null; name?: string; lastAgo?: number; handoffReason?: string } = {}) {
   const channel = o.channel ?? 'messenger'
+  const at = (ms: number) => new Date((o.future ? FUTURE : NOW).getTime() - ms)
   const ext = uid()
   const c = await payload.create({
     collection: 'conversations',
@@ -32,10 +37,11 @@ async function makeConv(o: { channel?: Channel; status?: ConvStatus; inboundAgo?
       handoffReason: o.handoffReason ?? null,
     },
   })
+  made.push(c.id)
   if (o.inboundAgo !== null && o.inboundAgo !== undefined) {
-    await addMessage(payload, { conversation: c.id, sender: 'customer', text: 'Còn hàng không?', sentAt: ago(o.inboundAgo), externalId: uid() })
+    await addMessage(payload, { conversation: c.id, sender: 'customer', text: 'Còn hàng không?', sentAt: at(o.inboundAgo), externalId: uid() })
   } else if (o.lastAgo !== undefined) {
-    await addMessage(payload, { conversation: c.id, sender: 'bot', text: 'Dạ', sentAt: ago(o.lastAgo), externalId: uid() })
+    await addMessage(payload, { conversation: c.id, sender: 'bot', text: 'Dạ', sentAt: at(o.lastAgo), externalId: uid() })
   }
   return c
 }
@@ -55,26 +61,30 @@ describe('Hộp thư: API cho nhân viên', () => {
 
   it('danh sách đưa hội thoại chờ lên đầu', async () => {
     const name = `Ds-${uid()}`
-    const newer = await makeConv({ name, inboundAgo: 1 * H })
-    const waiting = await makeConv({ name, status: 'waiting', inboundAgo: 5 * H })
-    const list = await loadInboxList(payload, { channel: 'messenger', status: null, page: 1 })
+    const newer = await makeConv({ future: true, channel: 'comment', name, inboundAgo: 1 * H })
+    const waiting = await makeConv({ future: true, channel: 'comment', name, status: 'waiting', inboundAgo: 5 * H })
+    const list = await loadInboxList(payload, { channel: 'comment', status: null, page: 1 })
     const ids = list.rows.map((r) => r.id)
-    expect(ids.indexOf(waiting.id)).toBeGreaterThanOrEqual(0)
+    expect(ids).toContain(waiting.id)
+    expect(ids).toContain(newer.id)
+    expect(ids.indexOf(waiting.id)).toBeLessThan(ids.indexOf(newer.id))
     // Mọi dòng waiting đứng trước mọi dòng không waiting.
     const firstNonWaiting = list.rows.findIndex((r) => r.status !== 'waiting')
-    if (firstNonWaiting >= 0) expect(list.rows.slice(firstNonWaiting).every((r) => r.status !== 'waiting')).toBe(true)
-    if (ids.includes(newer.id)) expect(ids.indexOf(waiting.id)).toBeLessThan(ids.indexOf(newer.id))
+    expect(firstNonWaiting).toBeGreaterThan(0)
+    expect(list.rows.slice(firstNonWaiting).every((r) => r.status !== 'waiting')).toBe(true)
     expect(list.pageSize).toBe(30)
     const row = list.rows.find((r) => r.id === waiting.id)!
-    expect(row).toMatchObject({ channel: 'messenger', customerName: name, lastText: 'Còn hàng không?', lastSender: 'customer' })
+    expect(row).toMatchObject({ channel: 'comment', customerName: name, lastText: 'Còn hàng không?', lastSender: 'customer' })
   })
 
   it('lọc theo kênh và trạng thái', async () => {
-    const web = await makeConv({ channel: 'web', status: 'done', lastAgo: H })
+    const web = await makeConv({ future: true, channel: 'web', status: 'done', lastAgo: H })
     const byChannel = await loadInboxList(payload, { channel: 'web', status: null, page: 1 })
     expect(byChannel.rows.every((r) => r.channel === 'web')).toBe(true)
     const byStatus = await loadInboxList(payload, { channel: null, status: 'done', page: 1 })
     expect(byStatus.rows.every((r) => r.status === 'done')).toBe(true)
+    expect(byChannel.rows.map((r) => r.id)).toContain(web.id)
+    expect(byStatus.rows.map((r) => r.id)).toContain(web.id)
     const both = await loadInboxList(payload, { channel: 'web', status: 'done', page: 1 })
     expect(both.rows.map((r) => r.id)).toContain(web.id)
     const wrong = await loadInboxList(payload, { channel: 'messenger', status: 'done', page: 1 })
@@ -163,5 +173,10 @@ describe('Hộp thư: API cho nhân viên', () => {
     expect(res.headers.get('Cache-Control')).toBe('no-store')
     const blank = await staffInboxReplyEndpoint.handler(req({ kind: 'message', text: '   ', clientKey: uid() }))
     expect(blank.status).toBe(400)
+  })
+
+  afterAll(async () => {
+    // Hàng chờ của test không được ở lại làm đầy trang 1 của CSDL dùng chung.
+    for (const id of made) await payload.update({ collection: 'conversations', id, overrideAccess: true, data: { status: 'done' } })
   })
 })
