@@ -17,6 +17,8 @@ export type Todo = {
   costMissing: number
   /** Đơn 7 ngày qua chưa báo được qua Zalo (như Tổng quan cũ). */
   notifyFailed: number
+  /** Hội thoại Hộp thư đang chờ người trả lời. */
+  inboxWaiting: number
 }
 
 const WEEK_MS = 7 * 86400_000
@@ -27,7 +29,7 @@ const count = (v: unknown) => Number(v ?? 0)
 export async function loadTodo(payload: Payload, now: Date): Promise<Todo> {
   const db = await dbOf({ payload })
   const weekAgo = new Date(now.getTime() - WEEK_MS).toISOString()
-  const [newOrders, draftVouchers, notifyFailed, stock] = await Promise.all([
+  const [newOrders, draftVouchers, notifyFailed, inboxWaiting, stock] = await Promise.all([
     payload.count({
       collection: 'orders',
       where: { status: { equals: 'new' } },
@@ -48,6 +50,11 @@ export async function loadTodo(payload: Payload, now: Date): Promise<Todo> {
       },
       overrideAccess: true,
     }),
+    payload.count({
+      collection: 'conversations',
+      where: { status: { equals: 'waiting' } },
+      overrideAccess: true,
+    }),
     // So tồn với ngưỡng của từng mã (hai cột) nên where của Payload không viết được: một câu SQL đếm cả bốn.
     db.execute(sql`
       SELECT
@@ -66,5 +73,6 @@ export async function loadTodo(payload: Payload, now: Date): Promise<Todo> {
     negativeStock: count(row.negative),
     costMissing: count(row.cost_missing),
     notifyFailed: notifyFailed.totalDocs,
+    inboxWaiting: inboxWaiting.totalDocs,
   }
 }

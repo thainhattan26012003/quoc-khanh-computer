@@ -1,7 +1,7 @@
 // Run by Playwright globalSetup: pnpm exec payload run scripts/e2e-prepare.ts
 // DATABASE_URL MUST already point at the TEST database (guarded below). Wipes orders, inquiries, stock-movements,
-// request-logs, products, pages, posts and its own e2e-gallery media, then re-seeds; it never runs against anything but
-// the docker test DB.
+// request-logs, products, pages, posts, conversations, inbox-messages and its own e2e-gallery media, then re-seeds; it
+// never runs against anything but the docker test DB.
 import { getPayload } from 'payload'
 import sharp from 'sharp'
 
@@ -93,9 +93,61 @@ await payload.updateGlobal({
     zaloGreeting: 'Chào cửa hàng',
     ownerDisplayName: 'Khánh',
     bank: { bankId: '970436', accountNo: '0123456789', accountName: 'QUOC KHANH COMPUTER' },
+    // Khung chat trên web mặc định tắt; e2e chạy với khung chat bật (tests/e2e/chat.spec.ts tắt thử rồi bật lại).
+    webChatEnabled: true,
   },
   overrideAccess: true,
   context: { skipRevalidate: true },
+})
+
+// Hộp thư (tests/e2e/inbox.spec.ts). Int specs share this DB and leave conversations behind, and the Zernio mock numbers
+// its message ids from 1 on every run while inbox-messages.externalId is unique: start from no conversation at all (test
+// DB only, guarded above). Then one Messenger conversation waiting for a person, its last customer message right now so
+// the 24-hour reply window is open while the specs run.
+await payload.delete({ collection: 'inbox-messages', where: { id: { exists: true } }, overrideAccess: true })
+await payload.delete({ collection: 'conversations', where: { id: { exists: true } }, overrideAccess: true })
+const inboxAt = new Date().toISOString()
+const inboxConv = await payload.create({
+  collection: 'conversations',
+  overrideAccess: true,
+  data: {
+    key: 'messenger:e2e-conv',
+    channel: 'messenger',
+    externalId: 'e2e-conv',
+    customerId: 'e2e-customer',
+    customerName: 'Khách E2E',
+    status: 'waiting',
+    handoffReason: 'khong_co_cau_tra_loi',
+    lastInboundAt: inboxAt,
+    lastMessageAt: inboxAt,
+  },
+})
+await payload.create({
+  collection: 'inbox-messages',
+  overrideAccess: true,
+  data: { conversation: inboxConv.id, sender: 'customer', text: 'Card RTX 4060 còn hàng không ạ?', externalId: 'e2e-msg-1', sentAt: inboxAt },
+})
+// Comment thread under a Page post (tests/e2e/inbox.spec.ts): the customer's comment is right now, so the 7-day private
+// reply window is open and no private reply has been sent for that comment.
+const commentConv = await payload.create({
+  collection: 'conversations',
+  overrideAccess: true,
+  data: {
+    key: 'comment:e2e-comment-conv',
+    channel: 'comment',
+    externalId: 'e2e-comment-conv',
+    customerId: 'e2e-commenter',
+    customerName: 'Khách Bình Luận',
+    status: 'waiting',
+    post: { platformPostId: 'e2e-post-1', content: 'Bán card RTX 4060 mới 100%', permalink: 'https://www.facebook.com/e2e-page/posts/1' },
+    lastInboundAt: inboxAt,
+    lastMessageAt: inboxAt,
+  },
+})
+await payload.create({
+  collection: 'inbox-messages',
+  overrideAccess: true,
+  data: { conversation: commentConv.id, sender: 'customer', text: 'Card này còn không shop?', externalId: 'e2e-comment-1', authorId: 'e2e-commenter', sentAt: inboxAt },
 })
 
 // Admin accounts for the e2e specs, one per Playwright worker (tests/e2e/admin.ts explains why: concurrent logins of one

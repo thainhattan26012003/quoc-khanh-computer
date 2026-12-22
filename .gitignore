@@ -9,3 +9,6 @@ playwright-report/
 .next-e2e/
 web/seed/images-manual/*
 !web/seed/images-manual/README.md
+
+# Câu hỏi thật và kết quả chạy thử bot (có thể chứa thông tin khách)
+web/data/

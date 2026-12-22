@@ -29,6 +29,7 @@ const GROUPS: { label: string | null; items: ItemDef[] }[] = [
         collection: 'orders',
         badge: 'newOrders',
       },
+      { key: 'inbox', label: 'Hộp thư', icon: 'inbox', href: '/hop-thu', badge: 'inboxWaiting' },
       { key: 'quick-order', label: 'Tạo đơn nhanh', icon: 'bolt', href: '/tao-don' },
       { key: 'inquiries', label: 'Yêu cầu tư vấn', icon: 'chat', collection: 'inquiries' },
     ],

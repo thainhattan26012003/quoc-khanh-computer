@@ -17,6 +17,7 @@ export const RequestLogs: CollectionConfig = {
         { label: 'Tra đơn', value: 'lookup' },
         { label: 'Đặt hàng', value: 'checkout' },
         { label: 'Gửi yêu cầu tư vấn', value: 'inquiry' },
+        { label: 'Chat web', value: 'chat' },
       ],
     },
     { name: 'key', label: 'Khóa đếm', type: 'text', required: true, index: true },

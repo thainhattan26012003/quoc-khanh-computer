@@ -51,6 +51,7 @@ Chốt ngày 13/12/2026, qua phỏng vấn từng vòng (Q1–Q46).
   - Trong Đà Nẵng: giao và lắp đặt tận nơi.
   - Đi tỉnh: gửi qua GHN/GHTK, phí ship báo khi chốt đơn.
   - Web không tự tính phí ship.
+- **Hộp thư và bot (đã làm 22/12/2026):** tin nhắn Messenger, bình luận dưới bài của fanpage và chat trên web về một Hộp thư trong quản trị; nhân viên trả lời ngay trên đó (gửi ra qua Zernio). Bot tự trả lời cả ba kênh, nghỉ từ 0 giờ đến 5 giờ sáng (giờ Việt Nam). Bot chuyển cho người và báo bố khi câu hỏi ngoài khả năng, khách chỉ gửi ảnh, hoặc có yêu cầu nhạy cảm (Messenger và bình luận). Chat trên web không báo bố: câu bot không trả lời được thì khách được mời nhắn Zalo cửa hàng, có sẵn câu hỏi để dán. Khung chat trên web chỉ hiện khi chủ bật ô "Hiện khung chat trên web". Bố trả lời tay (trong Hộp thư hoặc app Meta Business Suite) thì bot tạm dừng 12 giờ trên cuộc trò chuyện đó. Công tắc "Bot tự trả lời" trong Cài đặt cửa hàng tắt bot cho mọi kênh. Zalo cá nhân giữ nguyên, vẫn trả lời tay. Chi tiết: `docs/research-hop-thu-bot.md`, kế hoạch `docs/superpowers/plans/2026-12-22-hop-thu-bot.md`, triển khai `docs/deploy.md` mục 5b.
 - **Cấm:** tự động hóa Zalo cá nhân bằng thư viện không chính thức (zca-js…). Zalo coi đây là tài khoản bot và có thể vô hiệu hóa tài khoản.
 
 ### Ghi chú tra cứu Zalo (13/12/2026)
@@ -109,7 +110,8 @@ Chốt ngày 13/12/2026, qua phỏng vấn từng vòng (Q1–Q46).
 | 0 | Dựng thử Zalo Bot, xác minh 2 điểm chưa rõ. Nếu không đạt thì dùng Telegram. | 1 buổi |
 | Đợt 1 | Web bán hàng, đặt đơn, Zalo Bot, quản lý sản phẩm và đơn, tồn kho đơn giản | khoảng 5–6 tuần |
 | Đợt 2 | Kho đầy đủ: phiếu, giá vốn, lãi gộp, công nợ, hóa đơn điện tử (serial và tra bảo hành để sau, chốt 19/12/2026) | thêm khoảng 4–5 tuần |
-| Sau | Bot AI tư vấn trên web (chuyển sang Zalo để chốt), Zalo OA + ZBS xác nhận đơn cho khách, build PC có kiểm tra tương thích, cổng thanh toán | — |
+| Hộp thư và bot | Hộp thư chung (Messenger, bình luận fanpage, chat web) và bot tự trả lời qua Zernio + Claude. **Đã làm 22/12/2026.** Chủ còn phải: chạy kiểm tra Zernio với fanpage thật (`docs/zernio-spike.md`) và chọn model bằng `bot-eval` | — |
+| Sau | Zalo OA + ZBS xác nhận đơn cho khách, build PC có kiểm tra tương thích, cổng thanh toán | — |
 
 ## 7. Dữ liệu
 

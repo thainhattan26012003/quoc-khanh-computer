@@ -1,0 +1,15 @@
+{
+  "id": "evt_m2",
+  "type": "message.received",
+  "apiVersion": 2,
+  "createdAt": "2026-12-22T03:00:00.000Z",
+  "data": {
+    "conversation": { "id": "conv_fb_001", "participantId": "psid_1001" },
+    "object": {
+      "id": "m_img456", "accountId": "acc_fb_01", "platform": "facebook",
+      "message": null, "senderName": "Khách Thử",
+      "attachments": [{ "type": "image", "url": "https://example.com/fake.jpg" }],
+      "sentVia": null, "createdAt": "2026-12-22T03:01:00.000Z"
+    }
+  }
+}

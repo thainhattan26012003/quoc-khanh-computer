@@ -31,6 +31,7 @@
     "images:import": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/import-images.ts --"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.24.0",
     "@payloadcms/db-postgres": "3.96.0",
     "@payloadcms/email-resend": "3.96.0",
     "@payloadcms/next": "3.96.0",

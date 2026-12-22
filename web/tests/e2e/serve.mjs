@@ -6,6 +6,8 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import net from 'node:net'
 
+import { startZernioMock } from './zernioMock.mjs'
+
 const testUrl = process.env.DATABASE_URL_TEST
 if (!testUrl) throw new Error('DATABASE_URL_TEST là bắt buộc để chạy e2e')
 const port = Number(process.env.E2E_PORT || 3100)
@@ -36,7 +38,24 @@ function waitForPort(p, timeoutMs) {
 // already set), and Payload stores files on local disk when S3_BUCKET is empty.
 const S3_KEYS = ['S3_BUCKET', 'S3_ENDPOINT', 'S3_REGION', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] // payload.config.ts
 const noBucket = Object.fromEntries([...S3_KEYS, ...Object.keys(process.env).filter((k) => k.startsWith('S3_'))].map((k) => [k, '']))
-const env = { ...process.env, ...noBucket, DATABASE_URL: testUrl, SHOW_SAMPLE: '1', NODE_OPTIONS: '--no-deprecation' }
+// Zernio (Hộp thư) is the fake in zernioMock.mjs, started here before anything else so a busy port fails fast: the
+// server never sends a real Messenger message, whatever .env.local holds (a variable already set wins over it).
+const ZERNIO_MOCK_PORT = 3298
+const env = {
+  ...process.env,
+  ...noBucket,
+  DATABASE_URL: testUrl,
+  SHOW_SAMPLE: '1',
+  NODE_OPTIONS: '--no-deprecation',
+  ZERNIO_API_BASE: `http://127.0.0.1:${ZERNIO_MOCK_PORT}`,
+  ZERNIO_API_KEY: 'e2e',
+  // Không bao giờ gọi Claude thật từ e2e, dù .env.local có khóa: bot lỗi ngay (chuyển người) thay vì tốn tiền.
+  ANTHROPIC_API_KEY: '',
+}
+
+await startZernioMock(ZERNIO_MOCK_PORT).catch((err) => {
+  throw new Error(`Mock Zernio không mở được cổng ${ZERNIO_MOCK_PORT}: ${err.message}`)
+})
 
 execFileSync('docker', ['compose', '-f', 'docker-compose.test.yml', 'up', '-d', 'postgres-test'], { stdio: 'inherit' })
 await waitForPort(Number(new URL(testUrl).port || 5432), 60_000)

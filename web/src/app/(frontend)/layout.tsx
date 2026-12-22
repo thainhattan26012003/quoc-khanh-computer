@@ -4,6 +4,7 @@ import React from 'react'
 import { BottomBar } from '@/components/store/BottomBar'
 import { CartDrawer } from '@/components/store/CartDrawer'
 import { CartProvider } from '@/components/store/CartProvider'
+import { ChatLauncher } from '@/components/store/chat/ChatLauncher'
 import { CompareTray } from '@/components/store/CompareTray'
 import { Footer } from '@/components/store/Footer'
 import { Header } from '@/components/store/Header'
@@ -63,6 +64,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
             <CompareTray />
             <SearchPopover categories={flattenCategories(tree)} />
             <Toaster />
+            {settings.webChatEnabled ? <ChatLauncher /> : null}
           </CartProvider>
         </StoreSettingsProvider>
       </body>

@@ -42,6 +42,12 @@ export const commands: Command[] = [
     keywords: 'ban hang khach',
   },
   {
+    id: 'go:inbox',
+    label: 'Hộp thư',
+    href: '/admin/hop-thu',
+    keywords: 'tin nhan messenger facebook binh luan chat khach hoi bot',
+  },
+  {
     id: 'go:inquiries',
     label: 'Yêu cầu tư vấn',
     href: '/admin/collections/inquiries',

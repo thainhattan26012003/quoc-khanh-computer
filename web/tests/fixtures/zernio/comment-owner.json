@@ -1,0 +1,14 @@
+{
+  "id": "evt_c2",
+  "type": "comment.received",
+  "apiVersion": 2,
+  "createdAt": "2026-12-22T03:00:00.000Z",
+  "data": {
+    "post": { "platformPostId": "post_77", "content": "Khuyến mãi RAM tháng 12", "permalink": "https://facebook.com/fake/posts/77" },
+    "object": {
+      "id": "acc_fb_01:post_77:cmt_2", "parentId": "acc_fb_01:post_77:cmt_1", "platform": "facebook",
+      "message": "Dạ 450.000₫ ạ.", "createdTime": "2026-12-22T03:05:00.000Z",
+      "from": { "id": "page_1", "name": "Cửa hàng Thử", "isOwner": true }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "evt_m4",
+  "type": "message.sent",
+  "apiVersion": 2,
+  "createdAt": "2026-12-22T03:00:00.000Z",
+  "data": {
+    "conversation": { "id": "conv_fb_001", "participantId": "psid_1001" },
+    "object": {
+      "id": "m_out790", "accountId": "acc_fb_01", "platform": "facebook",
+      "message": "Anh chờ em kiểm tra nhé.", "senderName": "Cửa hàng Thử",
+      "attachments": [], "sentVia": null, "createdAt": "2026-12-22T03:03:00.000Z"
+    }
+  }
+}

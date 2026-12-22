@@ -6,6 +6,9 @@ import { vi } from '@payloadcms/translations/languages/vi'
 import path from 'path'
 
 import { staffEndpoints } from '@/admin/endpoints'
+import { zernioWebhookEndpoint } from '@/endpoints/webhooks/zernio'
+import { chatEndpoint } from '@/endpoints/chat'
+import { inboxMorningEndpoint } from '@/endpoints/cron/inboxMorning'
 import { staffViews } from '@/admin/views'
 import { resolvePoolMax } from '@/lib/dbPool'
 import { buildConfig, type Plugin } from 'payload'
@@ -15,6 +18,8 @@ import sharp from 'sharp'
 import { AuditLogs } from './collections/AuditLogs'
 import { Brands } from './collections/Brands'
 import { Categories } from './collections/Categories'
+import { Conversations } from './collections/Conversations'
+import { InboxMessages } from './collections/InboxMessages'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
@@ -88,10 +93,12 @@ export default buildConfig({
     Suppliers,
     Inquiries,
     RequestLogs,
+    Conversations,
+    InboxMessages,
   ],
   globals: [SiteSettings],
   // JSON cho trình duyệt của quản trị: /api/staff/* (mục 5.3). Chép mảng: Payload thêm endpoint gốc của nó vào mảng này.
-  endpoints: [...staffEndpoints],
+  endpoints: [...staffEndpoints, zernioWebhookEndpoint, inboxMorningEndpoint, chatEndpoint],
   editor: lexicalEditor(),
   secret,
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },

@@ -39,6 +39,18 @@ export const SiteSettings: GlobalConfig = {
       ],
     },
     { name: 'installmentEnabled', label: 'Bật trả góp', type: 'checkbox', defaultValue: false },
+    { name: 'botEnabled', label: 'Bot tự trả lời', type: 'checkbox', defaultValue: true, access: { read: ({ req }) => Boolean(req.user) } },
+    {
+      // Đọc công khai: layout của web đọc ô này để hiện hay ẩn nút mở khung chat.
+      name: 'webChatEnabled',
+      label: 'Hiện khung chat trên web',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description:
+          'Chỉ bật sau khi chính sách bảo mật đã ghi việc chat được lưu và xử lý bằng AI, và đã chọn model cùng mức trần câu trả lời mỗi ngày (docs/deploy.md mục 5b).',
+      },
+    },
     { name: 'notifyEmail', label: 'Email nhận đơn', type: 'email', access: { read: ({ req }) => Boolean(req.user) } },
     {
       name: 'lockedThrough',

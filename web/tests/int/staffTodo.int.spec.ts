@@ -109,6 +109,10 @@ describe('loadTodo và GET /api/staff/todo', () => {
         'GET /staff/products/:id/stock',
         'GET /staff/export/ton-kho',
         'GET /staff/export/so-kho',
+        'GET /staff/inbox',
+        'GET /staff/inbox/:id',
+        'POST /staff/inbox/:id/reply',
+        'POST /staff/inbox/:id/status',
       ].sort(),
     )
     for (const e of staffEndpoints) {
