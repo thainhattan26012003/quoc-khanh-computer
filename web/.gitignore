@@ -48,3 +48,6 @@ node_modules/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Mẫu sự kiện Zernio thô (chưa xóa tên, số điện thoại)
+/tests/fixtures/zernio/raw/
