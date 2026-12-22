@@ -6,6 +6,7 @@ import { vi } from '@payloadcms/translations/languages/vi'
 import path from 'path'
 
 import { staffEndpoints } from '@/admin/endpoints'
+import { zernioWebhookEndpoint } from '@/endpoints/webhooks/zernio'
 import { staffViews } from '@/admin/views'
 import { resolvePoolMax } from '@/lib/dbPool'
 import { buildConfig, type Plugin } from 'payload'
@@ -95,7 +96,7 @@ export default buildConfig({
   ],
   globals: [SiteSettings],
   // JSON cho trình duyệt của quản trị: /api/staff/* (mục 5.3). Chép mảng: Payload thêm endpoint gốc của nó vào mảng này.
-  endpoints: [...staffEndpoints],
+  endpoints: [...staffEndpoints, zernioWebhookEndpoint],
   editor: lexicalEditor(),
   secret,
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
