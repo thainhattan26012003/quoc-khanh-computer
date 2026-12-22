@@ -58,19 +58,21 @@ Nếu chữ ký SAI với mọi sự kiện: ghi lại, không tiếp tục (kh�
 
 Dùng một tài khoản Facebook cá nhân khác làm "khách". Lấy `conversationId` và `commentId` từ file trong `raw/` (trường `data.conversation.id` của tin nhắn; `data.object.id` của bình luận). Mỗi lệnh gửi in `Idempotency-Key`, mã HTTP và thân trả về.
 
-| # | Việc làm | Lệnh |
-|---|---|---|
-| 1 | Khách nhắn fanpage. Ghi có webhook không, sau bao lâu | (chỉ cần `--listen` đang chạy) |
-| 2 | Khách bình luận dưới một bài của fanpage. Ghi có webhook không | (như trên) |
-| 3a | Gửi tin vào hội thoại vừa có | `node web/scripts/zernio-spike.mjs --send <conversationId> "Thử tin"` |
-| 3b | Trả lời công khai bình luận | `node web/scripts/zernio-spike.mjs --reply-comment <commentId> "Thử trả lời"` |
-| 3c | Nhắn riêng cho người bình luận | `node web/scripts/zernio-spike.mjs --private-reply <commentId> "Thử nhắn riêng"` |
-| 4 | Trong app Meta Business Suite, tự gõ trả lời khách; và trên Facebook, dùng tài khoản fanpage trả lời một bình luận | (chỉ xem `--listen`) |
-| 5 | Hội thoại cũ hơn 24 giờ (khách không nhắn lại): gửi kèm tag | `node web/scripts/zernio-spike.mjs --human-agent <conversationId> "Thử tag"` |
-| 6 | Hội thoại cũ hơn 7 ngày: gửi thường | `node web/scripts/zernio-spike.mjs --send <conversationId> "Thử ngoài cửa sổ"` |
-| 7 | Gửi lại sau lỗi: nếu một lệnh gửi gặp lỗi 5xx hoặc hết giờ, chạy lại đúng lệnh đó kèm `--key <Idempotency-Key đã in>` | `… --send <conversationId> "…" --key <khóa>` |
+| Bước | Việc làm | Lệnh | Ghi vào dòng (mục 4) |
+|---|---|---|---|
+| 1 | Khách nhắn fanpage. Ghi có webhook không, sau bao lâu | (chỉ cần `--listen` đang chạy) | 1 |
+| 2 | Khách bình luận dưới một bài của fanpage. Ghi có webhook không | (như trên) | 2 |
+| 3a | Gửi tin vào hội thoại vừa có | `node web/scripts/zernio-spike.mjs --send <conversationId> "Thử tin"` | 3a, 8 |
+| 3b | Trả lời công khai bình luận | `node web/scripts/zernio-spike.mjs --reply-comment <commentId> "Thử trả lời"` | 3b, 7 |
+| 3c | Nhắn riêng cho người bình luận | `node web/scripts/zernio-spike.mjs --private-reply <commentId> "Thử nhắn riêng"` | 3c, 9 |
+| 4 | Trong app Meta Business Suite, tự gõ trả lời khách; và trên Facebook, dùng tài khoản fanpage trả lời một bình luận | (chỉ xem `--listen`) | 4, 10 |
+| 5 | Hội thoại cũ hơn 24 giờ (khách không nhắn lại): gửi kèm tag | `node web/scripts/zernio-spike.mjs --human-agent <conversationId> "Thử tag"` | 5, 11 |
+| 6 | Hội thoại cũ hơn 7 ngày: gửi thường (lỗi 4xx cố định) | `node web/scripts/zernio-spike.mjs --send <conversationId> "Thử ngoài cửa sổ"` | 6 |
+| 7 | Chạy lại đúng lệnh của bước 6 kèm khóa đã in ở lần đó | `node web/scripts/zernio-spike.mjs --send <conversationId> "Thử ngoài cửa sổ" --key <Idempotency-Key đã in ở bước 6>` | 12 |
 
-Với mỗi lần gửi ở 3a, 3b, 3c: kiểm khách có nhận được không, có hiện trong app Meta Business Suite không, và xem dòng `message.sent` (hoặc `comment.received`) Zernio báo về sau đó trong `--listen`.
+Với mỗi lần gửi ở 3a, 3b, 3c: kiểm khách có nhận được không, có hiện trong app Meta Business Suite không, xem dòng `message.sent` (hoặc `comment.received`) Zernio báo về sau đó trong `--listen`, và chép **tên trường chứa id trong thân trả về** (mã gọi Zernio đang đọc `messageId` khi gửi tin, `id` khi trả lời bình luận, `messageId` khi nhắn riêng).
+
+Bước 7: ghi Zernio trả lại đúng lỗi của bước 6 hay làm khác. Nếu tình cờ gặp lỗi 5xx hoặc hết giờ ở bước nào khác, chạy lại lệnh đó với `--key` cũ và ghi thêm vào dòng 12 (khách nhận một hay hai tin).
 
 Sau khi xong, xóa webhook thử trong trang Zernio nếu không dùng nữa.
 
@@ -80,9 +82,9 @@ Sau khi xong, xóa webhook thử trong trang Zernio nếu không dùng nữa.
 |---|---|---|
 | 1 | Webhook tin nhắn (`message.received`) về không, sau bao lâu | |
 | 2 | Webhook bình luận (`comment.received`) về không | |
-| 3a | Gửi tin qua API: khách nhận không, hiện trong Meta Business Suite không | |
-| 3b | Trả lời bình luận qua API: khách thấy không, hiện trong Meta Business Suite không | |
-| 3c | Nhắn riêng qua API: khách nhận không, hiện trong Meta Business Suite không | |
+| 3a | Gửi tin qua API: khách nhận không, hiện trong Meta Business Suite không; tên trường id trong thân trả về (`messageId`?) | |
+| 3b | Trả lời bình luận qua API: khách thấy không, hiện trong Meta Business Suite không; tên trường id trong thân trả về (`id`?) | |
+| 3c | Nhắn riêng qua API: khách nhận không, hiện trong Meta Business Suite không; tên trường id trong thân trả về (`messageId`?) | |
 | 4 | Bố trả lời trong app Meta Business Suite: có `message.sent` không, `sentVia` là gì | |
 | 5 | `--human-agent` trên hội thoại cũ hơn 24 giờ: thành công hay lỗi gì (mã HTTP, thân) | |
 | 6 | `--send` trên hội thoại cũ hơn 7 ngày (và ngoài 24 giờ): mã HTTP và thân lỗi chính xác | |
@@ -91,7 +93,7 @@ Sau khi xong, xóa webhook thử trong trang Zernio nếu không dùng nữa.
 | 9 | `sentVia` của `message.sent` sau nhắn riêng (3c) | |
 | 10 | Trả lời gõ trong app Meta Business Suite có đến dưới dạng `message.sent` không (kèm `sentVia`); trả lời bình luận gõ trực tiếp trên Facebook bằng tài khoản fanpage có đến dưới dạng `comment.received` với `from.isOwner: true` không | |
 | 11 | `--human-agent` có được chấp nhận trên hội thoại cũ hơn 24 giờ không (đối chiếu dòng 5, ghi rõ tuổi hội thoại) | |
-| 12 | Gửi lại cùng `Idempotency-Key` sau phản hồi lỗi 5xx hoặc hết giờ: Zernio trả lại đúng lỗi cũ hay gửi lại thật (khách có nhận tin không, có nhận hai lần không) | |
+| 12 | Chạy lại lệnh của dòng 6 với cùng `Idempotency-Key`: Zernio trả lại đúng lỗi cũ hay xử lý lại (mã và thân giống hay khác). Nếu gặp 5xx hoặc hết giờ: gửi lại thật hay phát lại lỗi (khách nhận mấy tin) | |
 
 (Dòng 7 đến 12 là các điểm rà soát thêm. Dòng 11 và 5 cùng một phép thử, ghi một lần rồi chép sang dòng kia.)
 
@@ -99,6 +101,7 @@ Sau khi xong, xóa webhook thử trong trang Zernio nếu không dùng nữa.
 
 Nếu một kết quả khác điều mã đang giả định, người làm mã sửa như sau:
 
+- **Dòng 3a–3c (tên trường id):** nếu khác `messageId` / `id` / `messageId`, sửa `need(r.…)` trong `createZernioApi` ở `zernio.ts`.
 - **Dòng 6 (lỗi ngoài cửa sổ) hoặc dòng 5, 12 (lỗi và gửi lại):** sửa `classifyError` trong `web/src/lib/inbox/social/zernio.ts` và test của nó. Hiện mã coi 403 `message_allowance_exceeded` là `quota`, 400 của nhắn riêng là `private_reply_used`, thân có `2018278` hoặc "outside … window" là `outside_window`, còn 408, 429, 5xx và lỗi mạng là `temporary`. Nếu thân lỗi thật khác, đổi điều kiện cho khớp.
 - **Dòng 7 (id trả lời bình luận):** nếu `id` trả về khác `data.object.id` của sự kiện vọng, sửa cách khớp tin vọng trong `web/src/lib/inbox/ingest.ts` và `web/src/lib/inbox/store.ts` (so sánh theo cùng một dạng id, hoặc chuẩn hóa trước khi so).
 - **Dòng 8, 9, 4, 10 (`sentVia`):** mã coi `message.sent` có `sentVia: 'api'` là tin vọng của bot (không lưu trùng, không tạm dừng bot), còn các giá trị khác là bố trả lời tay và tạm dừng bot 12 giờ. Nếu nhắn riêng hay tin gửi qua API ra giá trị khác `'api'`, thêm giá trị đó vào nhánh tin vọng của bot trong `ingest.ts`. Nếu tin gõ trong Meta Business Suite cũng ra `'api'`, hoặc không đến dưới dạng `message.sent`, báo lại: cách nhận biết bố trả lời tay phải đổi.

@@ -57,17 +57,15 @@ function loadEnvFile(file) {
 }
 
 // Cập nhật hoặc thêm đúng một dòng KEY=VALUE, giữ nguyên các dòng khác.
-function setEnvLine(file, key, value) {
+export function setEnvLine(file, key, value) {
   const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
   const lines = text === '' ? [] : text.split(/\r?\n/);
-  const re = new RegExp(`^\\s*${key}\\s*=`);
+  if (lines.length && lines[lines.length - 1] === '') lines.pop();
+  const re = new RegExp(`^\\s*(export\\s+)?${key}\\s*=`);
   const at = lines.findIndex((l) => re.test(l));
   if (at >= 0) lines[at] = `${key}=${value}`;
-  else {
-    if (lines.length && lines[lines.length - 1] === '') lines.pop();
-    lines.push(`${key}=${value}`);
-  }
+  else lines.push(`${key}=${value}`);
   writeFileSync(file, lines.join(eol) + eol);
 }
 
@@ -154,26 +152,48 @@ function cmdListen(portArg) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) fail('Cổng không hợp lệ. Ví dụ: --listen 3297');
   const secret = process.env.ZERNIO_WEBHOOK_SECRET;
   if (!secret) fail('Thiếu ZERNIO_WEBHOOK_SECRET. Chạy --webhook <url> trước để tạo webhook và lưu khóa ký.');
+  const MAX_BODY = 1_000_000;
   const server = createServer((req, res) => {
     const chunks = [];
-    req.on('data', (c) => chunks.push(c));
+    let size = 0;
+    let tooBig = false;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > MAX_BODY) {
+        if (!tooBig) {
+          tooBig = true;
+          res.statusCode = 413;
+          res.end('too large');
+          req.destroy();
+        }
+        return;
+      }
+      chunks.push(c);
+    });
     req.on('end', () => {
-      const rawBody = Buffer.concat(chunks).toString('utf8');
-      const ok = verifySignature({
-        id: req.headers['webhook-id'],
-        timestamp: req.headers['webhook-timestamp'],
-        signature: req.headers['webhook-signature'],
-        rawBody,
-        secret,
-      });
-      const body = parseJson(rawBody);
-      const type = body?.type ?? 'khong-ro';
-      const file = nextRawName(type);
-      writeFileSync(file, rawBody);
-      const extra = type === 'message.sent' ? ` · sentVia: ${body?.data?.object?.sentVia ?? '(không có)'}` : '';
-      console.log(`${new Date().toISOString()} · ${type} · chữ ký: ${ok ? 'ĐÚNG' : 'SAI'}${extra} · ${path.basename(file)}`);
-      res.statusCode = ok ? 200 : 401;
-      res.end(ok ? 'ok' : 'invalid signature');
+      if (tooBig) return;
+      try {
+        const rawBody = Buffer.concat(chunks).toString('utf8');
+        const ok = verifySignature({
+          id: req.headers['webhook-id'],
+          timestamp: req.headers['webhook-timestamp'],
+          signature: req.headers['webhook-signature'],
+          rawBody,
+          secret,
+        });
+        const body = parseJson(rawBody);
+        const type = String(body?.type ?? 'khong-ro').slice(0, 60);
+        const file = nextRawName(ok ? type : 'invalid');
+        writeFileSync(file, rawBody);
+        const extra = ok && type === 'message.sent' ? ` · sentVia: ${body?.data?.object?.sentVia ?? '(không có)'}` : '';
+        console.log(`${new Date().toISOString()} · ${ok ? type : '(chữ ký sai)'} · chữ ký: ${ok ? 'ĐÚNG' : 'SAI'}${extra} · ${path.basename(file)}`);
+        res.statusCode = ok ? 200 : 401;
+        res.end(ok ? 'ok' : 'invalid signature');
+      } catch (e) {
+        console.log(`Lỗi xử lý sự kiện: ${e?.name ?? 'Error'}`);
+        res.statusCode = 500;
+        res.end('error');
+      }
     });
   });
   server.listen(port, () => console.log(`Đang nghe cổng ${port}. Ctrl+C để dừng. Sự kiện ghi vào ${RAW_DIR}`));
