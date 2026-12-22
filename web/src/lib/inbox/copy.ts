@@ -1,3 +1,5 @@
+import type { Channel } from './types'
+
 export const disclosure = (brand: string) => `Dạ, em là trợ lý tự động của ${brand || 'cửa hàng'}.`
 export const HANDOFF_TEXT = 'Dạ, em đã chuyển câu hỏi cho nhân viên cửa hàng. Anh/chị chờ một chút, cửa hàng sẽ trả lời sớm ạ.'
 export const WEB_HANDOFF_TEXT = 'Dạ, câu này anh/chị nhắn Zalo cửa hàng giúp em nhé. Em đã chép sẵn câu hỏi, anh/chị chỉ cần dán vào.'
@@ -6,6 +8,13 @@ export const WEB_LIMIT_TEXT = 'Trợ lý tự động đang quá tải. Anh/ch�
 export const WEB_OFF_TEXT = 'Trợ lý tự động đang tạm tắt. Anh/chị nhắn Zalo cửa hàng giúp em nhé.'
 export const WEB_WELCOME = 'Dạ, em là trợ lý tự động của cửa hàng. Anh/chị cần tìm linh kiện gì ạ?'
 export const AWAY_MESSAGE = 'Cửa hàng đã nhận tin nhắn. Từ 0 giờ đến 5 giờ sáng cửa hàng nghỉ, sáng mai cửa hàng trả lời anh/chị ạ.'
+
+/** Tên kênh hiện cho người: trong tin báo bố và trên màn Hộp thư. */
+export const CHANNEL_LABEL: Record<Channel, string> = {
+	messenger: 'Messenger',
+	comment: 'Bình luận',
+	web: 'Chat web',
+}
 
 const REASON_LABEL = new Map<string, string>([
 	['khong_co_chu', 'khách gửi ảnh hoặc sticker'],

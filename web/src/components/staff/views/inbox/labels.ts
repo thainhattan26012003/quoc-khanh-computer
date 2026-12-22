@@ -1,14 +1,10 @@
 import type { Tone } from '@/components/staff/ui/StatusBadge'
-import type { Channel, ConvStatus, Sender } from '@/lib/inbox/types'
+import type { ConvStatus, Sender } from '@/lib/inbox/types'
 
 // Chữ của màn Hộp thư, dùng chung cho danh sách (server) và luồng tin (client). Để ở file thường: hằng export từ file
 // 'use client' chỉ là tham chiếu khi server import, không đọc được giá trị.
 
-export const CHANNEL_LABEL: Record<Channel, string> = {
-  messenger: 'Messenger',
-  comment: 'Bình luận',
-  web: 'Chat web',
-}
+export { CHANNEL_LABEL } from '@/lib/inbox/copy'
 
 export const STATUS_BADGE: Record<ConvStatus, { tone: Tone; label: string }> = {
   waiting: { tone: 'warn', label: 'Chờ người' },

@@ -5,10 +5,10 @@ import type { Payload } from 'payload'
 import { sendZaloBot } from '@/lib/notify/zaloBot'
 import type { Conversation, InboxMessage } from '@/payload-types'
 
-import { disclosure, HANDOFF_TEXT, notifyText, reasonLabel } from '../copy'
+import { CHANNEL_LABEL, disclosure, HANDOFF_TEXT, notifyText, reasonLabel } from '../copy'
 import { getSocialApi, SocialApiError, type SocialApi } from '../social'
 import { addMessage, claimBotLock, lastDeliveredMessage, recentMessages, releaseBotLock, SENDING } from '../store'
-import { isQuietHours, MESSENGER_WINDOW_MS } from '../time'
+import { isQuietHours, MESSENGER_WINDOW_MS, PRIVATE_REPLY_WINDOW_MS } from '../time'
 
 import { botModel, createMessageFn } from './client'
 import { searchProductsForBot } from './products'
@@ -42,7 +42,7 @@ type Ctx = { payload: Payload; id: number; deps: RunDeps; shop: () => Promise<Sh
 type PassOutcome = RunOutcome | 'stale'
 
 /**
- * Bot trả lời một hội thoại Messenger: kiểm công tắc, tạm dừng, giờ nghỉ, giữ khóa, soạn, đọc lại hội thoại rồi mới gửi.
+ * Bot trả lời một hội thoại Messenger hay một chuỗi bình luận: kiểm công tắc, tạm dừng, giờ nghỉ, giữ khóa, soạn, đọc lại hội thoại rồi mới gửi.
  * Tin khách tới trong lúc lượt đầu giữ khóa (các lần gọi khác đã nhận 'busy') thì chạy thêm đúng một lượt.
  */
 export async function runBot(payload: Payload, conversationId: number, deps: RunDeps): Promise<RunOutcome> {
@@ -65,8 +65,8 @@ async function pass(ctx: Ctx, canRerun: boolean): Promise<{ outcome: PassOutcome
   const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0, overrideAccess: true })
   if (settings.botEnabled === false) return stop('disabled')
   const conv = await findConversation(payload, id)
-  // Bình luận thêm ở Task 10; chat trên web không đi qua hàm này.
-  if (!conv || conv.channel !== 'messenger') return stop('skipped')
+  // Chat trên web không đi qua hàm này.
+  if (!conv || (conv.channel !== 'messenger' && conv.channel !== 'comment')) return stop('skipped')
   const now = deps.now()
   if (isPaused(conv, now)) return stop('paused')
   if (isQuietHours(now)) return stop('quiet')
@@ -98,14 +98,21 @@ async function answer(ctx: Ctx, conv: Conversation, now: Date, canRerun: boolean
   const seenUpTo = history.reduce((max, m) => Math.max(max, m.id), 0)
   const done = (outcome: PassOutcome) => ({ outcome, seenUpTo })
 
+  const comment = conv.channel === 'comment'
+
   // Tin gửi lỗi chưa tới khách: không tính là đã trả lời, lần chạy sau trả lời lại đúng tin khách đó.
   const last = lastDeliveredMessage(history)
-  if (!last || last.sender !== 'customer' || !inWindow(conv.lastInboundAt, now)) return done('nothing_new')
+  if (!last || last.sender !== 'customer') return done('nothing_new')
+  // Bình luận không có cửa sổ 24 giờ. Mỗi người chỉ được bot trả lời một lần trong một chuỗi, để bot không cãi qua lại.
+  if (!comment && !inWindow(conv.lastInboundAt, now)) return done('nothing_new')
+  if (comment && (await botAnswered(payload, id, last.authorId))) return done('skipped')
 
   const shop = await ctx.shop()
   const decision: BotDecision | null = last.text?.trim()
-    ? await draft(ctx, { channel: 'messenger', turns: toTurns(history), shop })
-    : { kind: 'handoff', reason: 'khong_co_chu' }
+    ? await draft(ctx, { channel: conv.channel, turns: toTurns(history), shop, ...(comment ? { post: { content: conv.post?.content ?? null } } : {}) })
+    : comment
+      ? { kind: 'skip' }
+      : { kind: 'handoff', reason: 'khong_co_chu' }
 
   // Bố trả lời (trong Hộp thư hay app Meta) hoặc nhận hội thoại trong lúc bot soạn: bỏ câu đã soạn, không gửi gì.
   const fresh = await findConversation(payload, id)
@@ -119,13 +126,62 @@ async function answer(ctx: Ctx, conv: Conversation, now: Date, canRerun: boolean
     await handOff(ctx, fresh, last, 'loi_bot', shop)
     return done('failed')
   }
+  const act = comment ? actOnComment : actOnMessage
+  return done(await act(ctx, fresh, last, decision, sendAt, shop, staleAfter))
+}
+
+type Act = (
+  ctx: Ctx,
+  conv: Conversation,
+  last: InboxMessage,
+  decision: BotDecision,
+  now: Date,
+  shop: ShopInfo,
+  staleAfter: number | null,
+) => Promise<PassOutcome>
+
+/** Messenger: câu đầu trong 24 giờ có câu giới thiệu. Chuyển người thì vẫn gửi `HANDOFF_TEXT` cho khách. */
+const actOnMessage: Act = async (ctx, conv, last, decision, now, shop, staleAfter) => {
   // Messenger không có private_reply hay skip (toolsFor): nếu model trả về thì vẫn chuyển người, không bỏ rơi tin khách.
   const body = decision.kind === 'reply' ? decision.text : HANDOFF_TEXT
-  const sent = await deliver(ctx, fresh, last, body, sendAt, shop, staleAfter)
-  if (sent !== true) return done(sent)
-  if (decision.kind === 'reply') return done('replied')
-  await handOff(ctx, fresh, last, decision.kind === 'handoff' ? decision.reason : 'khac', shop)
-  return done('handed_off')
+  const text = (await introducedRecently(ctx.payload, conv.id, now)) ? body : `${disclosure(shop.brandName)}\n${body}`
+  const sent = await deliver(ctx, conv, last, 'message', text, now, shop, staleAfter)
+  if (sent !== true) return sent
+  if (decision.kind === 'reply') return 'replied'
+  await handOff(ctx, conv, last, decision.kind === 'handoff' ? decision.reason : 'khac', shop)
+  return 'handed_off'
+}
+
+/**
+ * Bình luận: trả lời công khai bình luận khách cuối, không có câu giới thiệu. `private_reply` nhắn riêng thêm (có câu giới thiệu)
+ * khi hội thoại chưa nhắn riêng lần nào và bình luận chưa quá 7 ngày. Khiếu nại thì không trả lời công khai, chuyển người.
+ * `skip` thì đóng hội thoại.
+ */
+const actOnComment: Act = async (ctx, conv, last, decision, now, shop, staleAfter) => {
+  const { payload } = ctx
+  if (decision.kind === 'handoff' || decision.kind === 'skip') {
+    // Không gửi gì nên không qua deliver: tự bỏ quyết định khi khách bình luận thêm trong lúc soạn, để lượt chạy lại xét cả cụm.
+    if (staleAfter !== null && (await latestUnseenCustomerMessage(payload, conv.id, staleAfter))) return 'stale'
+    if (decision.kind === 'handoff') {
+      await handOff(ctx, conv, last, decision.reason, shop)
+      return 'handed_off'
+    }
+    await payload.update({ collection: 'conversations', id: conv.id, overrideAccess: true, data: { status: 'done' } })
+    return 'skipped'
+  }
+
+  // Bỏ khoảng trắng thừa như câu `reply` (generateReply đã cắt): bình luận vọng về được nhận ra bằng đúng chữ đã lưu.
+  const publicText = decision.kind === 'reply' ? decision.text : decision.publicText.trim()
+  const sent = await deliver(ctx, conv, last, 'comment', publicText, now, shop, staleAfter)
+  if (sent !== true) return sent
+  if (decision.kind === 'reply' || conv.privateReplySent || now.getTime() - new Date(last.sentAt).getTime() >= PRIVATE_REPLY_WINDOW_MS) {
+    return 'replied'
+  }
+  // Đã trả lời công khai: không còn bỏ câu vì tin mới (staleAfter null).
+  const privately = await deliver(ctx, conv, last, 'private', `${disclosure(shop.brandName)}\n${decision.privateText}`, now, shop, null)
+  if (privately !== true) return privately
+  await payload.update({ collection: 'conversations', id: conv.id, overrideAccess: true, data: { privateReplySent: true } })
+  return 'replied'
 }
 
 /** Gọi bot soạn câu trả lời. Bot ném lỗi thì trả null để bên gọi chuyển người. */
@@ -138,24 +194,30 @@ async function draft(ctx: Ctx, input: Parameters<RunDeps['reply']>[0]): Promise<
   }
 }
 
+/** Đường gửi của một tin bot: tin Messenger, trả lời công khai bình luận khách, hay nhắn riêng người bình luận. */
+type Via = 'message' | 'comment' | 'private'
+
 /**
- * Gửi một tin bot, thêm câu giới thiệu nếu 24 giờ qua khách chưa nhận tin bot nào.
+ * Gửi một tin bot với đúng chữ `text`.
  * Lưu tin trước rồi mới gửi, để thứ tự lưu khớp với những gì bot đã đọc: tin khách lưu sau tin này là tin bot chưa thấy,
  * nên vẫn tính là chưa trả lời. `staleAfter` khác null: có tin khách lưu sau lần đọc lịch sử thì bỏ tin, trả 'stale'.
- * Lỗi gửi thì xử lý theo loại lỗi.
+ * Lỗi gửi thì xử lý theo loại lỗi. Trả `true` khi tin đã tới khách, hoặc khi nhắn riêng mà Facebook báo bình luận đã được
+ * nhắn riêng (khách đã có tin riêng, không còn gì để gửi hay báo).
  */
 async function deliver(
   ctx: Ctx,
   conv: Conversation,
   last: InboxMessage,
-  body: string,
+  via: Via,
+  text: string,
   now: Date,
   shop: ShopInfo,
   staleAfter: number | null,
 ): Promise<true | 'failed' | 'stale'> {
   const { payload, deps } = ctx
-  const text = (await introducedRecently(payload, conv.id, now)) ? body : `${disclosure(shop.brandName)}\n${body}`
-  const row = await addMessage(payload, { conversation: conv.id, sender: 'bot', text, sentAt: now, error: SENDING })
+  // Tin bot dưới bình luận ghi người và bình luận nó trả lời: luật mỗi người một lần đọc `authorId` này.
+  const thread = via === 'message' ? {} : { authorId: last.authorId ?? null, replyToExternalId: last.externalId ?? null }
+  const row = await addMessage(payload, { conversation: conv.id, sender: 'bot', text, sentAt: now, error: SENDING, ...thread })
   if (row === 'duplicate') throw new Error('Tin bot không có externalId nên không thể trùng')
   const setRow = (data: { externalId?: string; error: string | null }) =>
     payload.update({ collection: 'inbox-messages', id: row.id, overrideAccess: true, data })
@@ -168,14 +230,18 @@ async function deliver(
   }
   let externalId: string
   try {
-    externalId = (await deps.social.sendMessage({ conversationExternalId: conv.externalId, text, idempotencyKey: botSendKey(last.id, text) }))
-      .messageExternalId
+    externalId = await send(deps.social, conv, last, via, text)
   } catch (err) {
     if (!(err instanceof SocialApiError)) {
       await dropRow()
       throw err
     }
-    payload.logger.warn({ conversation: conv.id, kind: err.kind, status: err.status }, 'hộp thư: gửi tin bot lỗi')
+    payload.logger.warn({ conversation: conv.id, via, kind: err.kind, status: err.status }, 'hộp thư: gửi tin bot lỗi')
+    if (via === 'private' && err.kind === 'private_reply_used') {
+      // Bình luận đã được nhắn riêng (thường là bố nhắn trong app Meta): Facebook chỉ cho một tin, khách đã có tin đó.
+      await dropRow()
+      return true
+    }
     if (err.kind === 'temporary') {
       // Giữ trạng thái bot để lần chạy sau (tin mới hoặc cron 5 giờ) gửi lại, nhưng vẫn báo bố để khách không bị bỏ quên.
       await setRow({ error: err.message })
@@ -190,12 +256,25 @@ async function deliver(
   return true
 }
 
+/** Gọi Zernio theo đường gửi, trả mã bên ngoài của tin vừa gửi. Trả lời và nhắn riêng đều nhắm vào bình luận khách cuối. */
+async function send(social: SocialApi, conv: Conversation, last: InboxMessage, via: Via, text: string): Promise<string> {
+  if (via === 'message') {
+    const r = await social.sendMessage({ conversationExternalId: conv.externalId, text, idempotencyKey: botSendKey('bot', last.id, text) })
+    return r.messageExternalId
+  }
+  const commentId = last.externalId
+  if (!commentId) throw new Error('Bình luận của khách không có externalId')
+  if (via === 'comment') return (await social.replyToComment({ commentId, text, idempotencyKey: botSendKey('bot', last.id, text) })).commentId
+  return (await social.privateReply({ commentId, text, idempotencyKey: botSendKey('botp', last.id, text) })).messageExternalId
+}
+
 /**
  * Khóa chống gửi trùng: cùng tin khách và cùng chữ thì Zernio bỏ lần gửi lại. Có băm chữ vì Zernio trả 422
  * `idempotency_key_reused` khi cùng khóa mà khác nội dung (lần chạy lại sau lỗi tạm thời soạn ra câu khác).
+ * Nhắn riêng dùng tiền tố riêng (`botp`) vì là endpoint khác với trả lời công khai của cùng bình luận.
  */
-const botSendKey = (customerMessageId: number, text: string) =>
-  `bot:${customerMessageId}:${createHash('sha256').update(text).digest('hex').slice(0, 12)}`
+const botSendKey = (prefix: 'bot' | 'botp', customerMessageId: number, text: string) =>
+  `${prefix}:${customerMessageId}:${createHash('sha256').update(text).digest('hex').slice(0, 12)}`
 
 /** Chuyển hội thoại cho người (lưu mã lý do gốc) và báo bố. */
 async function handOff(ctx: Ctx, conv: Conversation, last: InboxMessage, reason: string, shop: ShopInfo): Promise<void> {
@@ -207,7 +286,7 @@ async function handOff(ctx: Ctx, conv: Conversation, last: InboxMessage, reason:
 async function notifyOwner(ctx: Ctx, conv: Conversation, last: InboxMessage, reason: string, shop: ShopInfo): Promise<void> {
   const { payload, deps } = ctx
   const text = notifyText({
-    channelLabel: 'Messenger',
+    channelLabel: CHANNEL_LABEL[conv.channel],
     name: conv.customerName ?? null,
     text: last.text?.trim() || (last.hasAttachment ? '(ảnh hoặc tệp đính kèm)' : '(không có chữ)'),
     reason: reasonLabel(reason),
@@ -242,6 +321,20 @@ async function introducedRecently(payload: Payload, conversation: number, now: D
       error: { exists: false },
       sentAt: { greater_than: new Date(now.getTime() - INTRO_MS).toISOString() },
     },
+    limit: 1,
+    pagination: false,
+    depth: 0,
+  })
+  return res.docs.length > 0
+}
+
+/** Bot đã trả lời người viết `authorId` trong chuỗi bình luận này. Tin gửi lỗi hay còn đang gửi chưa tới khách nên không tính. */
+async function botAnswered(payload: Payload, conversation: number, authorId: string | null | undefined): Promise<boolean> {
+  if (!authorId) return false
+  const res = await payload.find({
+    collection: 'inbox-messages',
+    overrideAccess: true,
+    where: { conversation: { equals: conversation }, sender: { equals: 'bot' }, authorId: { equals: authorId }, error: { exists: false } },
     limit: 1,
     pagination: false,
     depth: 0,

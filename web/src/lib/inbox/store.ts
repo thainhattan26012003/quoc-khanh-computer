@@ -10,6 +10,10 @@ const findByKey = async (payload: Payload, key: string): Promise<Conversation | 
   (await payload.find({ collection: 'conversations', overrideAccess: true, where: { key: { equals: key } }, limit: 1, depth: 0 }))
     .docs[0]
 
+/** Hội thoại của một kênh theo mã bên ngoài, không tạo mới. */
+export const findConversationByExternalId = (payload: Payload, channel: Channel, externalId: string) =>
+  findByKey(payload, convKey(channel, externalId))
+
 /** Tìm hội thoại theo key, chưa có thì tạo với trạng thái bot. Tạo lỗi (chạy đua) thì tìm lại một lần. */
 export async function findOrCreateConversation(
   payload: Payload,
@@ -122,6 +126,40 @@ export const SENDING = 'đang gửi'
 
 export function isSending(m: Pick<InboxMessage, 'error'>): boolean {
   return m.error === SENDING
+}
+
+/**
+ * Bình luận của chính trang vọng về: tìm tin `bot` hay `staff_inbox` trong hội thoại, cùng chữ, lưu từ `since` (giờ của tin,
+ * cùng đồng hồ với bên gửi), chưa có `externalId`, rồi gắn mã của bình luận vào tin đó. Trả true khi gắn được.
+ * Tin còn đang gửi (`SENDING`) chỉ được gắn mã: bên gửi tự xóa dấu đang gửi khi Zernio trả lời, và gắn lại cùng mã không lỗi.
+ * Tin gửi lỗi thì xóa luôn lỗi: bình luận vọng về là bằng chứng tin đã lên Facebook, không được tính là chưa trả lời để gửi lại.
+ */
+export async function attachEcho(payload: Payload, conversation: number, text: string, externalId: string, since: Date): Promise<boolean> {
+  const row = (
+    await payload.find({
+      collection: 'inbox-messages',
+      overrideAccess: true,
+      where: {
+        conversation: { equals: conversation },
+        sender: { in: ['bot', 'staff_inbox'] },
+        text: { equals: text },
+        externalId: { exists: false },
+        sentAt: { greater_than_equal: since.toISOString() },
+      },
+      sort: '-id',
+      limit: 1,
+      pagination: false,
+      depth: 0,
+    })
+  ).docs[0]
+  if (!row) return false
+  await payload.update({
+    collection: 'inbox-messages',
+    id: row.id,
+    overrideAccess: true,
+    data: isSending(row) ? { externalId } : { externalId, error: null },
+  })
+  return true
 }
 
 /** Tin cuối của danh sách theo thứ tự lưu (`recentMessages(..., 'arrival')`), bỏ qua tin gửi lỗi vì tin đó chưa tới khách. */
