@@ -295,7 +295,7 @@ describe('chạy bot cho một hội thoại', () => {
     expect(await botMsgs(id)).toHaveLength(1)
   })
 
-  it('tin khách tới sau khi bot gửi thì chạy lại, chỉ một lần', async () => {
+  it('tin khách tới sau khi bot gửi thì chạy lại, chỉ một lần, còn tin thì báo bố', async () => {
     const { id, externalId } = await newConversation()
     const f = fakes()
     let n = 0
@@ -310,6 +310,12 @@ describe('chạy bot cho một hội thoại', () => {
     expect(f.reply.mock.calls[1][0].turns.at(-1)).toEqual({ role: 'customer', text: 'Hỏi thêm 1' })
     expect(f.sendMessage.mock.calls[1][0].text).toBe('Còn hàng ạ')
     expect(f.sendMessage.mock.calls[1][0].idempotencyKey).not.toBe(f.sendMessage.mock.calls[0][0].idempotencyKey)
+    // Tin tới trong lần gửi cuối: không còn lượt chạy lại, webhook của tin đó đã nhận 'busy', nên báo bố.
+    expect(f.notify).toHaveBeenCalledTimes(1)
+    expect(f.notify.mock.calls[0][0]).toContain('Lý do: khách nhắn thêm khi bot đang trả lời.')
+    expect(f.notify.mock.calls[0][0]).toContain('Tin: "Hỏi thêm 2"')
+    expect(f.notify.mock.calls[0][0]).toContain(`/admin/hop-thu?id=${id}`)
+    expect((await conv(id)).status).toBe('bot')
   })
 
   it('tin khách tới lúc bot đang gửi, giờ gửi sớm hơn câu bot, vẫn được trả lời ở lượt chạy lại', async () => {
@@ -326,6 +332,7 @@ describe('chạy bot cho một hội thoại', () => {
     expect(f.sendMessage).toHaveBeenCalledTimes(2)
     expect(await botMsgs(id)).toHaveLength(2)
     expect(isUnanswered(await recentMessages(payload, id, 30, 'arrival'))).toBe(false)
+    expect(f.notify).not.toHaveBeenCalled()
   })
 
   it('không có tin khách mới hoặc quá 24 giờ thì không làm gì', async () => {

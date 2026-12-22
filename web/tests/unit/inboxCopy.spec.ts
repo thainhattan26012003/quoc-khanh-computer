@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { notifyText, reasonLabel } from '@/lib/inbox/copy'
-import { isUnanswered, lastDeliveredMessage } from '@/lib/inbox/store'
+import { isSending, isUnanswered, lastDeliveredMessage, SENDING } from '@/lib/inbox/store'
 
 describe('lý do chuyển người', () => {
   it('reasonLabel đổi mã sang chữ, giữ nguyên lý do tự do', () => {
     expect(reasonLabel('khong_co_chu')).toBe('khách gửi ảnh hoặc sticker')
     expect(reasonLabel('outside_window')).toBe('quá thời gian Meta cho phép trả lời')
+    expect(reasonLabel('khach_nhan_them')).toBe('khách nhắn thêm khi bot đang trả lời')
     expect(reasonLabel('Khách khiếu nại bảo hành')).toBe('Khách khiếu nại bảo hành')
     expect(reasonLabel('constructor')).toBe('constructor')
   })
@@ -28,5 +29,13 @@ describe('tin khách chưa được trả lời', () => {
     expect(isUnanswered([m('bot', 'lỗi')])).toBe(false)
     expect(isUnanswered([])).toBe(false)
     expect(lastDeliveredMessage([m('customer'), m('bot', '')])).toEqual(m('bot', ''))
+  })
+
+  it('tin đang gửi chưa tính là đã tới khách', () => {
+    expect(SENDING).toBe('đang gửi')
+    expect(isSending(m('bot', SENDING))).toBe(true)
+    expect(isSending(m('bot', 'Zernio send: HTTP 503'))).toBe(false)
+    expect(isSending(m('bot'))).toBe(false)
+    expect(isUnanswered([m('customer'), m('bot', SENDING)])).toBe(true)
   })
 })

@@ -95,14 +95,14 @@ export async function addMessage(
 }
 
 /**
- * `limit` tin gần nhất, cũ trước, mới sau. `'sentAt'` (mặc định) theo giờ gửi, để hiện cho người xem.
+ * `limit` tin gần nhất, cũ trước, mới sau. `'sentAt'` theo giờ gửi, để hiện cho người xem.
  * `'arrival'` theo thứ tự lưu (id), cho logic của bot: giờ gửi của tin khách là giờ Meta, có thể sớm hơn tin bot đã lưu trước nó.
  */
 export async function recentMessages(
   payload: Payload,
   conversation: number,
   limit: number,
-  order: 'sentAt' | 'arrival' = 'sentAt',
+  order: 'sentAt' | 'arrival',
 ): Promise<InboxMessage[]> {
   const res = await payload.find({
     collection: 'inbox-messages',
@@ -116,6 +116,13 @@ export async function recentMessages(
 }
 
 type Counted = Pick<InboxMessage, 'sender' | 'error'>
+
+/** Giá trị `error` của tin bot đã lưu nhưng chưa có xác nhận gửi: tính như chưa tới khách (chết giữa chừng thì lần sau gửi lại). */
+export const SENDING = 'đang gửi'
+
+export function isSending(m: Pick<InboxMessage, 'error'>): boolean {
+  return m.error === SENDING
+}
 
 /** Tin cuối của danh sách theo thứ tự lưu (`recentMessages(..., 'arrival')`), bỏ qua tin gửi lỗi vì tin đó chưa tới khách. */
 export function lastDeliveredMessage<T extends Counted>(messages: readonly T[]): T | undefined {

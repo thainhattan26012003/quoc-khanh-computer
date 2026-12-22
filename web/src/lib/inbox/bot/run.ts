@@ -7,7 +7,7 @@ import type { Conversation, InboxMessage } from '@/payload-types'
 
 import { disclosure, HANDOFF_TEXT, notifyText, reasonLabel } from '../copy'
 import { getSocialApi, SocialApiError, type SocialApi } from '../social'
-import { addMessage, claimBotLock, lastDeliveredMessage, recentMessages, releaseBotLock } from '../store'
+import { addMessage, claimBotLock, lastDeliveredMessage, recentMessages, releaseBotLock, SENDING } from '../store'
 import { isQuietHours, MESSENGER_WINDOW_MS } from '../time'
 
 import { botModel, createMessageFn } from './client'
@@ -25,8 +25,6 @@ export type RunDeps = {
 
 const LOCK_SECONDS = 60
 const HISTORY = 30
-// Tin bot đã lưu nhưng chưa có xác nhận gửi: tính như tin gửi lỗi cho tới khi Zernio trả về (chết giữa chừng thì lần sau gửi lại).
-const SENDING = 'đang gửi'
 // Câu giới thiệu "trợ lý tự động" nhắc lại khi khách chưa nhận tin bot nào trong 24 giờ.
 const INTRO_MS = 24 * 3600_000
 
@@ -80,8 +78,17 @@ async function pass(ctx: Ctx, canRerun: boolean): Promise<{ outcome: PassOutcome
   } finally {
     await releaseBotLock(payload, id)
   }
-  const rerun = canRerun && (result.outcome === 'stale' || (await hasUnseenCustomerMessage(payload, id, result.seenUpTo)))
-  return { outcome: result.outcome, rerun }
+  if (canRerun) {
+    const rerun = result.outcome === 'stale' || !!(await latestUnseenCustomerMessage(payload, id, result.seenUpTo))
+    return { outcome: result.outcome, rerun }
+  }
+  // Lượt cuối đã trả lời mà khách vẫn nhắn thêm (webhook của tin đó đã nhận 'busy', không còn lượt chạy lại): báo bố.
+  // Chuyển người thì bố đã được báo cho hội thoại này rồi.
+  if (result.outcome === 'replied') {
+    const extra = await latestUnseenCustomerMessage(payload, id, result.seenUpTo)
+    if (extra) await notifyOwner(ctx, conv, extra, 'khach_nhan_them', await ctx.shop())
+  }
+  return { outcome: result.outcome, rerun: false }
 }
 
 async function answer(ctx: Ctx, conv: Conversation, now: Date, canRerun: boolean): Promise<{ outcome: PassOutcome; seenUpTo: number }> {
@@ -108,7 +115,7 @@ async function answer(ctx: Ctx, conv: Conversation, now: Date, canRerun: boolean
   const staleAfter = canRerun ? seenUpTo : null
 
   if (!decision) {
-    if (staleAfter !== null && (await hasUnseenCustomerMessage(payload, id, staleAfter))) return done('stale')
+    if (staleAfter !== null && (await latestUnseenCustomerMessage(payload, id, staleAfter))) return done('stale')
     await handOff(ctx, fresh, last, 'loi_bot', shop)
     return done('failed')
   }
@@ -155,7 +162,7 @@ async function deliver(
   const dropRow = () => payload.delete({ collection: 'inbox-messages', id: row.id, overrideAccess: true })
 
   // Khách nhắn thêm trong lúc soạn: bỏ câu đã soạn, lượt chạy lại (chỉ một) trả lời một lần cho cả cụm.
-  if (staleAfter !== null && (await hasUnseenCustomerMessage(payload, conv.id, staleAfter))) {
+  if (staleAfter !== null && (await latestUnseenCustomerMessage(payload, conv.id, staleAfter))) {
     await dropRow()
     return 'stale'
   }
@@ -242,15 +249,16 @@ async function introducedRecently(payload: Payload, conversation: number, now: D
   return res.docs.length > 0
 }
 
-/** Có tin khách được lưu sau lần đọc lịch sử (id lớn hơn mọi tin đã đọc, kể cả tin lưu sau tin bot vừa gửi). */
-async function hasUnseenCustomerMessage(payload: Payload, conversation: number, seenUpTo: number): Promise<boolean> {
+/** Tin khách mới nhất được lưu sau lần đọc lịch sử (id lớn hơn mọi tin đã đọc, kể cả tin lưu sau tin bot vừa gửi). */
+async function latestUnseenCustomerMessage(payload: Payload, conversation: number, seenUpTo: number): Promise<InboxMessage | undefined> {
   const res = await payload.find({
     collection: 'inbox-messages',
     overrideAccess: true,
     where: { conversation: { equals: conversation }, sender: { equals: 'customer' }, id: { greater_than: seenUpTo } },
+    sort: '-id',
     limit: 1,
     pagination: false,
     depth: 0,
   })
-  return res.docs.length > 0
+  return res.docs[0]
 }
