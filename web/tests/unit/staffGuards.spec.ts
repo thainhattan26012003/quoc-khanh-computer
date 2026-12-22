@@ -23,6 +23,7 @@ const EXPECTED_VIEWS: Record<string, string> = {
   'Reports.tsx': 'Reports',
   'Excel.tsx': 'Excel',
   'QuickOrderView.tsx': 'QuickOrderView',
+  'Inbox.tsx': 'Inbox',
 }
 
 /** Bỏ chú thích để tìm câu lệnh đầu tiên của thân hàm. */
@@ -52,7 +53,7 @@ describe('view quản trị gọi staffCtx trước mọi việc khác', () => {
     .map((e) => e.name)
     .sort()
 
-  it('đúng 8 file view ở cấp trên của thư mục views', () => {
+  it('đúng 9 file view ở cấp trên của thư mục views', () => {
     expect(files).toEqual(Object.keys(EXPECTED_VIEWS).sort())
   })
 

@@ -38,6 +38,7 @@ const STAFF_URLS = [
   '/admin/bao-cao',
   '/admin/excel',
   '/admin/tao-don',
+  '/admin/hop-thu',
 ]
 
 test('chưa đăng nhập mở màn hình quản trị thì về trang đăng nhập', async ({ page }) => {
@@ -54,6 +55,7 @@ const NAV_GROUPS = ['Bán hàng', 'Kho', 'Báo cáo', 'Hàng hóa', 'Nội dung'
 const NAV_ITEMS = [
   'Tổng quan',
   'Đơn hàng',
+  'Hộp thư',
   'Tạo đơn nhanh',
   'Yêu cầu tư vấn',
   'Phiếu kho',
@@ -153,6 +155,7 @@ const STAFF_SCREENS: [string, string][] = [
   ['/admin/bao-cao', 'Báo cáo'],
   ['/admin/excel', 'Nhập / xuất Excel'],
   ['/admin/tao-don', 'Tạo đơn nhanh'],
+  ['/admin/hop-thu', 'Hộp thư'],
 ]
 
 test('đã đăng nhập: mỗi URL mục 3 mở đúng màn hình, đường dẫn lạ là không tìm thấy', async ({

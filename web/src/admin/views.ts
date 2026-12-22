@@ -8,7 +8,7 @@ const V = '/components/staff/views'
  * `/kho/phieu` chỉ là danh sách còn `/kho/phieu/:id` nhận cả `moi` lẫn số.
  * `dashboard` không có `path`: Payload dựng nó ở `/admin` và bọc sẵn DefaultTemplate; các view còn lại tự bọc
  * (StaffView) và tự chặn người chưa đăng nhập (staffCtx).
- * Danh sách cố định từ T3: task sau chỉ thay thân component, không sửa file này.
+ * Danh sách cố định từ T3: task sau chỉ thay thân component, không sửa file này. Ngoại lệ: kế hoạch Hộp thư thêm `inbox`.
  */
 export const staffViews = {
   dashboard: { Component: `${V}/Overview#Overview` },
@@ -53,5 +53,11 @@ export const staffViews = {
     path: '/tao-don',
     exact: true,
     meta: { title: 'Tạo đơn nhanh' },
+  },
+  inbox: {
+    Component: `${V}/Inbox#Inbox`,
+    path: '/hop-thu',
+    exact: true,
+    meta: { title: 'Hộp thư' },
   },
 } satisfies Record<string, AdminViewConfig>

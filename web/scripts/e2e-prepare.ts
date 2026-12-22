@@ -1,7 +1,7 @@
 // Run by Playwright globalSetup: pnpm exec payload run scripts/e2e-prepare.ts
 // DATABASE_URL MUST already point at the TEST database (guarded below). Wipes orders, inquiries, stock-movements,
-// request-logs, products, pages, posts and its own e2e-gallery media, then re-seeds; it never runs against anything but
-// the docker test DB.
+// request-logs, products, pages, posts, conversations, inbox-messages and its own e2e-gallery media, then re-seeds; it
+// never runs against anything but the docker test DB.
 import { getPayload } from 'payload'
 import sharp from 'sharp'
 
@@ -96,6 +96,34 @@ await payload.updateGlobal({
   },
   overrideAccess: true,
   context: { skipRevalidate: true },
+})
+
+// Hộp thư (tests/e2e/inbox.spec.ts). Int specs share this DB and leave conversations behind, and the Zernio mock numbers
+// its message ids from 1 on every run while inbox-messages.externalId is unique: start from no conversation at all (test
+// DB only, guarded above). Then one Messenger conversation waiting for a person, its last customer message right now so
+// the 24-hour reply window is open while the specs run.
+await payload.delete({ collection: 'inbox-messages', where: { id: { exists: true } }, overrideAccess: true })
+await payload.delete({ collection: 'conversations', where: { id: { exists: true } }, overrideAccess: true })
+const inboxAt = new Date().toISOString()
+const inboxConv = await payload.create({
+  collection: 'conversations',
+  overrideAccess: true,
+  data: {
+    key: 'messenger:e2e-conv',
+    channel: 'messenger',
+    externalId: 'e2e-conv',
+    customerId: 'e2e-customer',
+    customerName: 'Khách E2E',
+    status: 'waiting',
+    handoffReason: 'khong_co_cau_tra_loi',
+    lastInboundAt: inboxAt,
+    lastMessageAt: inboxAt,
+  },
+})
+await payload.create({
+  collection: 'inbox-messages',
+  overrideAccess: true,
+  data: { conversation: inboxConv.id, sender: 'customer', text: 'Card RTX 4060 còn hàng không ạ?', externalId: 'e2e-msg-1', sentAt: inboxAt },
 })
 
 // Admin accounts for the e2e specs, one per Playwright worker (tests/e2e/admin.ts explains why: concurrent logins of one

@@ -40,6 +40,7 @@ import { LedgerList as LedgerList_3b7c0c5c0e7e66ede1f5988ea2a5b0e7 } from '../..
 import { Reports as Reports_5581ee9259fefc8362cbd8a3be5ffe01 } from '../../../components/staff/views/Reports'
 import { Excel as Excel_98a7b5a5584fe7f5b1fd30e9be0be875 } from '../../../components/staff/views/Excel'
 import { QuickOrderView as QuickOrderView_dd0c1ddfbc497161772c4f52a896c90e } from '../../../components/staff/views/QuickOrderView'
+import { Inbox as Inbox_54ee4ebea4ad7a2f0fbc29190c3c63ba } from '../../../components/staff/views/Inbox'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -86,5 +87,6 @@ export const importMap = {
   "/components/staff/views/Reports#Reports": Reports_5581ee9259fefc8362cbd8a3be5ffe01,
   "/components/staff/views/Excel#Excel": Excel_98a7b5a5584fe7f5b1fd30e9be0be875,
   "/components/staff/views/QuickOrderView#QuickOrderView": QuickOrderView_dd0c1ddfbc497161772c4f52a896c90e,
+  "/components/staff/views/Inbox#Inbox": Inbox_54ee4ebea4ad7a2f0fbc29190c3c63ba,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

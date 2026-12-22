@@ -5,6 +5,7 @@ import {
   BookOpen,
   ChartBar,
   ChatCircleText,
+  ChatsCircle,
   ClipboardText,
   ClockCounterClockwise,
   File,
@@ -42,6 +43,7 @@ import styles from './StaffNav.module.css'
 const ICONS = {
   house: House,
   receipt: Receipt,
+  inbox: ChatsCircle,
   bolt: Lightning,
   chat: ChatCircleText,
   clipboard: ClipboardText,
@@ -62,7 +64,7 @@ const ICONS = {
   key: Key,
 } satisfies Record<string, Icon>
 
-type BadgeKey = 'newOrders' | 'draftVouchers' | 'stockAlerts'
+type BadgeKey = 'newOrders' | 'inboxWaiting' | 'draftVouchers' | 'stockAlerts'
 
 export type NavItem = {
   key: string
@@ -78,6 +80,7 @@ const BADGES: Record<
   { tone: BadgeTone; count: (t: Todo) => number; suffix: string }
 > = {
   newOrders: { tone: 'info', count: (t) => t.newOrders, suffix: 'đơn mới' },
+  inboxWaiting: { tone: 'warn', count: (t) => t.inboxWaiting, suffix: 'hội thoại chờ' },
   draftVouchers: { tone: 'warn', count: (t) => t.draftVouchers, suffix: 'phiếu nháp' },
   stockAlerts: { tone: 'warn', count: (t) => t.lowStock + t.outOfStock, suffix: 'mã sắp hết hoặc hết hàng' },
 }
