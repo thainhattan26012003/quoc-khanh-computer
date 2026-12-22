@@ -213,8 +213,8 @@ function Messages({ thread }: { thread: InboxThread }) {
           {thread.messages.map((m) => (
             <li key={m.id} className={`${styles.msg} ${m.sender === 'customer' ? styles.in : styles.out}`}>
               <p className={styles.msgMeta}>
-                <span className={styles.sender}>{SENDER_LABEL[m.sender]}</span> ·{' '}
-                <time dateTime={m.sentAt}>{dmyHm(m.sentAt)}</time>
+                <span className={styles.sender}>{SENDER_LABEL[m.sender]}</span>
+                {m.isPrivate ? ' · nhắn riêng' : ''} · <time dateTime={m.sentAt}>{dmyHm(m.sentAt)}</time>
               </p>
               <p className={styles.bubble}>
                 {m.text}
@@ -224,6 +224,8 @@ function Messages({ thread }: { thread: InboxThread }) {
               </p>
               {m.sending ? (
                 <p className={styles.sending}>Đang gửi</p>
+              ) : m.usedElsewhere ? (
+                <p className={styles.sending}>Không gửi: bình luận này đã được nhắn riêng ở nơi khác</p>
               ) : m.error ? (
                 <Notice tone="danger">Gửi lỗi</Notice>
               ) : null}

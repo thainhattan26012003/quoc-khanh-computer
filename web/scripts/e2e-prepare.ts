@@ -126,7 +126,7 @@ await payload.create({
   data: { conversation: inboxConv.id, sender: 'customer', text: 'Card RTX 4060 còn hàng không ạ?', externalId: 'e2e-msg-1', sentAt: inboxAt },
 })
 // Comment thread under a Page post (tests/e2e/inbox.spec.ts): the customer's comment is right now, so the 7-day private
-// reply window is open and `privateReplySent` is false.
+// reply window is open and no private reply has been sent for that comment.
 const commentConv = await payload.create({
   collection: 'conversations',
   overrideAccess: true,

@@ -7,7 +7,18 @@ import type { Conversation, InboxMessage } from '@/payload-types'
 
 import { CHANNEL_LABEL, disclosure, HANDOFF_TEXT, notifyText, reasonLabel } from '../copy'
 import { getSocialApi, SocialApiError, type SocialApi } from '../social'
-import { addMessage, claimBotLock, findMessageByExternalId, lastDeliveredMessage, latestCustomerMessage, recentMessages, releaseBotLock, SENDING } from '../store'
+import {
+  addMessage,
+  claimBotLock,
+  findMessageByExternalId,
+  lastDeliveredMessage,
+  latestCustomerMessage,
+  PRIVATE_USED_ELSEWHERE,
+  privateReplyUsed,
+  recentMessages,
+  releaseBotLock,
+  SENDING,
+} from '../store'
 import { isQuietHours, MESSENGER_WINDOW_MS, privateReplyOpen } from '../time'
 
 import { botModel, createMessageFn } from './client'
@@ -23,7 +34,9 @@ export type RunDeps = {
   now: () => Date
 }
 
-const LOCK_SECONDS = 60
+// Một lượt có thể tới 4 lần gọi model (20 giây mỗi lần, chỉ bắt đầu lần mới trước giây 15) cộng gửi Zernio (10 giây mỗi
+// lần, nhắn riêng là lần thứ hai): khóa phải dài hơn lượt dài nhất để lần gọi khác không chen vào giữa.
+const LOCK_SECONDS = 120
 const HISTORY = 30
 // Câu giới thiệu "trợ lý tự động" nhắc lại khi khách chưa nhận tin bot nào trong 24 giờ.
 const INTRO_MS = 24 * 3600_000
@@ -103,6 +116,9 @@ async function answer(ctx: Ctx, conv: Conversation, now: Date, canRerun: boolean
   // Tin gửi lỗi chưa tới khách: không tính là đã trả lời, lần chạy sau trả lời lại đúng tin khách đó.
   const last = lastDeliveredMessage(history)
   if (!last || last.sender !== 'customer') return done('nothing_new')
+  // Tin cuối phía cửa hàng đã tới khách là của người (Hộp thư hay app Meta): bot nhận lại từ người, phải giới thiệu lại.
+  const lastReply = lastDeliveredReply(history)
+  const afterHuman = lastReply?.sender === 'staff_inbox' || lastReply?.sender === 'staff_app'
   // Bình luận không có cửa sổ 24 giờ.
   if (!comment && !inWindow(conv.lastInboundAt, now)) return done('nothing_new')
 
@@ -132,24 +148,22 @@ async function answer(ctx: Ctx, conv: Conversation, now: Date, canRerun: boolean
     return done('failed')
   }
   const act = comment ? actOnComment : actOnMessage
-  return done(await act(ctx, fresh, last, decision, sendAt, shop, staleAfter))
+  return done(await act(ctx, fresh, { last, decision, now: sendAt, shop, staleAfter, afterHuman }))
 }
 
-type Act = (
-  ctx: Ctx,
-  conv: Conversation,
-  last: InboxMessage,
-  decision: BotDecision,
-  now: Date,
-  shop: ShopInfo,
-  staleAfter: number | null,
-) => Promise<PassOutcome>
+/** Một lượt trả lời đã soạn xong: `afterHuman` là tin cuối phía cửa hàng (đã tới khách) do người gửi. */
+type Turn = { last: InboxMessage; decision: BotDecision; now: Date; shop: ShopInfo; staleAfter: number | null; afterHuman: boolean }
+type Act = (ctx: Ctx, conv: Conversation, t: Turn) => Promise<PassOutcome>
 
-/** Messenger: câu đầu trong 24 giờ có câu giới thiệu. Chuyển người thì vẫn gửi `HANDOFF_TEXT` cho khách. */
-const actOnMessage: Act = async (ctx, conv, last, decision, now, shop, staleAfter) => {
+/**
+ * Messenger: có câu giới thiệu khi chưa có tin bot nào tới khách trong 24 giờ, và khi bot nhận lại từ người.
+ * Chuyển người thì vẫn gửi `HANDOFF_TEXT` cho khách.
+ */
+const actOnMessage: Act = async (ctx, conv, { last, decision, now, shop, staleAfter, afterHuman }) => {
   // Messenger không có private_reply hay skip (toolsFor): nếu model trả về thì vẫn chuyển người, không bỏ rơi tin khách.
   const body = decision.kind === 'reply' ? decision.text : HANDOFF_TEXT
-  const text = (await introducedRecently(ctx.payload, conv.id, now)) ? body : `${disclosure(shop.brandName)}\n${body}`
+  const intro = afterHuman || !(await introducedRecently(ctx.payload, conv.id, now))
+  const text = intro ? `${disclosure(shop.brandName)}\n${body}` : body
   const sent = await deliver(ctx, conv, last, 'message', text, now, shop, staleAfter)
   if (sent !== true) return sent
   if (decision.kind === 'reply') return 'replied'
@@ -158,35 +172,41 @@ const actOnMessage: Act = async (ctx, conv, last, decision, now, shop, staleAfte
 }
 
 /**
- * Bình luận: trả lời công khai bình luận khách cuối, không có câu giới thiệu. `private_reply` nhắn riêng thêm (có câu giới thiệu)
- * khi hội thoại chưa nhắn riêng lần nào và bình luận chưa quá 7 ngày. Khiếu nại thì không trả lời công khai, chuyển người.
+ * Bình luận: trả lời công khai bình luận khách cuối, không có câu giới thiệu. `private_reply` nhắn riêng thêm (có câu giới thiệu),
+ * chỉ khi bình luận đó chưa được nhắn riêng và chưa quá 7 ngày: xét trước khi đăng câu công khai, vì câu công khai hứa một tin
+ * nhắn riêng. Không nhắn riêng được thì không đăng gì, chuyển người. Khiếu nại thì không trả lời công khai, chuyển người.
  * `skip` thì đóng hội thoại.
  */
-const actOnComment: Act = async (ctx, conv, last, decision, now, shop, staleAfter) => {
+const actOnComment: Act = async (ctx, conv, { last, decision, now, shop, staleAfter }) => {
   const { payload } = ctx
-  if (decision.kind === 'handoff' || decision.kind === 'skip') {
+  const blockedPrivate = decision.kind === 'private_reply' && !(await canReplyPrivately(payload, conv.id, last, now))
+  if (decision.kind === 'handoff' || decision.kind === 'skip' || blockedPrivate) {
     // Không gửi gì nên không qua deliver: tự bỏ quyết định khi khách bình luận thêm trong lúc soạn, để lượt chạy lại xét cả cụm.
     if (staleAfter !== null && (await latestCustomerMessage(payload, conv.id, staleAfter))) return 'stale'
-    if (decision.kind === 'handoff') {
-      await handOff(ctx, conv, last, decision.reason, shop)
-      return 'handed_off'
+    if (decision.kind === 'skip') {
+      await payload.update({ collection: 'conversations', id: conv.id, overrideAccess: true, data: { status: 'done' } })
+      return 'skipped'
     }
-    await payload.update({ collection: 'conversations', id: conv.id, overrideAccess: true, data: { status: 'done' } })
-    return 'skipped'
+    await handOff(ctx, conv, last, decision.kind === 'handoff' ? decision.reason : 'nhan_rieng_khong_duoc', shop)
+    return 'handed_off'
   }
 
   // Bỏ khoảng trắng thừa như câu `reply` (generateReply đã cắt): bình luận vọng về được nhận ra bằng đúng chữ đã lưu.
   const publicText = decision.kind === 'reply' ? decision.text : decision.publicText.trim()
   const sent = await deliver(ctx, conv, last, 'comment', publicText, now, shop, staleAfter)
   if (sent !== true) return sent
-  if (decision.kind === 'reply' || !privateReplyOpen(conv.privateReplySent, new Date(last.sentAt), now)) {
-    return 'replied'
-  }
+  if (decision.kind !== 'private_reply') return 'replied'
   // Đã trả lời công khai: không còn bỏ câu vì tin mới (staleAfter null).
   const privately = await deliver(ctx, conv, last, 'private', `${disclosure(shop.brandName)}\n${decision.privateText}`, now, shop, null)
   if (privately !== true) return privately
   await payload.update({ collection: 'conversations', id: conv.id, overrideAccess: true, data: { privateReplySent: true } })
   return 'replied'
+}
+
+/** Còn nhắn riêng được người viết bình luận `comment`: bình luận chưa được nhắn riêng và chưa quá 7 ngày. */
+async function canReplyPrivately(payload: Payload, conversation: number, comment: InboxMessage, now: Date): Promise<boolean> {
+  if (!comment.externalId) return false
+  return privateReplyOpen(await privateReplyUsed(payload, conversation, comment.externalId), new Date(comment.sentAt), now)
 }
 
 /** Gọi bot soạn câu trả lời. Bot ném lỗi thì trả null để bên gọi chuyển người. */
@@ -207,7 +227,8 @@ type Via = 'message' | 'comment' | 'private'
  * Lưu tin trước rồi mới gửi, để thứ tự lưu khớp với những gì bot đã đọc: tin khách lưu sau tin này là tin bot chưa thấy,
  * nên vẫn tính là chưa trả lời. `staleAfter` khác null: có tin khách lưu sau lần đọc lịch sử thì bỏ tin, trả 'stale'.
  * Lỗi gửi thì xử lý theo loại lỗi. Trả `true` khi tin đã tới khách, hoặc khi nhắn riêng mà Facebook báo bình luận đã được
- * nhắn riêng (khách đã có tin riêng, không còn gì để gửi hay báo). Nhắn riêng lỗi kiểu khác thì chuyển bố, trả 'handed_off'.
+ * nhắn riêng (khách đã có tin riêng, không còn gì để gửi hay báo; tin giữ lại với `PRIVATE_USED_ELSEWHERE` làm dấu bình luận
+ * đã hết lượt). Nhắn riêng lỗi kiểu khác thì chuyển bố, trả 'handed_off'.
  */
 async function deliver(
   ctx: Ctx,
@@ -221,7 +242,7 @@ async function deliver(
 ): Promise<true | 'failed' | 'stale' | 'handed_off'> {
   const { payload, deps } = ctx
   // Tin bot dưới bình luận ghi người và bình luận nó trả lời: luật mỗi người một lần đọc `authorId` này.
-  const thread = via === 'message' ? {} : { authorId: last.authorId ?? null, replyToExternalId: last.externalId ?? null }
+  const thread = via === 'message' ? {} : { authorId: last.authorId ?? null, replyToExternalId: last.externalId ?? null, isPrivate: via === 'private' }
   const row = await addMessage(payload, { conversation: conv.id, sender: 'bot', text, sentAt: now, error: SENDING, ...thread })
   if (row === 'duplicate') throw new Error('Tin bot không có externalId nên không thể trùng')
   const setRow = (data: { externalId?: string; error: string | null }) =>
@@ -251,7 +272,8 @@ async function deliver(
     if (via === 'private') {
       if (err.kind === 'private_reply_used') {
         // Bình luận đã được nhắn riêng (thường là bố nhắn trong app Meta): Facebook chỉ cho một tin, khách đã có tin đó.
-        await dropRow()
+        // Giữ tin với dấu riêng để Hộp thư và lần chạy sau biết bình luận này đã hết lượt nhắn riêng.
+        await setRow({ error: PRIVATE_USED_ELSEWHERE })
         return true
       }
       // Câu công khai đã tới khách nên không lần chạy nào gửi lại tin riêng: giữ tin lỗi để bố thấy, chuyển bố,
@@ -337,6 +359,12 @@ const isPaused = (c: Conversation, now: Date) => c.status !== 'bot' || (!!c.botP
 
 const inWindow = (lastInboundAt: string | null | undefined, now: Date) =>
   !!lastInboundAt && now.getTime() - new Date(lastInboundAt).getTime() < MESSENGER_WINDOW_MS
+
+/** Tin cuối phía cửa hàng (bot hay người) đã tới khách, theo thứ tự lưu. */
+function lastDeliveredReply(history: readonly InboxMessage[]): InboxMessage | undefined {
+  for (let i = history.length - 1; i >= 0; i--) if (history[i].sender !== 'customer' && !history[i].error) return history[i]
+  return undefined
+}
 
 /** Tin gửi lỗi chưa tới khách: không đưa vào lịch sử gửi Claude. */
 const toTurns = (history: InboxMessage[]): BotTurn[] =>

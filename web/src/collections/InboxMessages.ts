@@ -28,6 +28,8 @@ export const InboxMessages: CollectionConfig = {
     { name: 'externalId', label: 'Mã bên ngoài', type: 'text', unique: true },
     { name: 'authorId', label: 'Mã người gửi', type: 'text' },
     { name: 'replyToExternalId', label: 'Trả lời tin', type: 'text' },
+    // Tin nhắn riêng cho người viết bình luận `replyToExternalId` (bot hay Hộp thư). Meta chỉ cho một tin mỗi bình luận.
+    { name: 'isPrivate', label: 'Nhắn riêng', type: 'checkbox', defaultValue: false },
     { name: 'staffUser', label: 'Nhân viên', type: 'relationship', relationTo: 'users' },
     { name: 'error', label: 'Lỗi gửi', type: 'text' },
     { name: 'sentAt', label: 'Gửi lúc', type: 'date', required: true, index: true },

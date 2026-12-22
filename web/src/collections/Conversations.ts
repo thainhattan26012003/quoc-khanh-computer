@@ -52,7 +52,9 @@ export const Conversations: CollectionConfig = {
         { name: 'permalink', label: 'Liên kết bài', type: 'text' },
       ],
     },
-    { name: 'privateReplySent', label: 'Đã nhắn riêng', type: 'checkbox' },
+    // Chỉ để xem: đã nhắn riêng ít nhất một bình luận của chuỗi. Quyền nhắn riêng tính theo từng bình luận
+    // (`privateReplyUsed` trong lib/inbox/store.ts), không đọc ô này.
+    { name: 'privateReplySent', label: 'Đã nhắn riêng (ít nhất một bình luận)', type: 'checkbox' },
     { name: 'ipHash', label: 'Dấu IP', type: 'text' },
   ],
 }

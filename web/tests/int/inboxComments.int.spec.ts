@@ -11,7 +11,9 @@ import { disclosure } from '@/lib/inbox/copy'
 import { ingestEvent } from '@/lib/inbox/ingest'
 import { findUnanswered } from '@/lib/inbox/morning'
 import { parseZernioEvent, SocialApiError, type InboxEvent, type SocialApi } from '@/lib/inbox/social'
-import { addMessage, SENDING } from '@/lib/inbox/store'
+import { loadThread } from '@/lib/inbox/staffRead'
+import { staffReply } from '@/lib/inbox/staffWrite'
+import { addMessage, PRIVATE_USED_ELSEWHERE, privateReplyUsed, SENDING } from '@/lib/inbox/store'
 import { convKey } from '@/lib/inbox/types'
 import config from '@/payload.config'
 
@@ -23,6 +25,7 @@ const DAY = 24 * 3600_000
 let payload: Payload
 let brand: string
 let savedBotEnabled: boolean | null | undefined
+let userId: number
 // Hội thoại file này tạo: xóa ở afterAll (tin trước, hội thoại sau), CSDL test dùng chung và không bị xóa giữa các lần chạy.
 const made = new Set<number>()
 
@@ -106,6 +109,7 @@ describe('bình luận fanpage', () => {
     savedBotEnabled = (await payload.findGlobal({ slug: 'site-settings', overrideAccess: true, depth: 0 })).botEnabled
     await setBotEnabled(true)
     brand = (await loadShopInfo(payload)).brandName
+    userId = (await payload.create({ collection: 'users', data: { email: `inbox-cmt-${uid()}@test.local`, password: 'Passw0rd!x' }, overrideAccess: true })).id
   })
 
   afterAll(async () => {
@@ -114,6 +118,7 @@ describe('bình luận fanpage', () => {
       await payload.delete({ collection: 'inbox-messages', overrideAccess: true, where: { conversation: { equals: id } } })
       await payload.delete({ collection: 'conversations', id, overrideAccess: true })
     }
+    if (userId) await payload.delete({ collection: 'users', id: userId, overrideAccess: true })
   })
 
   it('bình luận khách tạo hội thoại bình luận có bài đăng', async () => {
@@ -367,7 +372,7 @@ describe('bình luận fanpage', () => {
     expect(g.replyToComment.mock.calls[0][0].commentId).toBe(root.commentId)
   })
 
-  it('nhắn riêng chỉ một lần', async () => {
+  it('nhắn riêng một lần cho mỗi bình luận: người khác trong cùng chuỗi vẫn được nhắn riêng', async () => {
     const decision: BotDecision = { kind: 'private_reply', publicText: 'Dạ shop đã nhắn riêng anh/chị ạ', privateText: 'Cấu hình 15 triệu gồm ...' }
     const root = customerComment()
     const id = await ingest(root)
@@ -383,21 +388,59 @@ describe('bình luận fanpage', () => {
     expect((await conv(id)).privateReplySent).toBe(true)
     const privateId = (await f.privateReply.mock.results[0].value).messageExternalId
     const bots = await bySender(id, 'bot')
-    expect(bots.map((b) => [b.text, b.authorId, b.replyToExternalId, b.error])).toEqual([
-      ['Dạ shop đã nhắn riêng anh/chị ạ', root.authorId, root.commentId, null],
-      [privText, root.authorId, root.commentId, null],
+    expect(bots.map((b) => [b.text, b.authorId, b.replyToExternalId, b.isPrivate, b.error])).toEqual([
+      ['Dạ shop đã nhắn riêng anh/chị ạ', root.authorId, root.commentId, false, null],
+      [privText, root.authorId, root.commentId, true, null],
     ])
     expect(bots[1].externalId).toBe(privateId)
 
-    // Người khác bình luận trong cùng chuỗi, bot lại muốn nhắn riêng: chỉ trả lời công khai.
+    // Người khác bình luận trong cùng chuỗi, bot lại muốn nhắn riêng: bình luận của người đó chưa được nhắn riêng,
+    // Meta cho mỗi bình luận một tin, nên được trả lời công khai và nhắn riêng.
     const other = replyIn(root, { authorName: 'Người Khác', text: 'Tư vấn mình cấu hình 20 triệu' })
     await ingest(other)
     const g = fakes([decision])
     expect(await runBot(payload, id, g.deps)).toBe('replied')
     expect(g.replyToComment).toHaveBeenCalledTimes(1)
     expect(g.replyToComment.mock.calls[0][0].commentId).toBe(other.commentId)
-    expect(g.privateReply).not.toHaveBeenCalled()
-    expect(await bySender(id, 'bot')).toHaveLength(3)
+    expect(g.privateReply).toHaveBeenCalledTimes(1)
+    expect(g.privateReply.mock.calls[0][0].commentId).toBe(other.commentId)
+    const all = await bySender(id, 'bot')
+    expect(all).toHaveLength(4)
+    expect(all.slice(2).map((b) => [b.authorId, b.replyToExternalId, b.isPrivate, b.error])).toEqual([
+      [other.authorId, other.commentId, false, null],
+      [other.authorId, other.commentId, true, null],
+    ])
+    expect(g.notify).not.toHaveBeenCalled()
+  })
+
+  it('bình luận đã hết lượt nhắn riêng thì chuyển người, không đăng câu công khai hứa nhắn riêng', async () => {
+    const decision: BotDecision = { kind: 'private_reply', publicText: 'Dạ shop đã nhắn riêng anh/chị ạ', privateText: 'Cấu hình 15 triệu gồm ...' }
+    const root = customerComment()
+    const id = await ingest(root)
+    // Nhân viên bấm "Nhắn riêng" trong Hộp thư, Facebook báo bình luận đã được nhắn riêng ở nơi khác (app Meta).
+    const s = fakes()
+    s.privateReply.mockRejectedValueOnce(new SocialApiError('private_reply_used', 400, null, 'Zernio private: HTTP 400'))
+    expect(await staffReply(payload, id, { kind: 'private', text: 'Em nhắn riêng ạ', clientKey: uid() }, userId, { social: s.deps.social, now: NOW, humanAgent: false })).toEqual({
+      ok: false,
+      error: 'private_reply_used',
+    })
+    // Tin chưa gửi được lưu với dấu riêng: tin khách vẫn là chưa trả lời, hội thoại còn ở bot.
+    expect((await conv(id)).status).toBe('bot')
+
+    const f = fakes([decision])
+    expect(await runBot(payload, id, f.deps)).toBe('handed_off')
+    expect(f.replyToComment).not.toHaveBeenCalled()
+    expect(f.privateReply).not.toHaveBeenCalled()
+    expect(await bySender(id, 'bot')).toHaveLength(0)
+    const c = await conv(id)
+    expect(c.status).toBe('waiting')
+    expect(c.handoffReason).toBe('nhan_rieng_khong_duoc')
+    expect(f.notify).toHaveBeenCalledTimes(1)
+    expect(f.notify.mock.calls[0][0]).toContain('Lý do: không nhắn riêng được bình luận này.')
+    // Hội thoại chờ người: lần chạy sau không báo lại.
+    const g = fakes([decision])
+    expect(await runBot(payload, id, g.deps)).toBe('paused')
+    expect(g.notify).not.toHaveBeenCalled()
   })
 
   it('nhắn riêng lỗi thì giữ tin lỗi, chuyển bố và báo rõ là tin nhắn riêng', async () => {
@@ -434,7 +477,7 @@ describe('bình luận fanpage', () => {
     }
   })
 
-  it('bình luận đã được nhắn riêng ở chỗ khác thì đánh dấu đã nhắn, không báo bố', async () => {
+  it('bình luận đã được nhắn riêng ở chỗ khác thì ghi dấu cho bình luận đó, không báo bố', async () => {
     const root = customerComment()
     const id = await ingest(root)
     const f = fakes([{ kind: 'private_reply', publicText: 'Dạ shop inbox ạ', privateText: 'Chào anh/chị' }])
@@ -444,20 +487,42 @@ describe('bình luận fanpage', () => {
     const c = await conv(id)
     expect(c.privateReplySent).toBe(true)
     expect(c.status).toBe('bot')
+    // Câu công khai đã tới khách; tin nhắn riêng giữ lại với dấu "đã nhắn riêng ở nơi khác" (chưa tới khách).
     const bots = await bySender(id, 'bot')
-    expect(bots).toHaveLength(1)
-    expect(bots[0].text).toBe('Dạ shop inbox ạ')
+    expect(bots.map((b) => [b.text, b.isPrivate, b.error])).toEqual([
+      ['Dạ shop inbox ạ', false, null],
+      [disclosure(brand) + '\n' + 'Chào anh/chị', true, PRIVATE_USED_ELSEWHERE],
+    ])
+    expect(await privateReplyUsed(payload, id, root.commentId)).toBe(true)
+    // Hộp thư: nút "Nhắn riêng" tắt cho bình luận này, tin hiện là không gửi.
+    const t = (await loadThread(payload, id, NOW, false))!
+    expect(t.reply).toMatchObject({ publicComment: true, privateComment: false })
+    expect(t.messages.find((m) => m.isPrivate)).toMatchObject({ usedElsewhere: true, sending: false })
+    // Tin khách đã có câu trả lời công khai: lần chạy sau không gửi gì.
+    const g = fakes()
+    expect(await runBot(payload, id, g.deps)).toBe('nothing_new')
   })
 
-  it('không nhắn riêng bình luận quá 7 ngày', async () => {
+  it('không nhắn riêng bình luận quá 7 ngày: không đăng câu công khai, chuyển người', async () => {
     const root = customerComment({ at: later(-8 * DAY) })
     const id = await ingest(root)
     const f = fakes([{ kind: 'private_reply', publicText: 'Dạ shop inbox ạ', privateText: 'Chào anh/chị' }])
-    expect(await runBot(payload, id, f.deps)).toBe('replied')
-    expect(f.replyToComment).toHaveBeenCalledTimes(1)
+    expect(await runBot(payload, id, f.deps)).toBe('handed_off')
+    expect(f.replyToComment).not.toHaveBeenCalled()
     expect(f.privateReply).not.toHaveBeenCalled()
-    expect((await conv(id)).privateReplySent).toBeFalsy()
-    expect(await bySender(id, 'bot')).toHaveLength(1)
+    const c = await conv(id)
+    expect(c.status).toBe('waiting')
+    expect(c.handoffReason).toBe('nhan_rieng_khong_duoc')
+    expect(c.privateReplySent).toBeFalsy()
+    expect(f.notify).toHaveBeenCalledTimes(1)
+    expect(await bySender(id, 'bot')).toHaveLength(0)
+
+    // Bot chỉ trả lời công khai (không hứa nhắn riêng) thì bình luận cũ vẫn được trả lời.
+    const old = customerComment({ at: later(-8 * DAY) })
+    const id2 = await ingest(old)
+    const g = fakes()
+    expect(await runBot(payload, id2, g.deps)).toBe('replied')
+    expect(g.replyToComment).toHaveBeenCalledTimes(1)
   })
 
   it('khiếu nại thì không trả lời công khai', async () => {

@@ -1,12 +1,13 @@
 import type { Payload, Where } from 'payload'
 
-import type { Conversation } from '@/payload-types'
+import type { Conversation, InboxMessage } from '@/payload-types'
 
-import { isSending, latestCustomerMessage, recentMessages } from './store'
+import { isSending, latestCustomerMessage, PRIVATE_USED_ELSEWHERE, privateReplyUsed, recentMessages } from './store'
 import { HUMAN_AGENT_WINDOW_MS, MESSENGER_WINDOW_MS, privateReplyOpen } from './time'
 import type { Channel, ConvStatus, Sender } from './types'
 
 const PAGE_SIZE = 30 as const
+const SENDING_SHOWN_MS = 2 * 60_000
 const CHANNELS: readonly Channel[] = ['messenger', 'comment', 'web']
 const STATUSES: readonly ConvStatus[] = ['bot', 'waiting', 'done']
 
@@ -38,8 +39,25 @@ export type InboxRow = {
 
 const SORT = ['-lastMessageAt', '-id']
 
+/**
+ * Tin cuối để hiện trong danh sách, theo giờ gửi. Bỏ dòng bot chưa có chữ: chỗ giữ của chat web lúc bot đang soạn
+ * (webChat.ts) chưa phải câu trả lời, không được hiện thành "Bot: (ảnh hoặc tệp đính kèm)".
+ */
+async function lastShown(payload: Payload, conversation: number): Promise<InboxMessage | undefined> {
+  const res = await payload.find({
+    collection: 'inbox-messages',
+    overrideAccess: true,
+    where: { and: [{ conversation: { equals: conversation } }, { or: [{ sender: { not_equals: 'bot' } }, { text: { exists: true } }] }] },
+    sort: ['-sentAt', '-id'],
+    limit: 1,
+    pagination: false,
+    depth: 0,
+  })
+  return res.docs[0]
+}
+
 async function toRow(payload: Payload, c: Conversation): Promise<InboxRow> {
-  const [last] = await recentMessages(payload, c.id, 1, 'sentAt')
+  const last = await lastShown(payload, c.id)
   return {
     id: c.id,
     channel: c.channel,
@@ -99,7 +117,12 @@ export type InboxThread = {
     hasAttachment: boolean
     sentAt: string
     error: string | null
+    /** Bot đang gửi (dưới 2 phút). Quá 2 phút mà chưa xong thì tiến trình đã chết giữa chừng: hiện như gửi lỗi. */
     sending: boolean
+    /** Tin nhắn riêng cho người bình luận. */
+    isPrivate: boolean
+    /** Tin nhắn riêng không gửi vì Facebook báo bình luận đã được nhắn riêng ở nơi khác. */
+    usedElsewhere: boolean
   }[]
   reply: { message: ReplyMode; publicComment: boolean; privateComment: boolean }
 }
@@ -143,12 +166,15 @@ export async function loadThread(payload: Payload, id: number, now: Date, humanA
       hasAttachment: !!m.hasAttachment,
       sentAt: m.sentAt,
       error: m.error ?? null,
-      sending: isSending(m),
+      sending: isSending(m) && now.getTime() - new Date(m.sentAt).getTime() < SENDING_SHOWN_MS,
+      isPrivate: !!m.isPrivate,
+      usedElsewhere: m.error === PRIVATE_USED_ELSEWHERE,
     })),
     reply: {
       message: messageReplyMode(c, now, humanAgent),
       publicComment: !!comment?.externalId,
-      privateComment: !!comment?.externalId && privateReplyOpen(c.privateReplySent, new Date(comment.sentAt), now),
+      privateComment:
+        !!comment?.externalId && privateReplyOpen(await privateReplyUsed(payload, id, comment.externalId), new Date(comment.sentAt), now),
     },
   }
 }

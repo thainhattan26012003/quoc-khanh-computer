@@ -76,13 +76,17 @@ describe('cron 5 giờ sáng', () => {
 		const paused = await conv({ last: 'customer', pausedUntil: new Date(NOW.getTime() + HOUR) })
 		const old = await conv({ last: 'customer', inboundAgo: 25 * HOUR })
 		const failedBot = await conv({ last: 'customer', botFailed: true })
+		// Tin từ 0:00 giờ Việt Nam hôm nay mới tính: 9:05 hôm qua (19 giờ 55 phút trước 5:00) đã quá giờ bot đáng lẽ trả lời.
+		const yesterday = await conv({ last: 'customer', inboundAgo: 19 * HOUR + 55 * 60_000 })
+		const lateEvening = await conv({ last: 'customer', inboundAgo: 5 * HOUR + 60_000 }) // 23:59 hôm qua
+		const midnight = await conv({ last: 'customer', inboundAgo: 5 * HOUR }) // 0:00 hôm nay
 		const found = await findUnanswered(payload, NOW, 100)
-		for (const id of [night, comment, pausedPast, failedBot]) expect(found).toContain(id)
-		for (const id of [answered, waiting, paused, old]) expect(found).not.toContain(id)
+		for (const id of [night, comment, pausedPast, failedBot, midnight]) expect(found).toContain(id)
+		for (const id of [answered, waiting, paused, old, yesterday, lateEvening]) expect(found).not.toContain(id)
 	})
 
 	it('findUnanswered mới trước và tối đa limit', async () => {
-		const older = await conv({ last: 'customer', inboundAgo: 10 * HOUR })
+		const older = await conv({ last: 'customer', inboundAgo: 4.5 * HOUR })
 		const newer = await conv({ last: 'customer', inboundAgo: 1 * HOUR })
 		const found = await findUnanswered(payload, NOW, 100)
 		expect(found.indexOf(newer)).toBeLessThan(found.indexOf(older))

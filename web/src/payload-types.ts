@@ -599,6 +599,7 @@ export interface InboxMessage {
   externalId?: string | null;
   authorId?: string | null;
   replyToExternalId?: string | null;
+  isPrivate?: boolean | null;
   staffUser?: (number | null) | User;
   error?: string | null;
   sentAt: string;
@@ -1081,6 +1082,7 @@ export interface InboxMessagesSelect<T extends boolean = true> {
   externalId?: T;
   authorId?: T;
   replyToExternalId?: T;
+  isPrivate?: T;
   staffUser?: T;
   error?: T;
   sentAt?: T;

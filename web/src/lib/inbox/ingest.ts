@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 
 import type { Conversation } from '@/payload-types'
 
+import { AWAY_MESSAGE } from './copy'
 import type { InboxEvent } from './social/types'
 import { addMessage, attachEcho, findConversationByExternalId, findOrCreateConversation, hasMessage, pauseBotUntil } from './store'
 import { PAUSE_MS } from './time'
@@ -18,6 +19,9 @@ export async function ingestEvent(payload: Payload, ev: InboxEvent, now: Date): 
   if (ev.type === 'comment') return ingestComment(payload, ev, now)
 
   if (ev.type === 'message_out' && ev.sentVia === 'api') return { skipped: 'own_echo' }
+  // Tin vắng mặt hẹn giờ của Meta (0 giờ đến 5 giờ, deploy.md mục 5b) cũng về như tin trang gửi: không phải bố trả lời,
+  // không lưu (để tin khách đêm vẫn là chưa trả lời) và không tạm dừng bot.
+  if (ev.type === 'message_out' && ev.text?.trim() === AWAY_MESSAGE) return { skipped: 'ignored' }
 
   const conv = await findOrCreateConversation(payload, {
     channel: 'messenger',

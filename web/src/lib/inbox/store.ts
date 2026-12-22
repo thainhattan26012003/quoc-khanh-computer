@@ -67,6 +67,7 @@ export async function addMessage(
     hasAttachment?: boolean
     authorId?: string | null
     replyToExternalId?: string | null
+    isPrivate?: boolean
     staffUser?: number | null
     error?: string | null
   },
@@ -85,6 +86,7 @@ export async function addMessage(
         externalId: i.externalId ?? null,
         authorId: i.authorId ?? null,
         replyToExternalId: i.replyToExternalId ?? null,
+        isPrivate: i.isPrivate ?? false,
         staffUser: i.staffUser ?? null,
         error: i.error ?? null,
         sentAt: i.sentAt.toISOString(),
@@ -129,12 +131,44 @@ export function isSending(m: Pick<InboxMessage, 'error'>): boolean {
 }
 
 /**
+ * Giá trị `error` của tin nhắn riêng không gửi được vì Facebook báo bình luận đã được nhắn riêng ở nơi khác (thường là app
+ * Meta). Tin này chưa tới khách, nhưng là dấu bình luận đó đã hết lượt nhắn riêng (`privateReplyUsed`).
+ */
+export const PRIVATE_USED_ELSEWHERE = 'đã nhắn riêng ở nơi khác'
+
+/**
+ * Bình luận `commentId` đã hết lượt nhắn riêng (Meta cho một tin mỗi bình luận): có tin nhắn riêng của bot hay Hộp thư
+ * nhắm vào nó đã tới khách, hoặc Facebook đã báo bình luận đó được nhắn riêng ở nơi khác. Tin còn đang gửi hay gửi lỗi
+ * chưa tính: lần gửi sau gặp lỗi `private_reply_used` của Meta nếu thật ra đã tới.
+ */
+export async function privateReplyUsed(payload: Payload, conversation: number, commentId: string): Promise<boolean> {
+  const res = await payload.find({
+    collection: 'inbox-messages',
+    overrideAccess: true,
+    where: {
+      and: [
+        { conversation: { equals: conversation } },
+        { replyToExternalId: { equals: commentId } },
+        { isPrivate: { equals: true } },
+        { sender: { in: ['bot', 'staff_inbox'] } },
+        { or: [{ error: { exists: false } }, { error: { equals: PRIVATE_USED_ELSEWHERE } }] },
+      ],
+    },
+    limit: 1,
+    pagination: false,
+    depth: 0,
+  })
+  return res.docs.length > 0
+}
+
+/**
  * Bình luận của chính trang vọng về: tìm tin `bot` hay `staff_inbox` trong hội thoại, cùng chữ, lưu từ `since` (giờ của tin,
  * cùng đồng hồ với bên gửi). Trả true khi bình luận là tin vọng của một tin như vậy.
  * Tin chưa có `externalId` thì gắn mã của bình luận vào. Tin còn đang gửi (`SENDING`) chỉ được gắn mã: bên gửi tự xóa dấu đang
  * gửi khi Zernio trả lời, và gắn lại cùng mã không lỗi. Tin gửi lỗi thì xóa luôn lỗi: bình luận vọng về là bằng chứng tin đã
  * lên Facebook, không được tính là chưa trả lời để gửi lại.
  * Chỉ có tin đã mang mã khác (mã Zernio trả khi gửi không cùng dạng với mã bình luận trong webhook): vẫn là tin vọng, không ghi gì.
+ * Tin nhắn riêng không bao giờ vọng về thành bình luận nên không được xét.
  */
 export async function attachEcho(payload: Payload, conversation: number, text: string, externalId: string, since: Date): Promise<boolean> {
   const rows = (
@@ -142,10 +176,13 @@ export async function attachEcho(payload: Payload, conversation: number, text: s
       collection: 'inbox-messages',
       overrideAccess: true,
       where: {
-        conversation: { equals: conversation },
-        sender: { in: ['bot', 'staff_inbox'] },
-        text: { equals: text },
-        sentAt: { greater_than_equal: since.toISOString() },
+        and: [
+          { conversation: { equals: conversation } },
+          { sender: { in: ['bot', 'staff_inbox'] } },
+          { text: { equals: text } },
+          { sentAt: { greater_than_equal: since.toISOString() } },
+          { or: [{ isPrivate: { equals: false } }, { isPrivate: { exists: false } }] },
+        ],
       },
       sort: '-id',
       limit: 10,

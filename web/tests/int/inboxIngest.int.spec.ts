@@ -1,6 +1,7 @@
 import { getPayload, type Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { AWAY_MESSAGE } from '@/lib/inbox/copy'
 import { ingestEvent } from '@/lib/inbox/ingest'
 import { claimBotLock, releaseBotLock } from '@/lib/inbox/store'
 import { convKey } from '@/lib/inbox/types'
@@ -88,6 +89,21 @@ describe('ghi tin vào hộp thư', () => {
     expect(new Date(c.botPausedUntil!).getTime()).toBe(now.getTime() + 12 * 3600_000)
     const m = await msgs(c.id)
     expect(m.map((x) => x.sender).sort()).toEqual(['customer', 'staff_app'])
+  })
+
+  it('tin vắng mặt của Meta không lưu, không tạm dừng bot', async () => {
+    const ev = incoming()
+    await ingestEvent(payload, ev, new Date())
+    for (const text of [AWAY_MESSAGE, `  ${AWAY_MESSAGE}\n`]) {
+      const away = { ...outgoing(ev.conversationExternalId, null), text }
+      expect(await ingestEvent(payload, away, new Date('2026-12-22T18:00:00.000Z'))).toEqual({ skipped: 'ignored' })
+    }
+    const c = await conv(ev.conversationExternalId)
+    expect(c.botPausedUntil).toBeFalsy()
+    expect((await msgs(c.id)).map((m) => m.sender)).toEqual(['customer'])
+    // Chữ khác dù chỉ một chút là bố trả lời: vẫn tạm dừng.
+    const other = { ...outgoing(ev.conversationExternalId, null), text: `${AWAY_MESSAGE} Cảm ơn.` }
+    expect(await ingestEvent(payload, other, new Date('2026-12-22T18:00:00.000Z'))).toMatchObject({ runBot: false })
   })
 
   it('tin mới mở lại hội thoại đã xong', async () => {

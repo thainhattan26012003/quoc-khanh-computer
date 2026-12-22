@@ -5,7 +5,7 @@ import { staffInboxReplyEndpoint } from '@/endpoints/staff/inboxReply'
 import { loadInboxList, loadThread } from '@/lib/inbox/staffRead'
 import { setStatus, staffReply } from '@/lib/inbox/staffWrite'
 import { SocialApiError, type SocialApi } from '@/lib/inbox/social/types'
-import { addMessage, pauseBotUntil } from '@/lib/inbox/store'
+import { addMessage, pauseBotUntil, SENDING } from '@/lib/inbox/store'
 import { loadTodo } from '@/lib/staff/todo'
 import type { Channel, ConvStatus } from '@/lib/inbox/types'
 import config from '@/payload.config'
@@ -107,6 +107,23 @@ describe('Hộp thư: API cho nhân viên', () => {
     expect(await loadThread(payload, 999_999_999, NOW, false)).toBeNull()
   })
 
+  it('tin bot đang gửi quá 2 phút thì hiện là gửi lỗi', async () => {
+    const c = await makeConv({ inboundAgo: 10 * 60_000 })
+    await addMessage(payload, { conversation: c.id, sender: 'bot', text: 'Dạ cũ', sentAt: ago(3 * 60_000), error: SENDING })
+    await addMessage(payload, { conversation: c.id, sender: 'bot', text: 'Dạ mới', sentAt: ago(60_000), error: SENDING })
+    const t = (await loadThread(payload, c.id, NOW, false))!
+    const byText = (x: string) => t.messages.find((m) => m.text === x)!
+    expect(byText('Dạ cũ')).toMatchObject({ sending: false, error: SENDING })
+    expect(byText('Dạ mới')).toMatchObject({ sending: true })
+  })
+
+  it('danh sách không lấy chỗ giữ của bot (chưa có chữ) làm tin cuối', async () => {
+    const c = await makeConv({ future: true, channel: 'web', status: 'bot', inboundAgo: 2 * 60_000, name: `Web-${uid()}` })
+    await addMessage(payload, { conversation: c.id, sender: 'bot', text: null, sentAt: new Date(FUTURE.getTime() - 60_000), error: SENDING })
+    const list = await loadInboxList(payload, { channel: 'web', status: 'bot', page: 1 })
+    expect(list.rows.find((r) => r.id === c.id)).toMatchObject({ lastSender: 'customer', lastText: 'Còn hàng không?' })
+  })
+
   it('quá 24 giờ chỉ gửi được khi bật Human Agent', async () => {
     const c = await makeConv({ inboundAgo: 30 * H })
     expect((await loadThread(payload, c.id, NOW, false))!.reply.message.allowed).toBe(false)
@@ -183,14 +200,38 @@ describe('Hộp thư: API cho nhân viên', () => {
     expect(privateReply).toHaveBeenCalledTimes(1)
   })
 
-  it('Meta báo đã nhắn riêng thì ghi nhận và báo lại', async () => {
+  it('Meta báo đã nhắn riêng thì ghi nhận cho bình luận đó và báo lại', async () => {
     const c = await makeConv({ channel: 'comment', inboundAgo: 2 * H })
     const { social, privateReply } = fakeSocial()
     privateReply.mockRejectedValueOnce(new SocialApiError('private_reply_used', 400, 'private_reply_used', 'đã nhắn riêng'))
     const r = await staffReply(payload, c.id, { kind: 'private', text: 'Dạ', clientKey: uid() }, userId, deps(social))
     expect(r).toEqual({ ok: false, error: 'private_reply_used' })
-    expect((await payload.findByID({ collection: 'conversations', id: c.id, overrideAccess: true })).privateReplySent).toBe(true)
-    expect((await loadThread(payload, c.id, NOW, false))!.messages.some((m) => m.sender === 'staff_inbox')).toBe(false)
+    const after = await payload.findByID({ collection: 'conversations', id: c.id, overrideAccess: true })
+    expect(after.privateReplySent).toBe(true)
+    // Gửi không được: không tạm dừng bot, không đổi trạng thái.
+    expect(after.botPausedUntil ?? null).toBeNull()
+    const t = (await loadThread(payload, c.id, NOW, false))!
+    expect(t.reply).toMatchObject({ publicComment: true, privateComment: false })
+    const mine = t.messages.filter((m) => m.sender === 'staff_inbox')
+    expect(mine).toHaveLength(1)
+    expect(mine[0]).toMatchObject({ text: 'Dạ', isPrivate: true, usedElsewhere: true, sending: false })
+    // Bấm lại: chặn trước khi gọi Zernio.
+    expect(await staffReply(payload, c.id, { kind: 'private', text: 'Dạ', clientKey: uid() }, userId, deps(social))).toEqual({ ok: false, error: 'private_reply_used' })
+    expect(privateReply).toHaveBeenCalledTimes(1)
+  })
+
+  it('nhắn riêng tính theo từng bình luận: bình luận mới của người khác vẫn nhắn riêng được', async () => {
+    const c = await makeConv({ channel: 'comment', inboundAgo: 2 * H })
+    const { social, privateReply } = fakeSocial()
+    expect(await staffReply(payload, c.id, { kind: 'private', text: 'Em nhắn riêng ạ', clientKey: uid() }, userId, deps(social))).toEqual({ ok: true })
+    const first = await customerCommentId(c.id)
+    expect((await loadThread(payload, c.id, NOW, false))!.reply.privateComment).toBe(false)
+    const second = uid()
+    await addMessage(payload, { conversation: c.id, sender: 'customer', text: 'Mình cũng cần tư vấn', sentAt: ago(H), externalId: second, authorId: uid() })
+    expect((await loadThread(payload, c.id, NOW, false))!.reply.privateComment).toBe(true)
+    expect(await staffReply(payload, c.id, { kind: 'private', text: 'Dạ em nhắn riêng ạ', clientKey: uid() }, userId, deps(social))).toEqual({ ok: true })
+    expect(privateReply.mock.calls.map((call) => call[0].commentId)).toEqual([first, second])
+    expect((await loadThread(payload, c.id, NOW, false))!.reply.privateComment).toBe(false)
   })
 
   it('bình luận quá 7 ngày thì chỉ trả lời công khai', async () => {

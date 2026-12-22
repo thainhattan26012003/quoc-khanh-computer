@@ -129,6 +129,37 @@ describe('chạy bot cho một hội thoại', () => {
     expect(turns.map((t) => t.role)).toEqual(['customer', 'shop', 'customer'])
   })
 
+  it('bot nhận lại từ người thì giới thiệu lại, dù đã có tin bot trong 24 giờ', async () => {
+    const H = 3600_000
+    for (const human of ['staff_app', 'staff_inbox'] as const) {
+      const { id, externalId } = await newConversation()
+      expect(await runBot(payload, id, fakes().deps)).toBe('replied')
+      // Bố trả lời (app Meta: tin vọng message.sent; Hộp thư: tin staff_inbox), bot tạm dừng 12 giờ.
+      if (human === 'staff_app') {
+        const out: InboxEvent = {
+          type: 'message_out', eventId: uid(), accountId: 'acc', conversationExternalId: externalId, customerId: null,
+          messageExternalId: uid(), text: 'Dạ anh qua cửa hàng xem nhé', sentVia: null, at: later(60_000),
+        }
+        expect(await ingestEvent(payload, out, later(60_000))).toMatchObject({ runBot: false })
+      } else {
+        await addMessage(payload, { conversation: id, sender: 'staff_inbox', text: 'Dạ anh qua cửa hàng xem nhé', sentAt: later(60_000), externalId: uid() })
+        await payload.update({ collection: 'conversations', id, overrideAccess: true, data: { botPausedUntil: later(60_000 + 12 * H).toISOString() } })
+      }
+      // Hết tạm dừng, khách nhắn tiếp (tin bot đầu mới 13 giờ trước): câu bot lại có câu giới thiệu.
+      await ingest(incoming({ conversationExternalId: externalId, text: 'Shop còn mở cửa không?', at: later(13 * H) }))
+      const f = fakes({ now: later(13 * H + 60_000) })
+      expect(await runBot(payload, id, f.deps)).toBe('replied')
+      expect(f.sendMessage.mock.calls[0][0].text, human).toBe(disclosure(brand) + '\n' + 'Còn hàng ạ')
+      expect(f.reply.mock.calls[0][0].turns.map((t) => t.role)).toEqual(['customer', 'shop', 'shop', 'customer'])
+
+      // Câu sau đó (tin cuối phía cửa hàng là của bot) thì không giới thiệu nữa.
+      await ingest(incoming({ conversationExternalId: externalId, text: 'Mấy giờ đóng cửa?', at: later(13 * H + 120_000) }))
+      const g = fakes({ now: later(13 * H + 180_000) })
+      expect(await runBot(payload, id, g.deps)).toBe('replied')
+      expect(g.sendMessage.mock.calls[0][0].text).toBe('Còn hàng ạ')
+    }
+  })
+
   it('runBot trả lời một lần cho tin dồn dập', async () => {
     const texts = ['Shop ơi', 'Còn RAM DDR4 không', 'Loại 16GB ấy']
     const { id } = await newConversation(texts)
